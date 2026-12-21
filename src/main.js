@@ -10,7 +10,7 @@ import { SkillSystem } from './systems/SkillSystem.js';
 import { DialogueSystem } from './systems/DialogueSystem.js';
 import { AlchemySystem } from './systems/AlchemySystem.js';
 import { InventorySystem } from './systems/InventorySystem.js';
-import { WaveManager } from './systems/WaveManager.js';
+import { SceneManager } from './systems/SceneManager.js';
 
 import { HUD } from './ui/HUD.js';
 import { DamageTextManager } from './ui/DamageText.js';
@@ -25,7 +25,7 @@ function initGame() {
   const input = new Input(canvas);
   input.setCamera(camera);
 
-  // 1. 初始化实体列表与核心系统
+  // 1. 初始化核心系统与实体容器
   const mapManager = new MapManager();
   const inventorySystem = new InventorySystem();
 
@@ -43,8 +43,9 @@ function initGame() {
   const dialogueSystem = new DialogueSystem();
   const alchemySystem = new AlchemySystem();
 
-  const waveManager = new WaveManager(dialogueSystem, alchemySystem, mapManager, inventorySystem);
-  waveManager.setContext(player, enemies, npcs, props);
+  // 场景按需加载与探索调度引擎
+  const sceneManager = new SceneManager(dialogueSystem, alchemySystem, mapManager, inventorySystem);
+  sceneManager.setContext(player, enemies, npcs, props);
 
   const hud = new HUD();
   const damageTexts = new DamageTextManager();
@@ -72,11 +73,11 @@ function initGame() {
     camera.update(dt);
 
     player.update(dt, input);
-    mapManager.resolveEntityCollision(player); // 玩家碰撞地图墙体阻挡
+    mapManager.resolveEntityCollision(player); // 物理阻挡碰撞
 
     for (const enemy of enemies) {
       enemy.update(dt, player);
-      mapManager.resolveEntityCollision(enemy); // 敌人碰撞阻挡
+      mapManager.resolveEntityCollision(enemy);
     }
 
     combatSystem.update(dt);
@@ -84,37 +85,35 @@ function initGame() {
     inventorySystem.update(dt, input, player);
     damageTexts.update(dt);
     hud.update(dt);
-    waveManager.update(dt, input);
+    sceneManager.update(dt, input);
 
     input.endFrame();
   });
 
   // 4. 注册每帧渲染流程 (Render)
   engine.setRenderCallback((ctx, dt) => {
-    // 炼药小游戏逻辑独立更新
     alchemySystem.update(dt);
 
-    // 应用摄像机世界矩阵变换
     camera.apply(ctx);
 
-    // 绘制地图地形、地板与实体阻挡物
+    // 绘制地图地形底色、地砖与实心阻挡物
     mapManager.draw(ctx);
 
-    // 绘制场景道具 (草药点、木箱、传送阵)
+    // 绘制场景道具 (门禁传送门、草药、木箱)
     for (const prop of props) {
       prop.draw(ctx);
     }
 
-    // 绘制可交互 NPC
+    // 绘制 NPC
     for (const npc of npcs) {
       npc.draw(ctx);
     }
 
-    // 绘制技能与战斗特效
+    // 绘制特效
     skillSystem.draw(ctx);
     combatSystem.draw(ctx);
 
-    // 绘制敌人实体
+    // 绘制怪物
     for (const enemy of enemies) {
       enemy.draw(ctx);
     }
@@ -122,19 +121,17 @@ function initGame() {
     // 绘制主角
     player.draw(ctx);
 
-    // 绘制世界坐标飘字
+    // 绘制世界跳字
     damageTexts.draw(ctx);
 
-    // 还原摄像机视口变换
     camera.restore(ctx);
   });
 
-  // 5. 启动关卡剧本与游戏循环
-  waveManager.start();
+  // 5. 启动初始场景与游戏引擎循环
+  sceneManager.start();
   engine.start();
 }
 
-// 启动入口
 window.addEventListener('DOMContentLoaded', () => {
   initGame();
 });
