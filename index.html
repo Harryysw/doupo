@@ -14,14 +14,14 @@
   <div id="ui-container">
     <!-- 关卡与目标状态栏 -->
     <div id="quest-banner">
-      <div id="stage-title">第一幕：萧家后山·崖顶残阳</div>
-      <div id="quest-objective">目标：走到悬崖边，与薰儿对话</div>
+      <div id="stage-title">第一幕：萧家正堂 · 纳兰退婚</div>
+      <div id="quest-objective">目标：走上前台，直面纳兰嫣然与云岚宗执事 (按 [F] 交互)</div>
     </div>
 
     <!-- 近距离NPC/场景物品交互提示 -->
     <div id="interaction-prompt" class="hidden">
       <span class="key-tag">F</span>
-      <span id="interaction-text">与 萧薰儿 对话</span>
+      <span id="interaction-text">交互</span>
     </div>
 
     <!-- 主角战斗状态 HUD (左上角) -->
@@ -36,6 +36,10 @@
           <div class="bar-container douqi-container">
             <div id="player-douqi-bar" class="bar-fill" style="width: 100%;"></div>
             <span id="player-douqi-text" class="bar-text">斗之气：三段</span>
+          </div>
+          <div class="hud-sub-info">
+            <span class="gold-badge">🪙 <span id="hud-coin-count">50</span></span>
+            <span class="bag-hint">🎒 背包就绪</span>
           </div>
         </div>
       </div>
@@ -55,8 +59,17 @@
       <div id="boss-poise-label">霸体护甲</div>
     </div>
 
-    <!-- 底部斗技栏 -->
+    <!-- 底部操作与斗技栏 -->
     <div id="skill-bar">
+      <!-- 快捷吃药槽 [1] -->
+      <div id="item-potion-slot" class="skill-slot item-slot ready">
+        <div class="key-bind">1</div>
+        <div class="item-icon">🧪</div>
+        <div class="skill-name">回春散</div>
+        <div class="item-badge" id="item-potion-count">2</div>
+        <div id="item-potion-cd" class="cooldown-overlay"></div>
+      </div>
+
       <div id="skill-attack" class="skill-slot ready">
         <div class="key-bind">左键</div>
         <div class="skill-name">基础连击</div>

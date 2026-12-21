@@ -6,13 +6,26 @@ export const EnemiesConfig = {
   dummy: {
     type: 'dummy',
     name: '萧家试炼木桩',
-    maxHp: 200,
+    maxHp: 180,
     speed: 0,
     size: 20,
     color: '#a0522d',
     exp: 10,
     canMove: false,
     poise: 9999
+  },
+
+  // 后山初阶魔兽：赤尾野狼
+  wolf: {
+    type: 'wolf',
+    name: '后山赤尾狼',
+    maxHp: 70,
+    speed: 175,
+    size: 15,
+    color: '#d63031',
+    damage: 10,
+    attackRange: 42,
+    attackCooldown: 1.2
   },
 
   // 萧家陪练子弟
@@ -76,7 +89,7 @@ export const EnemiesConfig = {
     type: 'jialienu',
     isBoss: true,
     name: '加列怒 (一星斗师)',
-    maxHp: 900,
+    maxHp: 950,
     maxPoise: 180, // 霸体护甲值：非破韧状态下不受击退和硬直
     speed: 110,
     size: 26,
@@ -85,7 +98,7 @@ export const EnemiesConfig = {
     attackRange: 55,
     attackCooldown: 2.0,
     skills: [
-      { name: '裂地震击', cooldown: 5.0, warningDuration: 0.6, radius: 110, damage: 35 }
+      { name: '裂地震击', cooldown: 5.0, warningDuration: 0.6, radius: 120, damage: 35 }
     ]
   }
 };

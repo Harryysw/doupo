@@ -136,7 +136,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: 180px;
+  width: 190px;
 }
 
 .bar-container {
@@ -169,6 +169,23 @@ body {
   font-weight: bold;
   color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.hud-sub-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.gold-badge {
+  color: #ffa502;
+  font-weight: bold;
+}
+
+.bag-hint {
+  color: #a4b0be;
 }
 
 /* Boss 血条 HUD */
@@ -235,7 +252,7 @@ body {
   margin-top: 2px;
 }
 
-/* 底部斗技栏 */
+/* 底部斗技栏与道具栏 */
 #skill-bar {
   position: absolute;
   bottom: 25px;
@@ -276,6 +293,27 @@ body {
   opacity: 0.45;
 }
 
+.item-slot {
+  border-color: #ffa502 !important;
+}
+
+.item-icon {
+  font-size: 20px;
+  margin-top: 4px;
+}
+
+.item-badge {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  background: #ff4757;
+  color: #fff;
+  font-size: 10px;
+  font-weight: bold;
+  padding: 1px 5px;
+  border-radius: 8px;
+}
+
 .key-bind {
   position: absolute;
   top: 4px;
@@ -286,10 +324,10 @@ body {
 }
 
 .skill-name {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: bold;
   color: #f1f2f6;
-  margin-top: 10px;
+  margin-top: 2px;
   text-align: center;
 }
 

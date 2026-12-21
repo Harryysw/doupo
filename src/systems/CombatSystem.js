@@ -2,20 +2,22 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 战斗判定与物理碰撞系统
- * 负责扇形/圆形攻击判定盒计算、物理推力传递、投射物飞行与伤害分发
+ * 负责扇形/圆形攻击判定盒计算、物理推力传递、投射物飞行、物件破坏与伤害分发
  */
 export class CombatSystem {
   constructor() {
     this.projectiles = [];
     this.enemies = [];
+    this.props = [];
     this.player = null;
 
     this._bindEvents();
   }
 
-  setContext(player, enemies) {
+  setContext(player, enemies, props = []) {
     this.player = player;
     this.enemies = enemies;
+    this.props = props;
   }
 
   _bindEvents() {
@@ -42,6 +44,7 @@ export class CombatSystem {
   _handlePlayerAttack({ stepIndex, stepConfig, x, y, angle }) {
     let hitAny = false;
 
+    // 1. 攻击敌人判定
     for (const enemy of this.enemies) {
       if (enemy.isDead) continue;
 
@@ -49,20 +52,30 @@ export class CombatSystem {
       const toEnemyAngle = Math.atan2(enemy.y - y, enemy.x - x);
       const angleDiff = this._normalizeAngle(toEnemyAngle - angle);
 
-      // 扇形与距离相交判定
       if (dist <= stepConfig.range + enemy.radius && Math.abs(angleDiff) <= stepConfig.angleArc / 2) {
         hitAny = true;
-
-        // 造成伤害
         enemy.takeDamage(stepConfig.damage);
 
-        // 施加击退冲量 (若为霸体Boss则不受推力)
         if (!enemy.isBoss || enemy.isPoiseBroken) {
           enemy.applyImpulse(
             Math.cos(toEnemyAngle) * stepConfig.knockback,
             Math.sin(toEnemyAngle) * stepConfig.knockback
           );
         }
+      }
+    }
+
+    // 2. 攻击可破坏木箱判定
+    for (const prop of this.props) {
+      if (prop.isDead || prop.propType !== 'crate') continue;
+
+      const dist = Math.hypot(prop.x - x, prop.y - y);
+      const toPropAngle = Math.atan2(prop.y - y, prop.x - x);
+      const angleDiff = this._normalizeAngle(toPropAngle - angle);
+
+      if (dist <= stepConfig.range + prop.radius && Math.abs(angleDiff) <= stepConfig.angleArc / 2) {
+        hitAny = true;
+        prop.takeDamage(stepConfig.damage);
       }
     }
 
@@ -108,7 +121,6 @@ export class CombatSystem {
   }
 
   draw(ctx) {
-    // 渲染投射物 (飞弩箭矢)
     ctx.save();
     for (const p of this.projectiles) {
       ctx.fillStyle = p.color;
