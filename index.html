@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>斗破苍穹：破茧 - 动作测试</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <!-- 游戏主视口渲染画布 -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 游戏内UI顶层覆盖 -->
+  <div id="ui-container">
+    <!-- 关卡与目标状态栏 -->
+    <div id="quest-banner">
+      <div id="stage-title">第一幕：萧家后山·崖顶残阳</div>
+      <div id="quest-objective">目标：走到悬崖边，与薰儿对话</div>
+    </div>
+
+    <!-- 近距离NPC/场景物品交互提示 -->
+    <div id="interaction-prompt" class="hidden">
+      <span class="key-tag">F</span>
+      <span id="interaction-text">与 萧薰儿 对话</span>
+    </div>
+
+    <!-- 主角战斗状态 HUD (左上角) -->
+    <div id="player-hud">
+      <div class="hud-character">
+        <div class="avatar">炎</div>
+        <div class="bars">
+          <div class="bar-container hp-container">
+            <div id="player-hp-bar" class="bar-fill" style="width: 100%;"></div>
+            <span id="player-hp-text" class="bar-text">100 / 100</span>
+          </div>
+          <div class="bar-container douqi-container">
+            <div id="player-douqi-bar" class="bar-fill" style="width: 100%;"></div>
+            <span id="player-douqi-text" class="bar-text">斗之气：三段</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Boss 血条与韧性条 (中上方，仅 Boss 战显示) -->
+    <div id="boss-hud" class="hidden">
+      <div id="boss-name">加列怒 (一星斗师)</div>
+      <div class="boss-bar-wrap">
+        <div class="boss-hp-bg">
+          <div id="boss-hp-fill" class="boss-hp-fill" style="width: 100%;"></div>
+        </div>
+        <div class="boss-poise-bg">
+          <div id="boss-poise-fill" class="boss-poise-fill" style="width: 100%;"></div>
+        </div>
+      </div>
+      <div id="boss-poise-label">霸体护甲</div>
+    </div>
+
+    <!-- 底部斗技栏 -->
+    <div id="skill-bar">
+      <div id="skill-attack" class="skill-slot ready">
+        <div class="key-bind">左键</div>
+        <div class="skill-name">基础连击</div>
+        <div class="cooldown-overlay"></div>
+      </div>
+      <div id="skill-space" class="skill-slot ready">
+        <div class="key-bind">空格</div>
+        <div class="skill-name">身法闪避</div>
+        <div class="cooldown-overlay"></div>
+      </div>
+      <div id="skill-q" class="skill-slot locked">
+        <div class="key-bind">Q</div>
+        <div class="skill-name">吸掌</div>
+        <div class="cooldown-overlay"></div>
+      </div>
+      <div id="skill-e" class="skill-slot locked">
+        <div class="key-bind">E</div>
+        <div class="skill-name">八极崩</div>
+        <div class="cooldown-overlay"></div>
+      </div>
+      <div id="skill-r" class="skill-slot locked">
+        <div class="key-bind">R</div>
+        <div class="skill-name">吹火掌</div>
+        <div class="cooldown-overlay"></div>
+      </div>
+    </div>
+
+    <!-- 剧情对话弹窗 (居中下方) -->
+    <div id="dialogue-box" class="hidden">
+      <div class="dialogue-speaker">
+        <div id="dialogue-avatar" class="speaker-avatar">药</div>
+        <div id="dialogue-name" class="speaker-name">药老</div>
+      </div>
+      <div id="dialogue-content" class="dialogue-text">...</div>
+      <div class="dialogue-prompt">按 [空格] 或点击继续 ▶</div>
+    </div>
+
+    <!-- 交互玩法：【药老授业·炼药控火小游戏】 -->
+    <div id="alchemy-modal" class="hidden">
+      <div class="alchemy-card">
+        <h2 class="alchemy-title">药鼎炼化 · 筑基灵液</h2>
+        <p class="alchemy-desc">药老：“稳住心神！按住【鼠标左键】或【空格键】催动斗气升温，松开降温，将火焰稳在绿色最佳温区！”</p>
+        
+        <div class="cauldron-visual">
+          <div id="flame-glow" class="flame-glow"></div>
+          <div class="cauldron-icon">⚱️</div>
+        </div>
+
+        <div class="thermometer-bar">
+          <div class="ideal-zone"></div>
+          <div id="temp-indicator" class="temp-indicator" style="left: 20%;"></div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-label">萃取提纯进度</div>
+          <div class="progress-bg">
+            <div id="alchemy-progress" class="progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div id="alchemy-status" class="alchemy-tip">长按温火，开始提纯...</div>
+      </div>
+    </div>
+
+    <!-- 玩家死亡与失败惩罚弹窗 (Game Over) -->
+    <div id="game-over-modal" class="hidden">
+      <div class="game-over-card">
+        <h1 class="dead-title">身死道消？</h1>
+        <div class="dead-quote">“三十年河东，三十年河西，莫欺少年穷！”</div>
+        <p class="dead-desc">你在激战中力竭倒下。然而，你胸前的漆黑古戒忽然升起一道森白色的灵魂暖流，将你从濒死深渊生生拉回……</p>
+        <div class="dead-actions">
+          <button id="btn-revive" class="dead-btn btn-revive">药老借力 · 原地重铸</button>
+          <button id="btn-retry" class="dead-btn btn-retry">重整旗鼓 · 重战本幕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 关卡通关与境界突破结算弹窗 -->
+    <div id="stage-clear-modal" class="hidden">
+      <div class="modal-content">
+        <h1 class="clear-title">乌坦风云 · 终结</h1>
+        <div class="clear-subtitle">凝聚气旋 · 晋升一星斗者</div>
+        <p class="clear-desc">斩杀加列怒与柳席，粉碎加列家族阴谋！你已重铸筋脉，聚气成旋，背负玄重尺，正式踏向魔兽山脉！</p>
+        <button id="btn-restart" class="action-btn">再战乌坦城</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
