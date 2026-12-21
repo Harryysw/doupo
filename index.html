@@ -14,8 +14,8 @@
   <div id="ui-container">
     <!-- 关卡与目标状态栏 -->
     <div id="quest-banner">
-      <div id="stage-title">第一幕：萧家正堂 · 纳兰退婚</div>
-      <div id="quest-objective">目标：走上前台，直面纳兰嫣然与云岚宗执事 (按 [F] 交互)</div>
+      <div id="stage-title">第一幕：萧家广场 · 测验魔石碑</div>
+      <div id="quest-objective">目标：走到中央魔石碑前进行测试 (按 [F] 交互)</div>
     </div>
 
     <!-- 近距离NPC/场景物品交互提示 -->
@@ -39,7 +39,7 @@
           </div>
           <div class="hud-sub-info">
             <span class="gold-badge">🪙 <span id="hud-coin-count">50</span></span>
-            <span class="bag-hint">🎒 背包就绪</span>
+            <button id="btn-open-map" class="map-btn">🗺️ 乌坦全图 [M]</button>
           </div>
         </div>
       </div>
@@ -105,6 +105,63 @@
       </div>
       <div id="dialogue-content" class="dialogue-text">...</div>
       <div class="dialogue-prompt">按 [空格] 或点击继续 ▶</div>
+    </div>
+
+    <!-- 乌坦城全域大地图选择弹窗 (按 M 打开) -->
+    <div id="world-map-modal" class="hidden">
+      <div class="world-map-card">
+        <div class="world-map-header">
+          <h2>乌坦城 · 全域舆图</h2>
+          <button id="btn-close-map" class="map-close-btn">✕ 关闭</button>
+        </div>
+        <p class="world-map-tip">点击已解锁的区域据点即可快速传送神行：</p>
+        
+        <div class="map-nodes-container">
+          <!-- 萧家府邸片区 -->
+          <div class="map-node unlocked" data-scene="xiao_plaza">
+            <div class="node-icon">🏛️</div>
+            <div class="node-title">萧家广场</div>
+            <div class="node-desc">中央测验魔石碑所在地</div>
+          </div>
+          <div class="map-node" data-scene="xiao_hall">
+            <div class="node-icon">🚪</div>
+            <div class="node-title">萧家正堂</div>
+            <div class="node-desc">迎客厅 · 纳兰退婚</div>
+          </div>
+          <div class="map-node" data-scene="xiao_mountain">
+            <div class="node-icon">🌲</div>
+            <div class="node-title">后山幽谷</div>
+            <div class="node-desc">青松悬崖 · 草药与魔兽</div>
+          </div>
+          <div class="map-node" data-scene="xiao_cave">
+            <div class="node-icon">✨</div>
+            <div class="node-title">瀑布溶洞</div>
+            <div class="node-desc">药老洞府 · 药鼎炼化</div>
+          </div>
+
+          <!-- 乌坦城与商业区 -->
+          <div class="map-node" data-scene="wutan_street">
+            <div class="node-icon">🏮</div>
+            <div class="node-title">坊市大街</div>
+            <div class="node-desc">车水马龙的乌坦商业街</div>
+          </div>
+          <div class="map-node" data-scene="wutan_auction">
+            <div class="node-icon">💎</div>
+            <div class="node-title">米特尔拍卖场</div>
+            <div class="node-desc">雅妃鉴宝内厅</div>
+          </div>
+          <div class="map-node" data-scene="xiao_arena">
+            <div class="node-icon">⚔️</div>
+            <div class="node-title">成人礼演武台</div>
+            <div class="node-desc">大比擂台 · 对决萧宁</div>
+          </div>
+          <div class="map-node" data-scene="jialie_dungeon">
+            <div class="node-icon">⛓️</div>
+            <div class="node-title">加列暗牢仓库</div>
+            <div class="node-desc">决战一星斗师加列怒</div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- 交互玩法：【药老授业·炼药控火小游戏】 -->

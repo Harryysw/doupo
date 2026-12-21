@@ -22,7 +22,7 @@ export class SceneManager {
     // 全局任务标志状态树 (跨场景记忆持久化)
     this.questFlags = new Set();
     this.clearedScenes = new Set();
-    this.firstVisitScenes = new Set();
+    this.firstVisitScenes = new Set(['xiao_plaza']);
     this.claimedNpcRewards = new Set();
 
     // 场景当前活跃实体列表
@@ -99,6 +99,26 @@ export class SceneManager {
   }
 
   /**
+   * 返回当前所有已解锁可神行前往的场景集合
+   */
+  getUnlockedScenes() {
+    const unlocked = new Set(this.firstVisitScenes);
+    unlocked.add('xiao_plaza');
+
+    if (this.questFlags.has('tested_stone')) unlocked.add('xiao_hall');
+    if (this.questFlags.has('divorced_nalan')) unlocked.add('xiao_mountain');
+    if (this.questFlags.has('cleared_mountain')) unlocked.add('xiao_cave');
+    if (this.questFlags.has('brewed_potion')) {
+      unlocked.add('wutan_street');
+      unlocked.add('wutan_auction');
+    }
+    if (this.questFlags.has('traded_with_yafei')) unlocked.add('xiao_arena');
+    if (this.questFlags.has('defeated_xiaoning')) unlocked.add('jialie_dungeon');
+
+    return unlocked;
+  }
+
+  /**
    * 动态按需加载指定场景
    * 彻底卸载旧场景实体，按需构建新场景的阻挡、NPC、门禁与敌人
    */
@@ -111,6 +131,7 @@ export class SceneManager {
 
     this.currentSceneId = sceneId;
     this.currentSceneData = sceneData;
+    this.firstVisitScenes.add(sceneId);
 
     // 1. 同步场景几何碰撞箱与视口边界
     if (this.mapManager) {
@@ -178,19 +199,14 @@ export class SceneManager {
     }
 
     // 7. 首次进入该场景时播放剧情对白
-    const isFirstVisit = !this.firstVisitScenes.has(sceneId);
-    if (isFirstVisit) {
-      this.firstVisitScenes.add(sceneId);
-
-      if (sceneData.initialDialogues) {
-        this.dialogueSystem.start(sceneData.initialDialogues, () => {
-          if (sceneData.triggerAlchemy && !this.questFlags.has('brewed_potion')) {
-            this.alchemySystem.start(() => {
-              this._onSceneEventCompleted(sceneData);
-            });
-          }
-        });
-      }
+    if (sceneData.initialDialogues) {
+      this.dialogueSystem.start(sceneData.initialDialogues, () => {
+        if (sceneData.triggerAlchemy && !this.questFlags.has('brewed_potion')) {
+          this.alchemySystem.start(() => {
+            this._onSceneEventCompleted(sceneData);
+          });
+        }
+      });
     }
   }
 
@@ -242,19 +258,15 @@ export class SceneManager {
     if (interact.type === 'npc') {
       const npc = interact.target;
       this.dialogueSystem.start(npc.dialogues, () => {
-        // 设置任务完成标志
         if (npc.id === 'test_stone_prologue') {
           this.questFlags.add('tested_stone');
-          this._updateObjective('测验完毕，云岚宗正堂来客！请穿过上方大门前往【迎客正堂】');
+          this._updateObjective('测验完毕，云岚宗正堂来客！请穿过北门前往【迎客正堂】');
         }
-        if (npc.dialogues && npc.dialogues.length > 0) {
-          const lastItem = npc.dialogues[npc.dialogues.length - 1];
-        }
-        if (npc.name.includes('纳兰嫣然')) {
+        if (npc.id === 'nalan_hall') {
           this.questFlags.add('divorced_nalan');
-          this._updateObjective('已休纳兰嫣然！请走出大堂，返回广场前往【后山幽谷】');
+          this._updateObjective('已休纳兰嫣然！请走出大堂，前往【后山幽谷】避开喧嚣');
         }
-        if (npc.name.includes('雅妃') && !this.claimedNpcRewards.has('yafei')) {
+        if (npc.id === 'yafei_auction' && !this.claimedNpcRewards.has('yafei')) {
           this.claimedNpcRewards.add('yafei');
           this.questFlags.add('traded_with_yafei');
           if (this.inventorySystem) {
@@ -286,7 +298,6 @@ export class SceneManager {
     else if (interact.type === 'door') {
       const doorCfg = interact.target.doorConfig;
 
-      // 检查前置任务锁 (Require Flag)
       if (doorCfg.requireFlag && !this.questFlags.has(doorCfg.requireFlag)) {
         globalEvents.emit('spawnDamageText', {
           x: this.player.x,
@@ -299,7 +310,6 @@ export class SceneManager {
         return;
       }
 
-      // 验证通过，平滑加载目标场景
       this.loadScene(doorCfg.targetScene, doorCfg.targetSpawn);
     }
   }
@@ -346,7 +356,7 @@ export class SceneManager {
   _getDynamicObjective(sceneData) {
     switch (sceneData.id) {
       case 'xiao_plaza':
-        return this.questFlags.has('tested_stone') ? '请穿过正门前往【萧家迎客厅】' : '手抚中央魔石碑，进行斗气测验';
+        return this.questFlags.has('tested_stone') ? '请穿过正门前往【迎客正堂】' : '手抚中央魔石碑，进行斗气测验';
       case 'xiao_hall':
         return '直面纳兰嫣然，立下三年之约血书休书！';
       case 'xiao_mountain':

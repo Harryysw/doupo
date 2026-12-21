@@ -14,6 +14,7 @@ import { SceneManager } from './systems/SceneManager.js';
 
 import { HUD } from './ui/HUD.js';
 import { DamageTextManager } from './ui/DamageText.js';
+import { WorldMap } from './ui/WorldMap.js';
 
 /**
  * 游戏入口引导程序 (Main Bootstrap)
@@ -49,6 +50,7 @@ function initGame() {
 
   const hud = new HUD();
   const damageTexts = new DamageTextManager();
+  const worldMap = new WorldMap(sceneManager); // 乌坦全景大地图
 
   // 2. 桥接全局底层事件
   globalEvents.on('triggerHitstop', (frames) => {
