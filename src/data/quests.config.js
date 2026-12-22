@@ -52,6 +52,13 @@ export const MainQuestSteps = [
     title: '暗夜突袭 · 斩柳席与斗皇现身',
     location: '加列别院仓库',
     desc: '夜探加列别院暗杀一品炼药师柳席，见证古族斗皇凌影现身震慑加列毕，随后正面斩杀一星斗师加列怒夺取聚气散晋升斗者！'
+  },
+  {
+    id: 'mq_7',
+    phase: StoryPhase.PHASE_7_DUNGEON_CLEARED,
+    title: '迦南招生 · 切磋导师与出城历练',
+    location: '迦南学院招生点',
+    desc: '以一星斗者之姿通过迦南学院考核，与若琳导师切磋赢得一年假期与录取玉牌，告别萧战与薰儿后出城前往魔兽山脉！'
   }
 ];
 

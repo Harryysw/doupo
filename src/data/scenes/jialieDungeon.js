@@ -29,6 +29,18 @@ export function getJialieDungeonScene(storyManager) {
         y: -440,
         radius: 36,
         isExitToWorldMap: true
+      },
+      {
+        id: 'door_to_canaan',
+        name: '前往 · 迦南学院乌坦城招生点 ▶',
+        x: 0,
+        y: 440,
+        radius: 34,
+        targetScene: 'canaan_exam',
+        targetSpawn: { x: 0, y: 240 },
+        isExitToWorldMap: false,
+        requirePhase: StoryPhase.PHASE_7_DUNGEON_CLEARED,
+        lockedReason: '请先斩杀柳席与加列怒，凝聚气旋晋升一星斗者！'
       }
     ],
     // 第一波：暗夜突袭 —— 斩杀一品炼药师·柳席与贴身刀弩护卫
@@ -88,7 +100,7 @@ export function getJialieDungeonScene(storyManager) {
     bossSpawns: [
       { type: 'jialienu', x: 0, y: 250 }
     ],
-    isFinalBossZone: true,
+    isFinalBossZone: false,
     upgradeRealmId: 'douzhe_1',
     // 入场自动过场：黑袍夜袭加列别院，撞破加列毕与柳席密谋，直接展开暗杀之战
     onEnterCutscene: !isDungeonCleared ? {
@@ -141,7 +153,7 @@ export function getJialieDungeonScene(storyManager) {
         speaker: '药老',
         avatar: '药',
         avatarBg: '#3742fa',
-        text: '“想知道她的来历，便先让自己站在足以仰望她的高度！取走加列怒怀中的四品【聚气散】，今夜为师助你凝聚晶体气旋，正式踏入【一星斗者】！”'
+        text: '“想知道她的来历，便先让自己站在足以仰望她的高度！取走加列怒怀中的四品【聚气散】，今夜为师助你凝聚晶体气旋踏入【一星斗者】！明日便是【迦南学院】在乌坦城招生的日子，去南门看看吧！”'
       }
     ]
   };

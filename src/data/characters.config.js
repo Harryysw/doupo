@@ -213,6 +213,36 @@ export const CharactersConfig = {
     unlockPhase: 6,
     bio: '萧薰儿身旁深藏不露的古族贴身护卫，实力高达斗皇！常年隐匿于暗影之中，在加列别院之夜现身以斗皇威压震慑加列毕，暗中认可萧炎的胆识。'
   },
+  ruolin: {
+    id: 'ruolin',
+    name: '若琳导师',
+    aliases: ['若琳导师', '若琳'],
+    title: '迦南学院黄阶二班导师',
+    faction: '迦南学院',
+    realm: '五星大斗师',
+    side: 'right',
+    color: '#0984e3',
+    accent: '#74b9ff',
+    avatar: '琳',
+    portraitSrc: null,
+    unlockPhase: 7,
+    bio: '负责乌坦城招生的迦南学院温柔导师，外柔内刚、爱才如命。亲眼见证萧炎以一星斗者之姿展现出惊人实战天赋后，破例特批一年假期准其外出历练。'
+  },
+  xiaoyu: {
+    id: 'xiaoyu',
+    name: '萧玉',
+    aliases: ['萧玉'],
+    title: '迦南学院学员 · 萧炎表姐',
+    faction: '乌坦城 · 萧家 / 迦南学院',
+    realm: '五星斗者',
+    side: 'right',
+    color: '#e17055',
+    accent: '#fab1a0',
+    avatar: '玉',
+    portraitSrc: null,
+    unlockPhase: 7,
+    bio: '性格火辣直爽的萧家表姐，早年进入迦南学院修行。起初对昔日废柴表弟颇多成见，却在招生校场上被萧炎的惊人蜕变震撼得哑口无言。'
+  },
   jialienu: {
     id: 'jialienu',
     name: '加列怒',

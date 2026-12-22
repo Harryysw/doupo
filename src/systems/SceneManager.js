@@ -346,7 +346,7 @@ export class SceneManager {
 
   _spawnEnemies(spawns) {
     for (const sp of spawns) {
-      const enemy = sp.type === 'jialienu'
+      const enemy = (sp.type === 'jialienu' || sp.type === 'ruolin')
         ? new Boss(sp.x, sp.y, sp.type)
         : new Enemy(sp.x, sp.y, sp.type);
       this.enemies.push(enemy);
@@ -594,6 +594,9 @@ export class SceneManager {
     if (this.currentSceneId === 'jialie_dungeon' && this.dungeonWave === 2) {
       this._onSceneEventCompleted(sceneData);
     }
+    if (this.currentSceneId === 'canaan_exam' && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_8_ACADEMY_GRADUATED)) {
+      this._onSceneEventCompleted(sceneData);
+    }
   }
 
   _onSceneEventCompleted(sceneData) {
@@ -618,8 +621,13 @@ export class SceneManager {
         this._refreshCurrentScene();
       }
 
-      if (sceneData.isFinalBossZone) {
-        this.storyManager.setPhase(StoryPhase.PHASE_7_DUNGEON_CLEARED, '第一关通关！晋升【一星斗者】，踏向魔兽山脉！');
+      if (sceneData.id === 'jialie_dungeon') {
+        this.storyManager.setPhase(StoryPhase.PHASE_7_DUNGEON_CLEARED, '晋升【一星斗者】！前往【迦南学院招生点】接受考核与导师切磋');
+        this._refreshCurrentScene();
+      }
+
+      if (sceneData.id === 'canaan_exam') {
+        this.storyManager.setPhase(StoryPhase.PHASE_8_ACADEMY_GRADUATED, '第一章通关！获迦南学院一年假期，背负玄重尺出城历练！');
         this._showStageClear();
       }
 

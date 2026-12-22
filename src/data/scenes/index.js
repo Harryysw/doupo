@@ -6,6 +6,7 @@ import { getWutanStreetScene } from './wutanStreet.js';
 import { getWutanAuctionScene } from './wutanAuction.js';
 import { getXiaoArenaScene } from './xiaoArena.js';
 import { getJialieDungeonScene } from './jialieDungeon.js';
+import { getCanaanExamScene } from './canaanExam.js';
 
 /**
  * 全场景注册中心 (动态状态生成器映射表)
@@ -19,5 +20,6 @@ export const SceneRegistry = {
   wutan_street: getWutanStreetScene,
   wutan_auction: getWutanAuctionScene,
   xiao_arena: getXiaoArenaScene,
-  jialie_dungeon: getJialieDungeonScene
+  jialie_dungeon: getJialieDungeonScene,
+  canaan_exam: getCanaanExamScene
 };

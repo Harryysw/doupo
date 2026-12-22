@@ -114,6 +114,26 @@ export const EnemiesConfig = {
     projectileSpeed: 420
   },
 
+  // 第一章终局切磋 Boss：迦南学院若琳导师 (压制实力至斗师考校)
+  ruolin: {
+    type: 'ruolin',
+    isBoss: true,
+    name: '若琳导师 (迦南学院 · 考校)',
+    maxHp: 1350,
+    maxPoise: 220,
+    speed: 138,
+    size: 25,
+    color: '#0984e3',
+    damage: 22,
+    attackRange: 62,
+    attackCooldown: 1.65,
+    windupDuration: 0.42,
+    smashCooldown: 4.5,
+    smashWarningDuration: 0.78,
+    smashRadius: 135,
+    smashDamage: 34
+  },
+
   // 关底 Boss：加列怒 (一星斗师，二阶段狂暴)
   jialienu: {
     type: 'jialienu',
