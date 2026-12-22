@@ -30,7 +30,7 @@ export const MainQuestSteps = [
     phase: StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
     title: '瀑布溶洞 · 控火筑基',
     location: '瀑布隐秘溶洞',
-    desc: '旁观药老祭出异火【骨灵冷火】亲手炼制第一瓶【筑基灵液】，浸泡突破斗之气七段并习得【吸掌】【八极崩】。'
+    desc: '旁观药老祭出异火【骨灵冷火】首炼【筑基灵液】，初窥【吸掌】【八极崩】，并可在纳戒浸泡灵液、后山打坐 [G] 与练桩提升斗技熟练度冲击七段。'
   },
   {
     id: 'mq_4',
@@ -44,7 +44,7 @@ export const MainQuestSteps = [
     phase: StoryPhase.PHASE_5_MARKET_TRADED,
     title: '成人大比 · 震动全族',
     location: '萧家演武场',
-    desc: '在演武台魔石碑前亮出斗之气七段修为，随后正面击溃嗑药狂妄的萧宁，晋升九段并习得吹火掌。'
+    desc: '在演武台魔石碑前验真修为，1v1 正面击溃嗑药的萧宁并习得【吹火掌】，随后回后山苦修冲刺九段备战夜袭。'
   },
   {
     id: 'mq_6',

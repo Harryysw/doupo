@@ -97,7 +97,7 @@ export function getJialieDungeonScene(storyManager) {
       { type: 'jialienu', x: 0, y: 250 }
     ],
     isFinalBossZone: false,
-    upgradeRealmId: 'douzhe_1',
+    // 闭环改由 SceneManager 缴获【聚气散】入纳戒，由玩家亲自凝气成旋晋升一星斗者
     // 入场自动过场：黑袍夜袭加列别院，撞破加列毕与柳席密谋，直接展开暗杀之战
     onEnterCutscene: !isDungeonCleared ? {
       dialogues: [

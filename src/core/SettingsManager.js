@@ -10,6 +10,7 @@ export const DEFAULT_KEYBINDS = {
   interact: 'KeyF',
   sprint: 'ShiftLeft',
   dash: 'Space',
+  meditate: 'KeyG',
   skillQ: 'KeyQ',
   skillE: 'KeyE',
   skillR: 'KeyR',
@@ -26,6 +27,7 @@ export const KEYBIND_LABELS = {
   interact: '交互 / 采药 / 对话',
   sprint: '按住奔跑疾行',
   dash: '身法闪避',
+  meditate: '安全区打坐吐纳',
   skillQ: '斗技：吸掌',
   skillE: '斗技：八极崩',
   skillR: '斗技：吹火掌',
@@ -88,7 +90,6 @@ export class SettingsManager {
 
   setBind(action, code) {
     if (!DEFAULT_KEYBINDS[action]) return;
-    // 若其他动作已占用该键，自动互换防止冲突
     const prevCode = this.keybinds[action];
     for (const [k, v] of Object.entries(this.keybinds)) {
       if (k !== action && v === code) {

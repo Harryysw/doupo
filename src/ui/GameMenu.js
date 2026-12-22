@@ -1,6 +1,7 @@
 import { globalEvents } from '../core/EventBus.js';
 import { StoryPhase } from '../core/StoryManager.js';
-import { RealmsConfig } from '../data/realms.config.js';
+import { RealmsConfig, REALM_ORDER } from '../data/realms.config.js';
+import { ItemsConfig, ITEM_CATEGORY_LABELS } from '../data/items.config.js';
 import { SkillsConfig } from '../data/skills.config.js';
 import { CharactersConfig } from '../data/characters.config.js';
 import { MainQuestSteps, evaluateSideQuests } from '../data/quests.config.js';
@@ -41,7 +42,7 @@ const SKILL_META = {
   }
 };
 
-const REALM_ORDER = ['qi_3', 'qi_7', 'qi_9', 'douzhe_1'];
+// 使用 realms.config.js 导出的完整 8 阶境界表 REALM_ORDER
 
 /**
  * 综合游戏菜单系统 (GameMenu)
@@ -177,6 +178,7 @@ export class GameMenu {
       // 4. 直达子页快捷键（若未被玩家自定义战斗键位占用）
       const shortcutMap = {
         KeyC: 'stats',
+        KeyI: 'bag',
         KeyK: 'skills',
         KeyL: 'alchemy',
         KeyJ: 'quests',
@@ -278,6 +280,9 @@ export class GameMenu {
       case 'stats':
         this._renderStatsTab();
         break;
+      case 'bag':
+        this._renderBagTab();
+        break;
       case 'skills':
         this._renderSkillsTab();
         break;
@@ -298,13 +303,18 @@ export class GameMenu {
     }
   }
 
-  // ==================== 1. 人物属性页 ====================
+  // ==================== 1. 人物属性与修炼破境页 ====================
   _renderStatsTab() {
     const p = this.player;
     const inv = this.inventorySystem;
     const ch = CharactersConfig.xiaoyan;
     const currentIdx = REALM_ORDER.indexOf(p.realmId);
-    const hasVipCard = this.storyManager.hasFlag('has_vip_card');
+    const hasVipCard = inv.hasItem('mittel_vip_card', 1) || this.storyManager.hasFlag('has_vip_card');
+    const expInfo = p.getExpProgress();
+    const breakCheck = p.canBreakthrough(inv);
+    const expPct = expInfo.expToNext > 0 ? Math.min(100, Math.round((expInfo.exp / expInfo.expToNext) * 100)) : 100;
+    const nextCfg = expInfo.nextRealmId ? RealmsConfig[expInfo.nextRealmId] : null;
+    const effMult = Math.round(p.getEffectiveAttackMult() * 100);
 
     const realmNodesHtml = REALM_ORDER.map((id, idx) => {
       const r = RealmsConfig[id];
@@ -341,14 +351,16 @@ export class GameMenu {
             <p class="hero-bio">${ch.bio}</p>
             <div class="equip-row">
               <span class="equip-chip ${hasVipCard ? 'active' : ''}">
-                ${hasVipCard ? '✅ 持有：米特尔拍卖场贵宾卡' : '⬜ 尚未获得米特尔贵宾卡'}
+                ${hasVipCard ? '✅ 米特尔贵宾卡 (拍卖场 8 折)' : '⬜ 尚未获得米特尔贵宾卡'}
               </span>
+              ${p.meridianInjury ? '<span class="equip-chip" style="border-color:#ff4757;color:#ff6b81;">🩸 经脉暗伤 (攻-10%，打坐或服回春散治愈)</span>' : ''}
+              ${p.liquidBuffTimer > 0 ? `<span class="equip-chip active">✨ 灵液温养 (${Math.ceil(p.liquidBuffTimer)}s · 吐纳效率×2)</span>` : ''}
             </div>
           </div>
         </div>
 
         <div class="menu-card">
-          <h4 class="card-heading">实时战斗属性</h4>
+          <h4 class="card-heading">实时战斗属性与斗气修炼</h4>
           <div class="stat-grid">
             <div class="stat-item">
               <span class="stat-label">气血值 (HP)</span>
@@ -367,36 +379,124 @@ export class GameMenu {
               <span class="stat-value soul">${Math.round(p.getSoulCritChance() * 100)}% <small>(1.35×伤/1.3×破韧)</small></span>
             </div>
             <div class="stat-item">
-              <span class="stat-label">斗气攻击倍率</span>
-              <span class="stat-value gold">${Math.round(p.attackMult * 100)}%</span>
+              <span class="stat-label">有效攻击倍率</span>
+              <span class="stat-value gold">${effMult}%${p.meridianInjury ? ' <small>(暗伤-10%)</small>' : ''}</span>
             </div>
             <div class="stat-item">
               <span class="stat-label">移速 / 斗气回复</span>
-              <span class="stat-value">${p.speed} / +${p.douqiRegen}s</span>
+              <span class="stat-value">${p.speed} / +${p.douqiRegen}/s</span>
             </div>
-            <div class="stat-item">
-              <span class="stat-label">随身金币</span>
-              <span class="stat-value gold">🪙 ${inv.coins}</span>
+          </div>
+
+          <div class="cultivation-box">
+            <div class="cultivation-head">
+              <span>🔥 斗气修为：<b>${nextCfg ? `${expInfo.exp} / ${expInfo.expToNext} → ${nextCfg.title}` : '已达第一章巅峰（一星斗者）'}</b></span>
+              <span>${expPct}%</span>
             </div>
-            <div class="stat-item">
-              <span class="stat-label">回春散储备</span>
-              <span class="stat-value hp">🧪 ${inv.potions} 瓶</span>
+            <div class="cultivation-bar-bg">
+              <div class="cultivation-bar-fill" style="width:${expPct}%"></div>
             </div>
+            <div class="cultivation-actions">
+              <button id="btn-breakthrough" class="breakthrough-btn" ${breakCheck.ok ? '' : 'disabled'}>
+                ${nextCfg && nextCfg.id === 'douzhe_1' ? '🔮 服聚气散 · 凝气成旋破斗者' : '⚡ 引气破境'}
+              </button>
+              <button id="btn-meditate-now" class="meditate-quick-btn">🧘 关闭菜单并开始打坐吐纳 [G]</button>
+            </div>
+            ${!breakCheck.ok && nextCfg ? `<div style="margin-top:6px;font-size:12px;color:#a4b0be;">提示：${breakCheck.reason}</div>` : ''}
           </div>
         </div>
       </div>
 
       <div class="menu-card" style="margin-top: 14px;">
-        <h4 class="card-heading">第一关 · 境界突破脉络</h4>
+        <h4 class="card-heading">第一关 · 连续境界突破脉络（三段 → 一星斗者）</h4>
         <div class="realm-ladder">${realmNodesHtml}</div>
       </div>
     `;
+
+    const breakBtn = document.getElementById('btn-breakthrough');
+    if (breakBtn) {
+      breakBtn.addEventListener('click', () => {
+        const res = this.player.attemptBreakthrough(this.inventorySystem);
+        this.showToast(res.message);
+        if (res.ok && this.sceneManager) {
+          this.sceneManager.onPlayerBreakthrough(res.newRealmId);
+        }
+        this.render();
+      });
+    }
+
+    const medBtn = document.getElementById('btn-meditate-now');
+    if (medBtn) {
+      medBtn.addEventListener('click', () => {
+        if (this.sceneManager && this.sceneManager.hasActiveHostiles()) {
+          this.showToast('当前处于激战之中，无法盘膝吐纳！');
+          return;
+        }
+        this.close();
+        this.player.startMeditating();
+      });
+    }
   }
 
-  // ==================== 2. 斗技阁页 ====================
+  // ==================== 1.5 纳戒行囊页 ====================
+  _renderBagTab() {
+    const inv = this.inventorySystem;
+    const categories = ['consumable', 'scroll', 'material', 'key'];
+
+    const sectionsHtml = categories.map((cat) => {
+      const items = inv.listItemsByCategory(cat);
+      const cards = items.length > 0
+        ? items.map((item) => {
+            const canUse = item.category === 'consumable' || item.category === 'scroll';
+            const btnLabel = item.category === 'scroll' ? '📖 研习斗技' : (item.id === 'qi_pill' ? '🔮 凝气突破' : '✨ 使用');
+            return `
+              <div class="bag-item-card">
+                <div class="bag-item-head">
+                  <span class="bag-item-name">${item.icon} ${item.name}</span>
+                  <span class="bag-item-count">×${item.count}</span>
+                </div>
+                <p class="bag-item-desc">${item.desc}</p>
+                ${canUse ? `<button class="bag-use-btn" data-use-item="${item.id}">${btnLabel}</button>` : ''}
+              </div>
+            `;
+          }).join('')
+        : `<div style="font-size:12px;color:#747d8c;padding:6px 0;">暂无${ITEM_CATEGORY_LABELS[cat]}</div>`;
+
+      return `
+        <div class="bag-section-title">${ITEM_CATEGORY_LABELS[cat]}</div>
+        <div class="bag-grid">${cards}</div>
+      `;
+    }).join('');
+
+    this.contentEl.innerHTML = `
+      <div class="tab-intro-bar">
+        <span>🪙 随身金币：<b>${inv.coins}</b> · 纳戒可存放丹药灵液、炼药灵材、斗技卷轴与关键信物（快捷键 [1] 快捷服用回春散）</span>
+      </div>
+      ${sectionsHtml}
+    `;
+
+    this.contentEl.querySelectorAll('[data-use-item]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const itemId = btn.dataset.useItem;
+        const res = this.inventorySystem.useItemFromBag(itemId, this.player);
+        this.showToast(res.message);
+        if (res.ok && res.newRealmId && this.sceneManager) {
+          this.sceneManager.onPlayerBreakthrough(res.newRealmId);
+        }
+        this.render();
+      });
+    });
+  }
+
+  // ==================== 2. 斗技阁页（含四阶熟练度质变） ====================
   _renderSkillsTab() {
-    const mult = this.player.attackMult || 1.0;
+    const mult = this.player.getEffectiveAttackMult();
     const skillIds = ['attack', 'space', 'q', 'e', 'r'];
+    const masteryPerks = {
+      q: ['入门：基础扇形拉拽与僵直', '小成(50)：斗气消耗 -4', '大成(130)：牵引范围 +45、僵直 +0.25s', '圆满(230)：命中返还 +8 斗气'],
+      e: ['入门：爆发 3 重暗劲', '小成(50)：提升至 5 重暗劲、破韧 +10', '大成(130)：解锁完整 8 重暗劲、破韧 +20', '圆满(230)：暗劲单跳伤害 ×1.35'],
+      r: ['入门：扇形火浪与基础灼烧', '小成(50)：灼烧持续时间 +1.5s', '大成(130)：范围 +40、击退大幅增强', '圆满(230)：伤害 ×1.25，普攻对灼烧目标追伤 +25%']
+    };
 
     const cardsHtml = skillIds.map((id) => {
       const cfg = SkillsConfig[id];
@@ -406,6 +506,7 @@ export class GameMenu {
         ? this.settingsManager.formatKeyCode(this.settingsManager.getBind(meta.actionKey))
         : meta.keyLabel;
 
+      const mastery = masteryPerks[id] ? this.player.getSkillMastery(id) : null;
       let paramsHtml = '';
       if (id === 'attack') {
         const dmgs = cfg.steps.map((s) => Math.round(s.damage * mult)).join(' / ');
@@ -422,30 +523,44 @@ export class GameMenu {
           <span>极限闪避：<b>+${cfg.perfectDodgeDouqiGain} 斗气</b></span>
         `;
       } else if (id === 'q') {
+        const cost = Math.max(8, cfg.douqiCost - (mastery.tier >= 1 ? 4 : 0));
         paramsHtml = `
-          <span>斗气消耗：<b>${cfg.douqiCost}</b></span>
+          <span>斗气消耗：<b>${cost}</b></span>
           <span>冷却时间：<b>${cfg.cooldown}s</b></span>
           <span>伤害/削韧：<b>${Math.round(cfg.damage * mult)} / ${cfg.poiseDamage}</b></span>
-          <span>牵引僵直：<b>${cfg.stunDuration}s</b></span>
         `;
       } else if (id === 'e') {
         const initDmg = Math.round(cfg.initialDamage * mult);
-        const tickDmg = Math.round(cfg.darkForceTickDamage * mult);
-        const totalPoise = cfg.poiseDamage + cfg.darkForceTicks * cfg.darkForcePoiseDamage;
+        const darkTicks = mastery.tier === 0 ? 3 : (mastery.tier === 1 ? 5 : 8);
+        const tickDmg = Math.round(cfg.darkForceTickDamage * mult * (mastery.tier >= 3 ? 1.35 : 1));
         paramsHtml = `
           <span>斗气消耗：<b>${cfg.douqiCost}</b></span>
           <span>冷却时间：<b>${cfg.cooldown}s</b></span>
-          <span>爆发伤害：<b>${initDmg} + ${tickDmg}×${cfg.darkForceTicks}</b></span>
-          <span>总削韧值：<b>${totalPoise}</b></span>
+          <span>爆发伤害：<b>${initDmg} + ${tickDmg}×${darkTicks}重</b></span>
         `;
       } else if (id === 'r') {
-        const dmg = Math.round(cfg.damage * mult);
-        const burn = Math.round(cfg.burnTickDamage * mult);
+        const dmg = Math.round(cfg.damage * mult * (mastery.tier >= 3 ? 1.25 : 1));
+        const burn = Math.round(((cfg.burnTickDamage || 10) + (mastery.tier >= 3 ? 5 : 0)) * mult);
+        const burnDur = cfg.burnDuration + (mastery.tier >= 1 ? 1.5 : 0);
         paramsHtml = `
           <span>斗气消耗：<b>${cfg.douqiCost}</b></span>
           <span>冷却时间：<b>${cfg.cooldown}s</b></span>
-          <span>烈焰伤害：<b>${dmg}</b></span>
-          <span>灼烧效果：<b>${burn}/秒 × ${cfg.burnDuration}秒</b></span>
+          <span>烈焰伤害：<b>${dmg}</b> · 灼烧 <b>${burn}/秒×${burnDur}s</b></span>
+        `;
+      }
+
+      let masteryHtml = '';
+      if (mastery && unlocked) {
+        const pct = mastery.isMax ? 100 : Math.min(100, Math.round((mastery.exp / mastery.nextExp) * 100));
+        masteryHtml = `
+          <div class="mastery-bar-wrap">
+            <div class="mastery-head">
+              <span>熟练境界：<b>${mastery.name}</b></span>
+              <span>${mastery.isMax ? '已达圆满' : `${mastery.exp} / ${mastery.nextExp}`}</span>
+            </div>
+            <div class="mastery-track"><div class="mastery-fill" style="width:${pct}%"></div></div>
+            <div class="mastery-perk">当前质变：${masteryPerks[id][mastery.tier]}${!mastery.isMax ? ` ｜ 下阶：${masteryPerks[id][mastery.tier + 1]}` : ''}</div>
+          </div>
         `;
       }
 
@@ -457,10 +572,11 @@ export class GameMenu {
               <h4>${cfg.name}</h4>
               <span class="skill-grade">${meta.grade}</span>
             </div>
-            <span class="status-pill ${unlocked ? 'ok' : 'lock'}">${unlocked ? '已掌握' : '未解锁'}</span>
+            <span class="status-pill ${unlocked ? 'ok' : 'lock'}">${unlocked ? (mastery ? mastery.name : '已掌握') : '未解锁'}</span>
           </div>
           <p class="skill-desc">${meta.desc}</p>
           <div class="skill-params">${paramsHtml}</div>
+          ${masteryHtml}
           ${!unlocked ? `<div class="skill-unlock-tip">🔒 ${meta.unlockHint}</div>` : ''}
         </div>
       `;
@@ -468,7 +584,7 @@ export class GameMenu {
 
     this.contentEl.innerHTML = `
       <div class="tab-intro-bar">
-        <span>当前斗气攻击倍率：<b>${Math.round(mult * 100)}%</b>（下方技能伤害已随萧炎当前境界实时换算）</span>
+        <span>当前有效攻击倍率：<b>${Math.round(mult * 100)}%</b> · 实战命中或在<b>萧家后山演武木桩</b>反复出招均可提升斗技熟练度（入门→小成→大成→圆满）</span>
       </div>
       <div class="skills-detail-grid">${cardsHtml}</div>
     `;
@@ -512,8 +628,10 @@ export class GameMenu {
         <div class="menu-card">
           <h4 class="card-heading">当前药材与丹药储备</h4>
           <div class="herb-stock-row">
-            <div class="stock-chip">🌿 紫叶兰草：<b>${inv.herbs.herb_ziye || 0}</b></div>
-            <div class="stock-chip">🌸 洗髓花：<b>${inv.herbs.herb_xisui || 0}</b></div>
+            <div class="stock-chip">🌿 紫叶兰草：<b>${inv.getCount('herb_ziye')}</b></div>
+            <div class="stock-chip">🌸 洗髓花：<b>${inv.getCount('herb_xisui')}</b></div>
+            <div class="stock-chip">🟢 一阶木系魔核：<b>${inv.getCount('wood_core_1')}</b></div>
+            <div class="stock-chip">⚗️ 筑基灵液：<b>${inv.getCount('foundation_liquid')}</b></div>
             <div class="stock-chip">🧪 回春散：<b>${inv.potions}</b></div>
             <div class="stock-chip soul-chip">🔮 灵魂力：<b>${this.player.maxSoul} (${this.player.soulTier})</b> · 温区 +${this.player.getAlchemyZoneBonus()}%</div>
           </div>
@@ -526,7 +644,9 @@ export class GameMenu {
                   : '🔒 推进主线至【瀑布隐秘溶洞】拜药老为师后解锁随时控火练习'}
             </div>
             <button id="btn-alchemy-practice" class="menu-primary-btn" ${canPractice ? '' : 'disabled'}>
-              🔥 重温控火炼药练习
+              ${inv.hasItem('herb_ziye', 2) && inv.hasItem('herb_xisui', 1) && inv.hasItem('wood_core_1', 1)
+                ? '⚗️ 消耗灵材 · 亲手炼制筑基灵液'
+                : '🔥 药鼎控火练习（集齐灵材可出成品筑基灵液）'}
             </button>
           </div>
         </div>
@@ -547,7 +667,16 @@ export class GameMenu {
     if (practiceBtn && canPractice) {
       practiceBtn.addEventListener('click', () => {
         this.close();
+        const hasMats = this.inventorySystem.hasItem('herb_ziye', 2) &&
+          this.inventorySystem.hasItem('herb_xisui', 1) &&
+          this.inventorySystem.hasItem('wood_core_1', 1);
         this.alchemySystem.start((result) => {
+          if (hasMats) {
+            this.inventorySystem.removeItem('herb_ziye', 2);
+            this.inventorySystem.removeItem('herb_xisui', 1);
+            this.inventorySystem.removeItem('wood_core_1', 1);
+            this.inventorySystem.addItem('foundation_liquid', 1, true, this.player.x, this.player.y - 10);
+          }
           if (result && result.quality === 'perfect') {
             if (!this.storyManager.hasFlag('perfect_alchemy')) {
               this.storyManager.addFlag('perfect_alchemy');

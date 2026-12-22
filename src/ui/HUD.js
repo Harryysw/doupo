@@ -15,6 +15,7 @@ export class HUD {
     this.soulTextEl = document.getElementById('player-soul-text');
     this.realmBadgeEl = document.getElementById('player-realm-badge');
     this.soulTierEl = document.getElementById('player-soul-tier');
+    this.statusBadgeEl = document.getElementById('hud-status-badge');
     this.interactKeyTagEl = document.querySelector('#interaction-prompt .key-tag');
 
     // Boss HUD
@@ -66,6 +67,14 @@ export class HUD {
     globalEvents.on('douqiTitleChanged', (title) => {
       this.currentDouqiTitle = title;
       if (this.realmBadgeEl) this.realmBadgeEl.innerText = title;
+    });
+
+    globalEvents.on('playerBuffChanged', ({ liquidBuffTimer, meridianInjury }) => {
+      this._syncStatusBadge({ liquidBuffTimer, meridianInjury, isMeditating: false });
+    });
+
+    globalEvents.on('meditationChanged', (isMeditating) => {
+      this._syncStatusBadge({ isMeditating });
     });
 
     globalEvents.on('soulTierChanged', (tier) => {
@@ -152,6 +161,28 @@ export class HUD {
     if (this.interactKeyTagEl) {
       this.interactKeyTagEl.innerText = this.settingsManager.formatKeyCode(this.settingsManager.getBind('interact'));
     }
+  }
+
+
+  _syncStatusBadge({ liquidBuffTimer, meridianInjury, isMeditating }) {
+    if (!this.statusBadgeEl) return;
+    if (isMeditating) {
+      this.statusBadgeEl.className = 'status-badge meditate';
+      this.statusBadgeEl.innerText = '🧘 吐纳修炼中';
+      return;
+    }
+    if (meridianInjury) {
+      this.statusBadgeEl.className = 'status-badge injury';
+      this.statusBadgeEl.innerText = '🩸 经脉暗伤(-10%攻)';
+      return;
+    }
+    if (liquidBuffTimer && liquidBuffTimer > 0) {
+      this.statusBadgeEl.className = 'status-badge buff';
+      this.statusBadgeEl.innerText = '✨ 灵液温养×2';
+      return;
+    }
+    this.statusBadgeEl.className = 'status-badge hidden';
+    this.statusBadgeEl.innerText = '';
   }
 
   _updateBossBars(hp, maxHp, poise, maxPoise) {

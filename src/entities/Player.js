@@ -1,20 +1,32 @@
 import { Entity } from './Entity.js';
 import { SkillsConfig } from '../data/skills.config.js';
-import { RealmsConfig } from '../data/realms.config.js';
+import { RealmsConfig, REALM_ORDER, isRealmAtLeast } from '../data/realms.config.js';
 import { globalEvents } from '../core/EventBus.js';
+
+export const SKILL_MASTERY_TIERS = [
+  { tier: 0, name: '入门', minExp: 0 },
+  { tier: 1, name: '小成', minExp: 50 },
+  { tier: 2, name: '大成', minExp: 130 },
+  { tier: 3, name: '圆满', minExp: 230 }
+];
 
 /**
  * 主角实体 (萧炎)
- * 支持 8 向平滑移动、输入缓冲、普攻微前踏 3 连击、斗气资源循环、境界真实属性成长与极限闪避
+ * 支持 8 向平滑移动、奔跑疾行、输入缓冲、普攻 3 连击、斗气/灵魂循环、
+ * 连续修为破境、安全区打坐吐纳、经脉暗伤惩罚与斗技四阶熟练度质变
  */
 export class Player extends Entity {
   constructor(x = 0, y = 0) {
     super(x, y, 16);
     this.color = '#ff4757';
 
-    // 境界属性
+    // 境界属性与修为进度
     this.realmId = 'qi_3';
     this.bonusMaxHp = 0;
+    this.cultivationExp = 0;
+    this.liquidBuffTimer = 0; // 筑基灵液温养倒计时（打坐修为效率 ×2）
+    this.meridianInjury = false; // 经脉暗伤（死亡护脉撤离产生，攻 -10%，打坐或回春散清除）
+
     const realm = RealmsConfig.qi_3;
     this.douqiTitle = realm.title;
     this.maxHp = realm.maxHp;
@@ -27,15 +39,25 @@ export class Player extends Entity {
     this.maxDouqi = 100;
     this.douqi = 100;
 
-    // 灵魂力量 (用于炼药控火加成、战斗灵魂洞察暴击及后续灵魂斗技)
+    // 灵魂力量
     this.bonusMaxSoul = 0;
     this.maxSoul = realm.soulMax || 40;
     this.soul = this.maxSoul;
     this.soulRegen = realm.soulRegen || 3;
     this.soulTier = realm.soulTier || '凡境初期';
 
-    // 斗技解锁状态 (随剧情解锁)
+    // 斗技解锁状态与四阶熟练度
     this.unlockedSkills = new Set(['attack', 'space']);
+    this.skillProficiency = {
+      q: 0,
+      e: 0,
+      r: 0
+    };
+
+    // 打坐吐纳状态
+    this.isMeditating = false;
+    this.meditateAccum = 0;
+    this.meditateVisualPhase = 0;
 
     // 冷却时间池
     this.cooldowns = {
@@ -46,7 +68,7 @@ export class Player extends Entity {
       r: 0
     };
 
-    // 输入缓冲 (Input Buffering，提升连招与闪避跟手度)
+    // 输入缓冲
     this.attackBufferTimer = 0;
     this.dashBufferTimer = 0;
 
@@ -62,6 +84,15 @@ export class Player extends Entity {
     this.aimAngle = 0;
     this.isSprinting = false;
     this.sprintMultiplier = 1.48;
+  }
+
+  /** 有效攻击倍率（含经脉暗伤 -10% 影响） */
+  getEffectiveAttackMult() {
+    return this.attackMult * (this.meridianInjury ? 0.9 : 1.0);
+  }
+
+  isRealmAtLeast(targetRealmId) {
+    return isRealmAtLeast(this.realmId, targetRealmId);
   }
 
   setRealm(realmId, healFull = true) {
@@ -92,7 +123,7 @@ export class Player extends Entity {
     globalEvents.emit('playerHpChanged', { hp: this.hp, maxHp: this.maxHp });
     globalEvents.emit('playerDouqiChanged', { douqi: this.douqi, maxDouqi: this.maxDouqi });
     globalEvents.emit('playerSoulChanged', { soul: this.soul, maxSoul: this.maxSoul });
-    globalEvents.emit('playerSoulChanged', { soul: this.soul, maxSoul: this.maxSoul });
+    globalEvents.emit('playerExpChanged', this.getExpProgress());
     globalEvents.emit('spawnEffect', {
       type: 'blast',
       x: this.x,
@@ -100,6 +131,198 @@ export class Player extends Entity {
       radius: 130,
       color: '#ffa502'
     });
+  }
+
+  getExpProgress() {
+    const cfg = RealmsConfig[this.realmId] || RealmsConfig.qi_3;
+    return {
+      realmId: this.realmId,
+      exp: Math.floor(this.cultivationExp),
+      expToNext: cfg.expToNext || 0,
+      nextRealmId: cfg.nextRealmId || null,
+      ready: cfg.expToNext > 0 && this.cultivationExp >= cfg.expToNext
+    };
+  }
+
+  gainExp(amount, sourceLabel = '') {
+    if (!amount || amount <= 0) return;
+    const cfg = RealmsConfig[this.realmId];
+    if (!cfg || !cfg.nextRealmId) return;
+
+    const wasReady = this.cultivationExp >= cfg.expToNext;
+    this.cultivationExp = Math.min(cfg.expToNext * 2.5, this.cultivationExp + amount);
+    const nowReady = this.cultivationExp >= cfg.expToNext;
+
+    globalEvents.emit('playerExpChanged', this.getExpProgress());
+    if (sourceLabel) {
+      globalEvents.emit('spawnDamageText', {
+        x: this.x,
+        y: this.y - 34,
+        text: `+${Math.round(amount)} 修为${sourceLabel ? ` (${sourceLabel})` : ''}`,
+        color: '#ffdd59',
+        size: 15
+      });
+    }
+    if (!wasReady && nowReady) {
+      const nextCfg = RealmsConfig[cfg.nextRealmId];
+      globalEvents.emit('spawnDamageText', {
+        x: this.x,
+        y: this.y - 52,
+        text: `修为圆满! 可在[C]人物页破境至【${nextCfg.title}】`,
+        color: '#2ed573',
+        size: 16
+      });
+    }
+  }
+
+  activateLiquidBuff(seconds = 90) {
+    this.liquidBuffTimer = Math.max(this.liquidBuffTimer, seconds);
+    globalEvents.emit('playerBuffChanged', {
+      liquidBuffTimer: this.liquidBuffTimer,
+      meridianInjury: this.meridianInjury
+    });
+  }
+
+  setInjury(active = true) {
+    this.meridianInjury = !!active;
+    globalEvents.emit('playerBuffChanged', {
+      liquidBuffTimer: this.liquidBuffTimer,
+      meridianInjury: this.meridianInjury
+    });
+  }
+
+  clearInjury() {
+    if (!this.meridianInjury) return;
+    this.meridianInjury = false;
+    globalEvents.emit('playerBuffChanged', {
+      liquidBuffTimer: this.liquidBuffTimer,
+      meridianInjury: this.meridianInjury
+    });
+  }
+
+  canBreakthrough(inventorySystem = null) {
+    const cfg = RealmsConfig[this.realmId];
+    if (!cfg || !cfg.nextRealmId) {
+      return { ok: false, reason: '已达第一章巅峰境界（一星斗者）' };
+    }
+    if (this.cultivationExp < cfg.expToNext) {
+      return {
+        ok: false,
+        reason: `修为尚未圆满 (${Math.floor(this.cultivationExp)} / ${cfg.expToNext})，可打坐吐纳、浸泡灵液或实战积攒`
+      };
+    }
+    if (cfg.breakthroughItem && (!inventorySystem || !inventorySystem.hasItem(cfg.breakthroughItem, 1))) {
+      return {
+        ok: false,
+        reason: cfg.breakthroughHint || '缺少突破必备丹药【聚气散】'
+      };
+    }
+    return { ok: true, nextRealmId: cfg.nextRealmId };
+  }
+
+  attemptBreakthrough(inventorySystem = null) {
+    const check = this.canBreakthrough(inventorySystem);
+    if (!check.ok) return { ok: false, message: check.reason };
+
+    const cfg = RealmsConfig[this.realmId];
+    if (cfg.breakthroughItem && inventorySystem) {
+      inventorySystem.removeItem(cfg.breakthroughItem, 1);
+    }
+
+    this.cultivationExp = Math.max(0, this.cultivationExp - cfg.expToNext);
+    this.clearInjury();
+    this.setRealm(check.nextRealmId, true);
+
+    const nextCfg = RealmsConfig[check.nextRealmId];
+    globalEvents.emit('realmBreakthrough', {
+      fromRealmId: cfg.id,
+      toRealmId: nextCfg.id,
+      title: nextCfg.title
+    });
+    globalEvents.emit('spawnDamageText', {
+      x: this.x,
+      y: this.y - 38,
+      text: nextCfg.id === 'douzhe_1' ? '凝气成旋 · 晋升一星斗者!' : `破境成功 · ${nextCfg.title}!`,
+      color: '#ffa502',
+      size: 21
+    });
+
+    return {
+      ok: true,
+      message: nextCfg.id === 'douzhe_1'
+        ? '服用聚气散凝气成旋成功！正式踏入【一星斗者】！'
+        : `引气破境成功！晋升至【${nextCfg.title}】！`,
+      newRealmId: nextCfg.id
+    };
+  }
+
+  // === 斗技四阶熟练度系统 ===
+  getSkillMastery(skillId) {
+    const exp = this.skillProficiency[skillId] || 0;
+    let current = SKILL_MASTERY_TIERS[0];
+    let next = SKILL_MASTERY_TIERS[1];
+    for (let i = 0; i < SKILL_MASTERY_TIERS.length; i++) {
+      if (exp >= SKILL_MASTERY_TIERS[i].minExp) {
+        current = SKILL_MASTERY_TIERS[i];
+        next = SKILL_MASTERY_TIERS[i + 1] || null;
+      }
+    }
+    return {
+      tier: current.tier,
+      name: current.name,
+      exp: Math.floor(exp),
+      nextExp: next ? next.minExp : current.minExp,
+      isMax: !next
+    };
+  }
+
+  gainSkillProficiency(skillId, amount) {
+    if (this.skillProficiency[skillId] === undefined || amount <= 0) return;
+    const prevTier = this.getSkillMastery(skillId).tier;
+    this.skillProficiency[skillId] = Math.min(300, this.skillProficiency[skillId] + amount);
+    const nextInfo = this.getSkillMastery(skillId);
+    globalEvents.emit('skillProficiencyChanged', { skillId, mastery: nextInfo });
+
+    if (nextInfo.tier > prevTier) {
+      const skillName = SkillsConfig[skillId] ? SkillsConfig[skillId].name : skillId;
+      globalEvents.emit('spawnDamageText', {
+        x: this.x,
+        y: this.y - 46,
+        text: `【${skillName}】晋升${nextInfo.name}!`,
+        color: '#00f0ff',
+        size: 18
+      });
+      globalEvents.emit('spawnEffect', {
+        type: 'blast',
+        x: this.x,
+        y: this.y,
+        radius: 95,
+        color: '#00f0ff'
+      });
+    }
+  }
+
+  startMeditating() {
+    if (this.isDead || this.isMeditating) return;
+    this.isMeditating = true;
+    this.meditateAccum = 0;
+    this.vx = 0;
+    this.vy = 0;
+    globalEvents.emit('meditationChanged', true);
+    globalEvents.emit('spawnDamageText', {
+      x: this.x,
+      y: this.y - 28,
+      text: this.liquidBuffTimer > 0 ? '盘膝吐纳中 (灵液温养×2)...' : '盘膝打坐吐纳中...',
+      color: '#70a1ff',
+      size: 16
+    });
+  }
+
+  stopMeditating() {
+    if (!this.isMeditating) return;
+    this.isMeditating = false;
+    this.meditateAccum = 0;
+    globalEvents.emit('meditationChanged', false);
   }
 
   addBonusMaxHp(amount) {
@@ -161,17 +384,22 @@ export class Player extends Entity {
     return this.unlockedSkills.has(skillId);
   }
 
-  revive() {
-    this.hp = this.maxHp;
-    this.douqi = this.maxDouqi;
+  revive(hpRatio = 1.0, douqiRatio = 1.0, applyInjury = false) {
+    this.hp = Math.max(1, Math.round(this.maxHp * hpRatio));
+    this.douqi = Math.round(this.maxDouqi * douqiRatio);
     this.soul = this.maxSoul;
     this.isDead = false;
+    this.isMeditating = false;
     this.vx = 0;
     this.vy = 0;
     this.stunTimer = 0;
-    this.iFrameTimer = 1.2; // 复活后赠送 1.2 秒无敌护体
+    this.iFrameTimer = 1.2;
+    if (applyInjury) {
+      this.setInjury(true);
+    }
     globalEvents.emit('playerHpChanged', { hp: this.hp, maxHp: this.maxHp });
     globalEvents.emit('playerDouqiChanged', { douqi: this.douqi, maxDouqi: this.maxDouqi });
+    globalEvents.emit('playerSoulChanged', { soul: this.soul, maxSoul: this.maxSoul });
     globalEvents.emit('spawnEffect', {
       type: 'blast',
       x: this.x,
@@ -183,6 +411,17 @@ export class Player extends Entity {
 
   update(dt, input) {
     if (this.isDead) return;
+
+    // 筑基灵液温养 buff 倒计时
+    if (this.liquidBuffTimer > 0) {
+      this.liquidBuffTimer = Math.max(0, this.liquidBuffTimer - dt);
+      if (this.liquidBuffTimer === 0) {
+        globalEvents.emit('playerBuffChanged', {
+          liquidBuffTimer: 0,
+          meridianInjury: this.meridianInjury
+        });
+      }
+    }
 
     // 1. 无敌帧、缓冲与连招重置倒计时
     if (this.iFrameTimer > 0) {
@@ -220,7 +459,44 @@ export class Player extends Entity {
     input.refreshMouseWorld();
     this.aimAngle = Math.atan2(input.mouse.worldY - this.y, input.mouse.worldX - this.x);
 
-    // 5. 收集输入缓冲
+    // 5. 若处于打坐吐纳态：移动、闪避或出招立即收功起身
+    const { dx, dy } = input.getMovementVector();
+    const isMoving = dx !== 0 || dy !== 0;
+    if (this.isMeditating) {
+      if (isMoving || input.mouse.leftJustPressed || input.isActionJustPressed('dash')) {
+        this.stopMeditating();
+      } else {
+        this.meditateVisualPhase += dt * 3.5;
+        this.meditateAccum += dt;
+        // 每 1.0 秒结算一次打坐收益：回血、治愈暗伤、涨修为
+        if (this.meditateAccum >= 1.0) {
+          this.meditateAccum -= 1.0;
+          if (this.meridianInjury) {
+            this.clearInjury();
+            globalEvents.emit('spawnDamageText', {
+              x: this.x,
+              y: this.y - 30,
+              text: '吐纳调息 · 经脉暗伤已愈!',
+              color: '#2ed573',
+              size: 16
+            });
+          }
+          if (this.hp < this.maxHp) {
+            this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.16));
+            globalEvents.emit('playerHpChanged', { hp: this.hp, maxHp: this.maxHp });
+          }
+          this.gainDouqi(18);
+          this.gainSoul(10);
+          const expRate = this.liquidBuffTimer > 0 ? 24 : 12;
+          this.gainExp(expRate, this.liquidBuffTimer > 0 ? '灵液吐纳' : '吐纳');
+        }
+        this.vx = 0;
+        this.vy = 0;
+        return;
+      }
+    }
+
+    // 6. 收集输入缓冲
     if (input.isActionJustPressed('dash')) {
       this.dashBufferTimer = 0.15;
     }
@@ -228,15 +504,13 @@ export class Player extends Entity {
       this.attackBufferTimer = 0.15;
     }
 
-    // 6. 身法闪避 (Space，支持缓冲)
+    // 7. 身法闪避 (Space，支持缓冲)
     if (this.dashBufferTimer > 0 && this.isSkillUnlocked('space') && this.cooldowns.space <= 0) {
       this.dashBufferTimer = 0;
       this._performDash(input);
     }
 
-    // 7. 常规平滑移动（支持按住 Shift 奔跑疾行）
-    const { dx, dy } = input.getMovementVector();
-    const isMoving = dx !== 0 || dy !== 0;
+    // 8. 常规平滑移动（支持按住 Shift 奔跑疾行）
     this.isSprinting = isMoving && input.isActionDown('sprint') && !this.isStunned();
     const moveSpeed = this.isSprinting ? this.speed * this.sprintMultiplier : this.speed;
     if (!this.isStunned()) {
@@ -249,7 +523,7 @@ export class Player extends Entity {
     // 更新基础物理位移
     this.updatePhysics(dt);
 
-    // 8. 普攻连击 (支持缓冲与长按连发)
+    // 9. 普攻连击 (支持缓冲与长按连发)
     if ((this.attackBufferTimer > 0 || input.mouse.leftDown) && this.cooldowns.attack <= 0 && !this.isStunned()) {
       this.attackBufferTimer = 0;
       this._performBasicAttack();
@@ -286,12 +560,10 @@ export class Player extends Entity {
     const step = cfg.steps[this.comboIndex];
     this.cooldowns.attack = cfg.cooldown;
 
-    // 普攻微前踏寸劲感
     if (step.lunge) {
       this.applyImpulse(Math.cos(this.aimAngle) * step.lunge, Math.sin(this.aimAngle) * step.lunge);
     }
 
-    // 派发战斗判定事件给 CombatSystem
     globalEvents.emit('playerAttack', {
       stepIndex: this.comboIndex,
       stepConfig: step,
@@ -300,15 +572,14 @@ export class Player extends Entity {
       angle: this.aimAngle
     });
 
-    // 步进连招
     this.comboIndex = (this.comboIndex + 1) % cfg.comboCount;
     this.comboResetTimer = 0.85;
   }
 
   takeDamage(amount) {
     if (this.isDead) return;
+    if (this.isMeditating) this.stopMeditating();
 
-    // 无敌帧内触发极限闪避奖励
     if (this.iFrameTimer > 0) {
       if (!this.perfectDodgeTriggered) {
         this.perfectDodgeTriggered = true;
@@ -344,6 +615,21 @@ export class Player extends Entity {
     if (this.isDead) return;
     ctx.save();
 
+    // 打坐吐纳聚气光环
+    if (this.isMeditating) {
+      const pulse = 26 + Math.sin(this.meditateVisualPhase) * 6;
+      ctx.strokeStyle = this.liquidBuffTimer > 0 ? 'rgba(46, 213, 115, 0.85)' : 'rgba(112, 161, 255, 0.8)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, pulse, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = this.liquidBuffTimer > 0 ? 'rgba(46, 213, 115, 0.14)' : 'rgba(112, 161, 255, 0.12)';
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, pulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // 奔跑疾行风环效果
     if (this.isSprinting && this.iFrameTimer <= 0) {
       ctx.globalAlpha = 0.45;
@@ -365,6 +651,17 @@ export class Player extends Entity {
       ctx.stroke();
     }
 
+    // 经脉暗伤淡红警示虚圈
+    if (this.meridianInjury) {
+      ctx.strokeStyle = 'rgba(255, 71, 87, 0.55)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
     // 身体主体
     ctx.fillStyle = this.hitFlashTimer > 0 ? '#ffffff' : this.color;
     ctx.beginPath();
@@ -372,12 +669,14 @@ export class Player extends Entity {
     ctx.fill();
 
     // 瞄准方向指针
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(this.x, this.y);
-    ctx.lineTo(this.x + Math.cos(this.aimAngle) * (this.radius + 13), this.y + Math.sin(this.aimAngle) * (this.radius + 13));
-    ctx.stroke();
+    if (!this.isMeditating) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x + Math.cos(this.aimAngle) * (this.radius + 13), this.y + Math.sin(this.aimAngle) * (this.radius + 13));
+      ctx.stroke();
+    }
 
     ctx.restore();
   }

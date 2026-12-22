@@ -2,7 +2,7 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 战斗判定与物理碰撞系统
- * 负责普攻扇形判定、境界攻击倍率、斗气回复、削韧传递、投射物撞墙检测与木箱破坏
+ * 负责普攻扇形判定、境界攻击倍率（含经脉暗伤修正）、斗气回复、削韧传递、投射物撞墙检测与后山木桩练功光环
  */
 export class CombatSystem {
   constructor() {
@@ -48,7 +48,8 @@ export class CombatSystem {
   _handlePlayerAttack({ stepIndex, stepConfig, x, y, angle }) {
     let hitAny = false;
     let hitEnemyCount = 0;
-    const mult = this.player ? this.player.attackMult : 1.0;
+    let hitDummy = false;
+    const mult = this.player ? this.player.getEffectiveAttackMult() : 1.0;
     const finalDamage = Math.round(stepConfig.damage * mult);
 
     // 1. 攻击敌人判定
@@ -62,9 +63,17 @@ export class CombatSystem {
       if (dist <= stepConfig.range + enemy.radius && Math.abs(angleDiff) <= stepConfig.angleArc / 2) {
         hitAny = true;
         hitEnemyCount++;
+        if (enemy.type === 'dummy') hitDummy = true;
+
         const critChance = this.player ? this.player.getSoulCritChance() : 0.05;
         const isSoulCrit = Math.random() < critChance;
-        const dealtDmg = isSoulCrit ? Math.round(finalDamage * 1.35) : finalDamage;
+        let dealtDmg = isSoulCrit ? Math.round(finalDamage * 1.35) : finalDamage;
+
+        // 吹火掌圆满特性：对处于灼烧状态的敌人普攻附带 +25% 火焰追伤
+        if (this.player && this.player.getSkillMastery('r').tier >= 3 && enemy.buffs.some((b) => b.type === 'burn')) {
+          dealtDmg = Math.round(dealtDmg * 1.25);
+        }
+
         const dealtPoise = isSoulCrit ? Math.round((stepConfig.poiseDamage || 10) * 1.3) : (stepConfig.poiseDamage || 10);
         enemy.takeDamage(dealtDmg, true, isSoulCrit ? '#c56cf0' : null, dealtPoise);
         if (isSoulCrit) {
@@ -104,7 +113,10 @@ export class CombatSystem {
       globalEvents.emit('triggerHitstop', stepConfig.hitstop);
       globalEvents.emit('triggerScreenShake', stepConfig.screenShake);
       if (hitEnemyCount > 0 && this.player && stepConfig.douqiGain) {
-        this.player.gainDouqi(stepConfig.douqiGain);
+        this.player.gainDouqi(hitDummy ? stepConfig.douqiGain * 1.8 : stepConfig.douqiGain);
+      }
+      if (hitDummy && this.player) {
+        this.player.gainExp(3);
       }
     }
 
@@ -121,6 +133,18 @@ export class CombatSystem {
   }
 
   update(dt) {
+    // 靠近后山演武木桩时，额外回复斗气以便流畅连招练功
+    if (this.player && !this.player.isDead) {
+      for (const e of this.enemies) {
+        if (!e.isDead && e.type === 'dummy') {
+          const d = Math.hypot(this.player.x - e.x, this.player.y - e.y);
+          if (d < 220) {
+            this.player.gainDouqi(14 * dt);
+          }
+        }
+      }
+    }
+
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       p.life -= dt;
@@ -160,7 +184,6 @@ export class CombatSystem {
   draw(ctx) {
     ctx.save();
     for (const p of this.projectiles) {
-      // 箭矢拖尾线条
       ctx.strokeStyle = p.color;
       ctx.lineWidth = 3;
       ctx.beginPath();

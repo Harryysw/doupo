@@ -45,6 +45,38 @@ export class SceneManager {
     this._bindEvents();
   }
 
+  _isSparringScene(sceneId) {
+    return sceneId === 'xiao_arena' || sceneId === 'canaan_exam';
+  }
+
+  _getNearestSafeScene() {
+    if (this.storyManager.isSceneUnlocked('xiao_cave')) return 'xiao_cave';
+    if (this.storyManager.isSceneUnlocked('xiao_mountain')) return 'xiao_mountain';
+    return 'xiao_plaza';
+  }
+
+  _applyLethalPenalty() {
+    if (!this.inventorySystem) return;
+    const loss = Math.min(30, Math.floor(this.inventorySystem.coins * 0.1));
+    if (loss > 0) {
+      this.inventorySystem.spendCoins(loss);
+    }
+  }
+
+  onPlayerBreakthrough(newRealmId) {
+    if (newRealmId === 'douzhe_1' && this.storyManager.isPhase(StoryPhase.PHASE_7_DUNGEON_CLEARED)) {
+      this.storyManager.addFlag('douzhe_breakthrough_done');
+      this.storyManager.setObjective('已凝聚气旋晋升【一星斗者】！前往【迦南学院招生点】接受考核与导师切磋');
+      this._autoSave();
+    } else if (newRealmId === 'qi_7' && this.storyManager.isPhase(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
+      this.storyManager.setObjective('已破境【斗之气：七段】！前往乌坦坊市与米特尔拍卖场鉴宝采购，备战成人大比');
+      this._autoSave();
+    } else if (newRealmId === 'qi_9' && this.storyManager.isPhase(StoryPhase.PHASE_6_ARENA_VICTORY)) {
+      this.storyManager.setObjective('已破境【斗之气：九段】！趁夜潜入【加列别院仓库】暗杀柳席、决战加列怒');
+      this._autoSave();
+    }
+  }
+
   setWorldMap(worldMap) {
     this.worldMap = worldMap;
   }
@@ -90,6 +122,11 @@ export class SceneManager {
 
   _bindEvents() {
     globalEvents.on('enemyDied', (enemy) => {
+      if (enemy && enemy.type !== 'dummy' && this.player) {
+        const expMap = { xiaoning: 150, liuxi: 130, jialienu: 180, ruolin: 140 };
+        const expGain = expMap[enemy.type] || 45;
+        this.player.gainExp(expGain, `击败${enemy.name}`);
+      }
       if (this.currentSceneId === 'xiao_mountain' && enemy && enemy.type === 'wolf') {
         this.storyManager.mountainWolvesDefeated++;
         this._checkMountainTrialProgress();
@@ -118,6 +155,26 @@ export class SceneManager {
       globalEvents.emit('pauseGame');
       globalEvents.emit('resetInput');
       globalEvents.emit('triggerScreenShake', 15);
+
+      const isSparring = this._isSparringScene(this.currentSceneId);
+      const titleEl = document.getElementById('dead-title');
+      const descEl = document.getElementById('dead-desc');
+      const btnReviveEl = document.getElementById('btn-revive');
+      const btnRetryEl = document.getElementById('btn-retry');
+
+      if (isSparring) {
+        if (titleEl) titleEl.innerText = '力竭认输 · 点到为止';
+        if (descEl) descEl.innerText = '这场切磋你已力竭，对手收招停手（无战败惩罚）。你可立刻调息重战，或先退回萧家后山打坐苦修、磨练斗技后再来挑战！';
+        if (btnReviveEl) btnReviveEl.innerText = '退回后山 · 休整练功';
+        if (btnRetryEl) btnRetryEl.innerText = '调息片刻 · 重新切磋';
+      } else {
+        const loss = Math.min(30, Math.floor((this.inventorySystem ? this.inventorySystem.coins : 0) * 0.1));
+        if (titleEl) titleEl.innerText = '经脉重创 · 药老护脉';
+        if (descEl) descEl.innerText = `你在生死搏杀中重伤倒地，药老燃动一丝灵魂力强行护脉突围（疗伤耗费 ${loss} 金币，附带【经脉暗伤】攻-10%，打坐吐纳或服回春散可愈，且本场强敌血量重置）。`;
+        if (btnReviveEl) btnReviveEl.innerText = '药老护脉 · 退回安全点';
+        if (btnRetryEl) btnRetryEl.innerText = '稳住心神 · 重战本幕';
+      }
+
       if (this.gameOverModalEl) {
         this.gameOverModalEl.classList.remove('hidden');
       }
@@ -127,9 +184,17 @@ export class SceneManager {
     if (btnRevive) {
       btnRevive.addEventListener('click', () => {
         if (this.gameOverModalEl) this.gameOverModalEl.classList.add('hidden');
-        if (this.player) this.player.revive();
+        const isSparring = this._isSparringScene(this.currentSceneId);
+        const safeScene = this._getNearestSafeScene();
+        if (isSparring) {
+          if (this.player) this.player.revive(1.0, 1.0, false);
+        } else {
+          this._applyLethalPenalty();
+          if (this.player) this.player.revive(0.5, 0.0, true);
+        }
         globalEvents.emit('resetInput');
         globalEvents.emit('resumeGame');
+        this.loadScene(safeScene);
       });
     }
 
@@ -137,7 +202,13 @@ export class SceneManager {
     if (btnRetry) {
       btnRetry.addEventListener('click', () => {
         if (this.gameOverModalEl) this.gameOverModalEl.classList.add('hidden');
-        if (this.player) this.player.revive();
+        const isSparring = this._isSparringScene(this.currentSceneId);
+        if (isSparring) {
+          if (this.player) this.player.revive(1.0, 1.0, false);
+        } else {
+          this._applyLethalPenalty();
+          if (this.player) this.player.revive(0.65, 0.25, true);
+        }
         globalEvents.emit('resetInput');
         globalEvents.emit('resumeGame');
         this.loadScene(this.currentSceneId);
@@ -288,9 +359,12 @@ export class SceneManager {
 
     // 正堂退婚过场演完 -> 自动推进退婚落幕，纳兰与葛叶离场
     if (action === 'completeDivorce' && this.storyManager.isPhase(StoryPhase.PHASE_1_DIVORCE)) {
+      if (this.inventorySystem && !this.inventorySystem.hasItem('divorce_scroll', 1)) {
+        this.inventorySystem.addItem('divorce_scroll', 1);
+      }
       this.storyManager.setPhase(
         StoryPhase.PHASE_2_POST_DIVORCE,
-        '已当众休掉纳兰嫣然！走出正堂南门或按 [M] 前往【萧家后山幽谷】'
+        '已当众休掉纳兰嫣然！带着屈辱走出正堂，前往【萧家后山幽谷】宣泄心绪'
       );
       this._refreshCurrentScene();
       this._autoSave();
@@ -302,11 +376,15 @@ export class SceneManager {
       this.storyManager.addFlag('has_vip_card');
       this.storyManager.setPhase(
         StoryPhase.PHASE_5_MARKET_TRADED,
-        '获 300 金币与贵宾卡！可在两侧柜台批量采购药材，再前往【萧家演武台】'
+        '获 300 金币与米特尔贵宾卡(8折)！可在两侧柜台采购药材，再前往【萧家演武台】'
       );
       if (this.inventorySystem) {
         this.inventorySystem.addCoins(300);
-        this.inventorySystem.addPotions(2);
+        this.inventorySystem.addItem('potion_hp', 2);
+        this.inventorySystem.addItem('soul_dew', 1);
+        if (!this.inventorySystem.hasItem('mittel_vip_card', 1)) {
+          this.inventorySystem.addItem('mittel_vip_card', 1);
+        }
       }
       this._refreshCurrentScene();
       this._autoSave();
@@ -360,6 +438,23 @@ export class SceneManager {
   }
 
   update(dt, input) {
+    // 安全区按 [G] 盘膝打坐吐纳（治愈经脉暗伤、回血回气、稳定增长斗气修为）
+    if (input.isActionJustPressed('meditate') && this.player && !this.player.isDead && !this.isModalBusy()) {
+      if (this.hasActiveHostiles()) {
+        globalEvents.emit('spawnDamageText', {
+          x: this.player.x,
+          y: this.player.y - 24,
+          text: '激战之中无法盘膝吐纳!',
+          color: '#ff4757',
+          size: 15
+        });
+      } else if (this.player.isMeditating) {
+        this.player.stopMeditating();
+      } else {
+        this.player.startMeditating();
+      }
+    }
+
     let activeInteract = null;
     let bestDist = Infinity;
 
@@ -410,25 +505,28 @@ export class SceneManager {
       const npc = interact.target;
 
       if (npc.id === 'auction_herb_pack') {
-        if (this.inventorySystem.spendCoins(60)) {
-          this.inventorySystem.addHerb('herb_ziye', this.player.x - 20, this.player.y);
-          this.inventorySystem.addHerb('herb_ziye', this.player.x + 20, this.player.y);
-          this.inventorySystem.addHerb('herb_xisui', this.player.x, this.player.y - 18);
+        const price = this.inventorySystem.getDiscountedPrice(60);
+        if (this.inventorySystem.spendCoins(price)) {
+          this.inventorySystem.addItem('herb_ziye', 2, false);
+          this.inventorySystem.addItem('herb_xisui', 1, false);
+          this.inventorySystem.addItem('wood_core_1', 1, false);
           this.storyManager.addFlag('bought_herbs');
-          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 42, text: '-60金币 → 购入一批灵草!', color: '#2ed573', size: 17 });
+          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 42, text: `-${price}金币 → 紫叶兰草×2 洗髓花×1 木系魔核×1!`, color: '#2ed573', size: 16 });
           this._refreshCurrentScene();
         } else {
-          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: '金币不足 (需 60 金币)', color: '#ff4757', size: 16 });
+          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: `金币不足 (需 ${price} 金币)`, color: '#ff4757', size: 16 });
         }
         return;
       }
 
       if (npc.id === 'auction_medicine_pack') {
-        if (this.inventorySystem.spendCoins(80)) {
-          this.inventorySystem.addPotions(1);
-          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: '-80金币 → +1 回春散', color: '#ffa502', size: 17 });
+        const price = this.inventorySystem.getDiscountedPrice(80);
+        if (this.inventorySystem.spendCoins(price)) {
+          this.inventorySystem.addItem('potion_hp', 2, false);
+          this.inventorySystem.addItem('soul_dew', 1, false);
+          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: `-${price}金币 → 回春散×2 + 凝神露×1`, color: '#ffa502', size: 16 });
         } else {
-          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: '金币不足 (需 80 金币)', color: '#ff4757', size: 16 });
+          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: `金币不足 (需 ${price} 金币)`, color: '#ff4757', size: 16 });
         }
         return;
       }
@@ -459,7 +557,7 @@ export class SceneManager {
           // 2. 演武台魔石碑验真 -> 震惊全族后正式开战刷出萧宁！
           if (npc.id === 'test_stone_arena' && this.storyManager.isPhase(StoryPhase.PHASE_5_MARKET_TRADED) && !this.storyManager.hasFlag('arena_verified')) {
             this.storyManager.addFlag('arena_verified');
-            this.storyManager.setObjective('成人礼擂台战：击溃服用增气丹的萧宁与跟班！');
+            this.storyManager.setObjective('成人礼擂台战：1v1 正面击溃服用增气丹的萧宁！');
             npc.isQuestTarget = false;
             if (this.currentSceneData && this.currentSceneData.arenaBattleSpawns) {
               this._spawnEnemies(this.currentSceneData.arenaBattleSpawns);
@@ -626,17 +724,46 @@ export class SceneManager {
       }
 
       if (sceneData.id === 'xiao_cave') {
-        this.storyManager.setPhase(StoryPhase.PHASE_4_ALCHEMY_SUCCESS, '灵液淬体突破七段！请穿过南侧密道或按 [M] 前往【乌坦城坊市 / 米特尔拍卖场】');
+        if (this.inventorySystem) {
+          this.inventorySystem.addItem('foundation_liquid', 2, false);
+        }
+        // 药老首炼筑基灵液后不瞬间跳过全部修炼：先赋予基础破境至五段并赠 2 瓶筑基灵液，让玩家可亲自浸泡/打坐冲击七段并练功！
+        if (!this.player.isRealmAtLeast('qi_5')) {
+          this.player.setRealm('qi_5', true);
+        }
+        this.player.gainExp(80, '初次灵液淬体');
+        this.storyManager.setPhase(StoryPhase.PHASE_4_ALCHEMY_SUCCESS, '获【筑基灵液×2】并初窥吸掌与八极崩！可在纳戒[I]浸泡灵液、后山打坐[G]或练桩冲击七段，再赴乌坦坊市与米特尔拍卖场');
         this._refreshCurrentScene();
       }
 
+      if (sceneData.id === 'xiao_arena') {
+        if (this.inventorySystem) {
+          this.inventorySystem.addItem('foundation_liquid', 1, false);
+        }
+        if (!this.player.isRealmAtLeast('qi_8')) {
+          this.player.setRealm('qi_8', true);
+        }
+        this.player.gainExp(120, '演武大比感悟');
+        this.storyManager.setPhase(StoryPhase.PHASE_6_ARENA_VICTORY, '击溃萧宁晋升八段并习得【吹火掌】！可先回后山打坐/浸泡灵液冲刺九段，再夜探【加列别院仓库】暗杀柳席！');
+      }
+
       if (sceneData.id === 'jialie_dungeon') {
-        this.storyManager.setPhase(StoryPhase.PHASE_7_DUNGEON_CLEARED, '晋升【一星斗者】！前往【迦南学院招生点】接受考核与导师切磋');
+        if (this.inventorySystem && !this.inventorySystem.hasItem('qi_pill', 1)) {
+          this.inventorySystem.addItem('qi_pill', 1, false);
+        }
+        if (!this.player.isRealmAtLeast('qi_9')) {
+          this.player.setRealm('qi_9', true);
+        }
+        this.player.gainExp(260, '斩杀斗师感悟');
+        this.storyManager.setPhase(StoryPhase.PHASE_7_DUNGEON_CLEARED, '缴获四品奇丹【聚气散】！请在纳戒[I]或人物页[C]服用聚气散凝气成旋晋升【一星斗者】，再赴【迦南学院招生点】！');
         this._refreshCurrentScene();
       }
 
       if (sceneData.id === 'canaan_exam') {
-        this.storyManager.setPhase(StoryPhase.PHASE_8_ACADEMY_GRADUATED, '第一章通关！获迦南学院一年假期，背负玄重尺出城历练！');
+        if (this.inventorySystem && !this.inventorySystem.hasItem('canaan_token', 1)) {
+          this.inventorySystem.addItem('canaan_token', 1, false);
+        }
+        this.storyManager.setPhase(StoryPhase.PHASE_8_ACADEMY_GRADUATED, '第一章通关！获迦南录取玉牌与一年假期，背负玄重尺出城历练！');
         this._showStageClear();
       }
 
