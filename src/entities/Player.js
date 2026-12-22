@@ -32,7 +32,7 @@ export class Player extends Entity {
     this.maxSoul = realm.soulMax || 40;
     this.soul = this.maxSoul;
     this.soulRegen = realm.soulRegen || 3;
-    this.soulTier = realm.soulTier || '凡境初窥';
+    this.soulTier = realm.soulTier || '凡境初期';
 
     // 斗技解锁状态 (随剧情解锁)
     this.unlockedSkills = new Set(['attack', 'space']);
@@ -74,7 +74,7 @@ export class Player extends Entity {
     this.douqiRegen = realm.douqiRegen;
     this.maxSoul = (realm.soulMax || 40) + this.bonusMaxSoul;
     this.soulRegen = realm.soulRegen || 3;
-    this.soulTier = realm.soulTier || '凡境初窥';
+    this.soulTier = realm.soulTier || '凡境初期';
 
     if (healFull) {
       this.hp = this.maxHp;

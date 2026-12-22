@@ -97,6 +97,23 @@ export const EnemiesConfig = {
     projectileSpeed: 390
   },
 
+  // 精英：一品炼药师·柳席（远程毒火药粉攻击，夜袭暗杀核心目标）
+  liuxi: {
+    type: 'liuxi',
+    name: '一品炼药师·柳席',
+    isElite: true,
+    maxHp: 310,
+    speed: 118,
+    size: 19,
+    color: '#a55eea',
+    damage: 18,
+    attackRange: 380,
+    keepDistance: 215,
+    attackCooldown: 1.95,
+    windupDuration: 0.42,
+    projectileSpeed: 420
+  },
+
   // 关底 Boss：加列怒 (一星斗师，二阶段狂暴)
   jialienu: {
     type: 'jialienu',

@@ -170,16 +170,21 @@ export class Enemy extends Entity {
         this.isWindingUp = false;
         this.attackTimer = this.attackCooldown;
 
-        if (this.type === 'archer') {
-          globalEvents.emit('spawnProjectile', {
-            x: this.x,
-            y: this.y,
-            targetX: this.x + Math.cos(this.aimAngle) * 100,
-            targetY: this.y + Math.sin(this.aimAngle) * 100,
-            speed: this.projectileSpeed,
-            damage: this.damage,
-            color: '#20bf6b'
-          });
+        if (this.type === 'archer' || this.type === 'liuxi') {
+          const spreads = this.type === 'liuxi' ? [-0.22, 0, 0.22] : [0];
+          const projColor = this.type === 'liuxi' ? '#c56cf0' : '#20bf6b';
+          for (const offset of spreads) {
+            const a = this.aimAngle + offset;
+            globalEvents.emit('spawnProjectile', {
+              x: this.x,
+              y: this.y,
+              targetX: this.x + Math.cos(a) * 100,
+              targetY: this.y + Math.sin(a) * 100,
+              speed: this.projectileSpeed,
+              damage: this.damage,
+              color: projColor
+            });
+          }
         } else {
           // 近战挥击结算：若玩家已闪避出范围则挥空
           const curDist = Math.hypot(player.x - this.x, player.y - this.y);
@@ -203,7 +208,7 @@ export class Enemy extends Entity {
     }
 
     // C. 远程弩手：保持距离与拉弓前摇
-    if (this.type === 'archer') {
+    if (this.type === 'archer' || this.type === 'liuxi') {
       if (dist < this.keepDistance) {
         this.vx -= Math.cos(angle) * this.speed * dt * 8;
         this.vy -= Math.sin(angle) * this.speed * dt * 8;

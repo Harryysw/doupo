@@ -54,7 +54,7 @@ export class AlchemySystem {
 
   start(onComplete, options = {}) {
     const soulPower = options.soulPower || 40;
-    const soulTier = options.soulTier || '凡境初窥';
+    const soulTier = options.soulTier || '凡境初期';
     const zoneBonus = Math.min(14, Math.max(0, Math.floor((soulPower - 40) / 10) * 2));
     this.targetMin = Math.max(36, 45 - zoneBonus / 2);
     this.targetMax = Math.min(79, 70 + zoneBonus / 2);

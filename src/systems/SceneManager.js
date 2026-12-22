@@ -94,6 +94,17 @@ export class SceneManager {
         this.storyManager.mountainWolvesDefeated++;
         this._checkMountainTrialProgress();
       }
+      if (enemy && enemy.type === 'liuxi' && !this.storyManager.hasFlag('liuxi_slain')) {
+        this.storyManager.addFlag('liuxi_slain');
+        if (this.inventorySystem) this.inventorySystem.addCoins(100);
+        globalEvents.emit('spawnDamageText', {
+          x: enemy.x,
+          y: enemy.y - 24,
+          text: '斩杀柳席! 缴获 +100 金币',
+          color: '#ffa502',
+          size: 18
+        });
+      }
       this._checkSceneEnemiesClear();
     });
 
@@ -318,7 +329,7 @@ export class SceneManager {
       },
       {
         soulPower: this.player ? this.player.maxSoul : 40,
-        soulTier: this.player ? this.player.soulTier : '凡境初窥'
+        soulTier: this.player ? this.player.soulTier : '凡境初期'
       }
     );
   }

@@ -35,9 +35,9 @@ export const MainQuestSteps = [
   {
     id: 'mq_4',
     phase: StoryPhase.PHASE_4_ALCHEMY_SUCCESS,
-    title: '乌坦坊市 · 黑袍鉴宝',
-    location: '米特尔拍卖场',
-    desc: '披上黑袍前往乌坦坊市东侧的米特尔拍卖场，将筑基灵液交由雅妃与谷尼大师鉴定出手。'
+    title: '乌坦坊市 · 商战暗流与鉴宝',
+    location: '乌坦坊市 / 米特尔拍卖场',
+    desc: '目睹加列奥与一品炼药师柳席打压萧家坊市，披上黑袍前往米特尔拍卖场将筑基灵液交由雅妃与谷尼大师鉴定出手。'
   },
   {
     id: 'mq_5',
@@ -49,9 +49,9 @@ export const MainQuestSteps = [
   {
     id: 'mq_6',
     phase: StoryPhase.PHASE_6_ARENA_VICTORY,
-    title: '暗牢决战 · 越阶斩斗师',
-    location: '加列暗牢仓库',
-    desc: '潜入加列家族暗牢仓库，突破刀弩阵线并击碎一星斗师加列怒的斗气霸体，夺取聚气散晋升一星斗者！'
+    title: '暗夜突袭 · 斩柳席与斗皇现身',
+    location: '加列别院仓库',
+    desc: '夜探加列别院暗杀一品炼药师柳席，见证古族斗皇凌影现身震慑加列毕，随后正面斩杀一星斗师加列怒夺取聚气散晋升斗者！'
   }
 ];
 
@@ -112,6 +112,15 @@ export function evaluateSideQuests(storyManager, inventorySystem) {
       progressText: boughtJade ? '已佩戴 (+30 血上限)' : `当前金币 ${inv ? inv.coins : 0} / 150`,
       completed: boughtJade,
       rewardText: '永久 +30 气血上限'
+    },
+    {
+      id: 'sq_liuxi',
+      title: '暗夜除害 · 斩杀一品炼药师柳席',
+      location: '加列别院仓库',
+      desc: '夜袭加列家族别院，将助纣为虐、妄议薰儿的一品炼药师【柳席】当场斩杀。',
+      progressText: sm.hasFlag('liuxi_slain') ? '已伏诛' : '待潜入加列别院',
+      completed: sm.hasFlag('liuxi_slain'),
+      rewardText: '缴获 +100 金币并彻底瓦解加列药坊'
     }
   ];
 }

@@ -1,6 +1,6 @@
 /**
  * 斗气境界与灵魂力成长配置表 (策划专区)
- * 每次剧情突破均带来真实的气血上限、攻击倍率、移速、斗气回复与灵魂力上限/阶位质变
+ * 灵魂境界严格遵循原著设定（凡境 → 灵境 → 天境 → 帝境），第一关乌坦城处于凡境初期至凡境中期
  */
 export const RealmsConfig = {
   qi_3: {
@@ -12,7 +12,7 @@ export const RealmsConfig = {
     douqiRegen: 6,
     soulMax: 40,
     soulRegen: 3,
-    soulTier: '凡境初窥'
+    soulTier: '凡境初期'
   },
   qi_7: {
     id: 'qi_7',
@@ -23,7 +23,7 @@ export const RealmsConfig = {
     douqiRegen: 9,
     soulMax: 70,
     soulRegen: 5,
-    soulTier: '凡境感知'
+    soulTier: '凡境初期'
   },
   qi_9: {
     id: 'qi_9',
@@ -34,7 +34,7 @@ export const RealmsConfig = {
     douqiRegen: 12,
     soulMax: 95,
     soulRegen: 6,
-    soulTier: '凡境敏锐'
+    soulTier: '凡境初期'
   },
   douzhe_1: {
     id: 'douzhe_1',
@@ -45,6 +45,6 @@ export const RealmsConfig = {
     douqiRegen: 15,
     soulMax: 120,
     soulRegen: 8,
-    soulTier: '凡境通明'
+    soulTier: '凡境中期'
   }
 };
