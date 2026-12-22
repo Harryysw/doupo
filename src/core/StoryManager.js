@@ -7,8 +7,8 @@ import { globalEvents } from './EventBus.js';
 export const StoryPhase = {
   PHASE_0_PROLOGUE: 0,        // 开局：魔石碑前测验，族人讥讽，萧媚冷落
   PHASE_1_DIVORCE: 1,         // 正堂：纳兰退婚大戏，血书休书
-  PHASE_2_POST_DIVORCE: 2,    // 退婚落幕：纳兰离去，前往后山采药并肃清赤尾狼
-  PHASE_3_MOUNTAIN_TRAINED: 3,// 后山试炼完成：瀑布溶洞开启，药老苏醒炼药
+  PHASE_2_POST_DIVORCE: 2,    // 退婚落幕：纳兰离去，独自前往后山宣泄并初遇药老拜师
+  PHASE_3_MOUNTAIN_TRAINED: 3,// 后山已拜师：瀑布溶洞开启，控火炼制筑基灵液
   PHASE_4_ALCHEMY_SUCCESS: 4, // 溶洞：筑基灵液出炉，突破斗之气七段，坊市开启
   PHASE_5_MARKET_TRADED: 5,   // 坊市：与雅妃交易完成，演武场开启
   PHASE_6_ARENA_VICTORY: 6,   // 演武：验真并击败萧宁，突破九段，暗牢开启

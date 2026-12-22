@@ -21,16 +21,16 @@ export const MainQuestSteps = [
   {
     id: 'mq_2',
     phase: StoryPhase.PHASE_2_POST_DIVORCE,
-    title: '后山幽谷 · 采药除兽',
+    title: '萧家后山 · 药老苏醒拜师',
     location: '萧家后山幽谷',
-    desc: '前往后山击退 2 只赤尾狼并采齐 3 株炼药灵草（紫叶兰草×2、洗髓花×1）。'
+    desc: '退婚后独自前往后山宣泄不甘，揭开三年斗气消失真相，正式拜药老为师并获传【筑基灵液】丹方。'
   },
   {
     id: 'mq_3',
     phase: StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
-    title: '瀑布溶洞 · 药老授业',
+    title: '瀑布溶洞 · 控火筑基',
     location: '瀑布隐秘溶洞',
-    desc: '踏入瀑布后的隐秘溶洞，拜药老为师并亲手控火炼制【筑基灵液】，重铸经脉突破斗之气七段。'
+    desc: '在瀑布后的隐秘溶洞内亲手控火炼制【筑基灵液】，浸泡突破斗之气七段并习得【吸掌】【八极崩】。'
   },
   {
     id: 'mq_4',

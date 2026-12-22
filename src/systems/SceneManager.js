@@ -194,9 +194,7 @@ export class SceneManager {
     // 3. 更新 HUD 标题、地区与任务目标
     if (this.stageTitleEl) this.stageTitleEl.innerText = sceneData.name;
     if (this.locationTagEl) this.locationTagEl.innerText = `📍 ${sceneData.name.split('·')[0].trim()}`;
-    if (sceneId === 'xiao_mountain' && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_3_MOUNTAIN_TRAINED)) {
-      this.storyManager.setObjective(this.storyManager.getMountainTrialObjective());
-    } else if (this.objectiveEl) {
+    if (this.objectiveEl) {
       this.objectiveEl.innerText = this.storyManager.questObjective;
     }
 
@@ -276,6 +274,17 @@ export class SceneManager {
 
   _handleCutsceneAction(action, sceneData) {
     if (!action) return;
+
+    // 后山初遇药老并拜师过场演完 -> 推进剧情解锁瀑布溶洞
+    if (action === 'meetYaoLaoInMountain' && this.storyManager.isPhase(StoryPhase.PHASE_2_POST_DIVORCE)) {
+      this.storyManager.setPhase(
+        StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
+        '已拜药老为师！请前往南侧瀑布进入【隐秘溶洞】控火炼制筑基灵液'
+      );
+      this._refreshCurrentScene();
+      this._autoSave();
+      return;
+    }
 
     // 正堂退婚过场演完 -> 自动推进退婚落幕，纳兰与葛叶离场
     if (action === 'completeDivorce' && this.storyManager.isPhase(StoryPhase.PHASE_1_DIVORCE)) {

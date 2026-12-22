@@ -81,7 +81,7 @@ export function getXiaoArenaScene(storyManager) {
       },
       {
         id: 'door_to_dungeon',
-        name: '追查恶徒 · 潜入加列暗牢仓库 ▶',
+        name: '暗夜潜行 · 突袭加列别院 ▶',
         x: 0,
         y: 350,
         radius: 32,
@@ -125,7 +125,7 @@ export function getXiaoArenaScene(storyManager) {
         avatar: '药',
         avatarBg: '#3742fa',
         focusPos: { x: 0, y: 350 },
-        text: '“炎儿，加列家族正派斗师加列怒秘密洗劫萧家坊市暗牢！此战关乎家族存亡，速从南门前往斩除恶徒！”'
+        text: '“炎儿，萧家成人礼一战已震动全族。加列家族请来一品炼药师柳席打压萧家坊市、更敢妄议薰儿，趁今夜夜色掩护，速从南门潜入加列别院斩草除根！”'
       }
     ],
     unlockSkills: ['r'],

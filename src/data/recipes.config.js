@@ -9,7 +9,7 @@ export const AlchemyRecipesConfig = [
     name: '筑基灵液',
     grade: '二品灵液（药老秘传）',
     unlockPhase: StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
-    ingredients: '紫叶兰草 ×2 + 洗髓花 ×1',
+    ingredients: '紫叶兰草 + 洗髓花 + 一阶木系魔核 ×1',
     effect: '洗经伐髓，令斗之气阶段修行者修为暴涨，直接突破至【斗之气七段】。',
     fireTip: '维持火焰在 45% ~ 70% 绿色温区约 4 秒，避免过热焦糊。'
   },
