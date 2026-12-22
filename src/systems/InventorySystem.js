@@ -84,7 +84,7 @@ export class InventorySystem {
     }
 
     // 按 [1] 快捷吃药
-    if (input.isJustPressed('Digit1') && player && !player.isDead) {
+    if (input.isActionJustPressed('potion') && player && !player.isDead) {
       this.usePotion(player);
     }
   }

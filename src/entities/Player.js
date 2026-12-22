@@ -169,7 +169,7 @@ export class Player extends Entity {
     this.aimAngle = Math.atan2(input.mouse.worldY - this.y, input.mouse.worldX - this.x);
 
     // 5. 收集输入缓冲
-    if (input.isJustPressed('Space')) {
+    if (input.isActionJustPressed('dash')) {
       this.dashBufferTimer = 0.15;
     }
     if (input.mouse.leftJustPressed) {

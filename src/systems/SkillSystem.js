@@ -25,15 +25,15 @@ export class SkillSystem {
     if (!this.player || this.player.isDead) return;
 
     // 1. 监听技能按键释放
-    if (input.isJustPressed('KeyQ') && this.player.isSkillUnlocked('q') && this.player.cooldowns.q <= 0) {
+    if (input.isActionJustPressed('skillQ') && this.player.isSkillUnlocked('q') && this.player.cooldowns.q <= 0) {
       this._castVacuumPalm();
     }
 
-    if (input.isJustPressed('KeyE') && this.player.isSkillUnlocked('e') && this.player.cooldowns.e <= 0) {
+    if (input.isActionJustPressed('skillE') && this.player.isSkillUnlocked('e') && this.player.cooldowns.e <= 0) {
       this._castOctaneBlast();
     }
 
-    if (input.isJustPressed('KeyR') && this.player.isSkillUnlocked('r') && this.player.cooldowns.r <= 0) {
+    if (input.isActionJustPressed('skillR') && this.player.isSkillUnlocked('r') && this.player.cooldowns.r <= 0) {
       this._castFlameBlast();
     }
 

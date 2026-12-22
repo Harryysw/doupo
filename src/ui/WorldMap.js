@@ -2,20 +2,26 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 乌坦城生动地理舆图控制器
- * 支持场景出口自动呼出以及按 [M] 键随时查看方位；非战斗状态下可点击已解锁据点神行前往
+ * 支持自定义地图快捷键随时查看方位；非战斗状态下可点击已解锁据点神行前往
  */
 export class WorldMap {
-  constructor(sceneManager, storyManager) {
+  constructor(sceneManager, storyManager, settingsManager = null) {
     this.sceneManager = sceneManager;
     this.storyManager = storyManager;
+    this.settingsManager = settingsManager;
     this.modalEl = document.getElementById('world-map-modal');
     this.closeBtnEl = document.getElementById('btn-close-map');
     this.noticeEl = document.getElementById('map-notice');
     this.nodeEls = document.querySelectorAll('.geo-node');
 
     this.isOpen = false;
+    this.gameMenu = null;
 
     this._bindEvents();
+  }
+
+  setGameMenu(gameMenu) {
+    this.gameMenu = gameMenu;
   }
 
   _bindEvents() {
@@ -23,17 +29,19 @@ export class WorldMap {
       this.closeBtnEl.addEventListener('click', () => this.close());
     }
 
-    // 支持按 [M] 或 [Escape] 快速切换/关闭大地图
     window.addEventListener('keydown', (e) => {
+      if (this.gameMenu && (this.gameMenu.isOpen || this.gameMenu.listeningAction)) return;
       if (e.code === 'Escape' && this.isOpen) {
         this.close();
         return;
       }
-      if (e.code === 'KeyM') {
+      const mapCode = this.settingsManager ? this.settingsManager.getBind('map') : 'KeyM';
+      if (e.code === mapCode) {
         if (this.isOpen) {
           this.close();
         } else if (this.sceneManager && !this.sceneManager.isModalBusy()) {
-          this.open('🗺️ 乌坦城地理全图 (按 [M] 关闭)：点击已点亮据点可神行前往');
+          const label = this.settingsManager ? this.settingsManager.formatKeyCode(mapCode) : 'M';
+          this.open(`🗺️ 乌坦城地理全图 (按 [${label}] 关闭)：点击已点亮据点可神行前往`);
         }
       }
     });
@@ -48,7 +56,6 @@ export class WorldMap {
         const targetSceneId = node.dataset.scene;
         if (!targetSceneId || !this.sceneManager) return;
 
-        // 战斗中禁止直接跨图逃课
         if (this.sceneManager.hasActiveHostiles() && targetSceneId !== this.sceneManager.currentSceneId) {
           if (this.noticeEl) this.noticeEl.innerText = '⚔️ 当前正在激战中，请先肃清眼前强敌再神行转移！';
           return;

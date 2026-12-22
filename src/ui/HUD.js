@@ -1,14 +1,17 @@
 import { globalEvents } from '../core/EventBus.js';
 
 /**
- * 玩家状态、斗气槽与技能栏 HUD 控制器
+ * 玩家状态、斗气槽、技能栏与自定义键位角标 HUD 控制器
  */
 export class HUD {
-  constructor() {
+  constructor(settingsManager = null) {
+    this.settingsManager = settingsManager;
+
     this.hpBarEl = document.getElementById('player-hp-bar');
     this.hpTextEl = document.getElementById('player-hp-text');
     this.douqiBarEl = document.getElementById('player-douqi-bar');
     this.douqiTextEl = document.getElementById('player-douqi-text');
+    this.interactKeyTagEl = document.querySelector('#interaction-prompt .key-tag');
 
     // Boss HUD
     this.bossHudEl = document.getElementById('boss-hud');
@@ -24,22 +27,22 @@ export class HUD {
       e: document.getElementById('skill-e'),
       r: document.getElementById('skill-r')
     };
+    this.potionSlotEl = document.getElementById('item-potion-slot');
 
     this.activeCooldowns = new Map();
     this.currentDouqiTitle = '斗之气：三段';
 
     this._bindEvents();
+    this.syncKeybindBadges();
   }
 
   _bindEvents() {
-    // 监听主角血量
     globalEvents.on('playerHpChanged', ({ hp, maxHp }) => {
       const pct = Math.max(0, (hp / maxHp) * 100);
       if (this.hpBarEl) this.hpBarEl.style.width = `${pct}%`;
       if (this.hpTextEl) this.hpTextEl.innerText = `${Math.ceil(hp)} / ${maxHp}`;
     });
 
-    // 监听主角实时斗气能量槽
     globalEvents.on('playerDouqiChanged', ({ douqi, maxDouqi }) => {
       const pct = Math.max(0, Math.min(100, (douqi / maxDouqi) * 100));
       if (this.douqiBarEl) this.douqiBarEl.style.width = `${pct}%`;
@@ -48,13 +51,11 @@ export class HUD {
       }
     });
 
-    // 监听主角境界文字
     globalEvents.on('douqiTitleChanged', (title) => {
       this.currentDouqiTitle = title;
       if (this.douqiTextEl) this.douqiTextEl.innerText = title;
     });
 
-    // 监听技能解锁
     globalEvents.on('skillUnlocked', (skillId) => {
       const slot = this.skillSlots[skillId];
       if (slot) {
@@ -63,7 +64,25 @@ export class HUD {
       }
     });
 
-    // 监听技能施放与CD转圈
+    // 读档时同步所有技能槽的解锁/锁定状态
+    globalEvents.on('syncUnlockedSkills', (unlockedList) => {
+      const unlockedSet = new Set(unlockedList);
+      for (const [skillId, slot] of Object.entries(this.skillSlots)) {
+        if (!slot) continue;
+        if (unlockedSet.has(skillId)) {
+          slot.classList.remove('locked');
+          slot.classList.add('ready');
+        } else {
+          slot.classList.remove('ready', 'cooldown');
+          slot.classList.add('locked');
+        }
+      }
+    });
+
+    globalEvents.on('settingsChanged', () => {
+      this.syncKeybindBadges();
+    });
+
     globalEvents.on('skillCast', ({ skillId, duration }) => {
       this.activeCooldowns.set(skillId, { remaining: duration, total: duration });
       const slot = this.skillSlots[skillId];
@@ -73,12 +92,10 @@ export class HUD {
       }
     });
 
-    // 切换场景时隐藏 Boss HUD 防止残留
     globalEvents.on('sceneChanged', () => {
       if (this.bossHudEl) this.bossHudEl.classList.add('hidden');
     });
 
-    // 监听 Boss 状态
     globalEvents.on('bossSpawned', ({ name, hp, maxHp, poise, maxPoise }) => {
       if (this.bossHudEl) this.bossHudEl.classList.remove('hidden');
       if (this.bossNameEl) this.bossNameEl.innerText = name;
@@ -100,6 +117,25 @@ export class HUD {
     globalEvents.on('bossDied', () => {
       if (this.bossHudEl) this.bossHudEl.classList.add('hidden');
     });
+  }
+
+  syncKeybindBadges() {
+    if (!this.settingsManager) return;
+    const setBadge = (el, action) => {
+      if (!el) return;
+      const badge = el.querySelector('.key-bind');
+      if (badge) badge.innerText = this.settingsManager.formatKeyCode(this.settingsManager.getBind(action));
+    };
+
+    setBadge(this.potionSlotEl, 'potion');
+    setBadge(this.skillSlots.space, 'dash');
+    setBadge(this.skillSlots.q, 'skillQ');
+    setBadge(this.skillSlots.e, 'skillE');
+    setBadge(this.skillSlots.r, 'skillR');
+
+    if (this.interactKeyTagEl) {
+      this.interactKeyTagEl.innerText = this.settingsManager.formatKeyCode(this.settingsManager.getBind('interact'));
+    }
   }
 
   _updateBossBars(hp, maxHp, poise, maxPoise) {

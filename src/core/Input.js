@@ -1,14 +1,14 @@
 /**
  * 输入管理器
- * 统一处理键盘与鼠标输入、屏幕到世界坐标换算、防失焦卡键与防弹窗穿透
+ * 统一处理键盘与鼠标输入、自定义键位映射、屏幕到世界坐标换算、防失焦卡键与防弹窗穿透
  */
 export class Input {
-  constructor(canvas) {
+  constructor(canvas, settingsManager = null) {
     this.canvas = canvas;
+    this.settingsManager = settingsManager;
     this.keys = new Map();
     this.justPressedKeys = new Set();
 
-    // 鼠标屏幕坐标与状态
     this.mouse = {
       screenX: window.innerWidth / 2,
       screenY: window.innerHeight / 2,
@@ -25,6 +25,10 @@ export class Input {
 
   setCamera(camera) {
     this.camera = camera;
+  }
+
+  setSettingsManager(settingsManager) {
+    this.settingsManager = settingsManager;
   }
 
   _bindEvents() {
@@ -46,7 +50,6 @@ export class Input {
     });
 
     window.addEventListener('mousedown', (e) => {
-      // 若点击在 UI 弹窗/按钮上，不触发画布攻击
       if (e.target !== this.canvas) return;
       if (e.button === 0) {
         this.mouse.leftDown = true;
@@ -61,7 +64,6 @@ export class Input {
       if (e.button === 2) this.mouse.rightDown = false;
     });
 
-    // 窗口失焦时清空按键，杜绝自动乱跑卡键
     window.addEventListener('blur', () => {
       this.reset();
     });
@@ -74,11 +76,6 @@ export class Input {
     this.justPressedKeys.clear();
     this.mouse.leftDown = false;
     this.mouse.rightDown = false;
-    this.mouse.leftJustPressed = false;
-  }
-
-  clearTransient() {
-    this.justPressedKeys.clear();
     this.mouse.leftJustPressed = false;
   }
 
@@ -101,13 +98,28 @@ export class Input {
     return this.justPressedKeys.has(code);
   }
 
+  isActionDown(action) {
+    const code = this.settingsManager ? this.settingsManager.getBind(action) : null;
+    return code ? this.isKeyDown(code) : false;
+  }
+
+  isActionJustPressed(action) {
+    const code = this.settingsManager ? this.settingsManager.getBind(action) : null;
+    return code ? this.isJustPressed(code) : false;
+  }
+
   getMovementVector() {
     let dx = 0;
     let dy = 0;
-    if (this.isKeyDown('KeyW') || this.isKeyDown('ArrowUp')) dy -= 1;
-    if (this.isKeyDown('KeyS') || this.isKeyDown('ArrowDown')) dy += 1;
-    if (this.isKeyDown('KeyA') || this.isKeyDown('ArrowLeft')) dx -= 1;
-    if (this.isKeyDown('KeyD') || this.isKeyDown('ArrowRight')) dx += 1;
+    const upCode = this.settingsManager ? this.settingsManager.getBind('up') : 'KeyW';
+    const downCode = this.settingsManager ? this.settingsManager.getBind('down') : 'KeyS';
+    const leftCode = this.settingsManager ? this.settingsManager.getBind('left') : 'KeyA';
+    const rightCode = this.settingsManager ? this.settingsManager.getBind('right') : 'KeyD';
+
+    if (this.isKeyDown(upCode) || this.isKeyDown('ArrowUp')) dy -= 1;
+    if (this.isKeyDown(downCode) || this.isKeyDown('ArrowDown')) dy += 1;
+    if (this.isKeyDown(leftCode) || this.isKeyDown('ArrowLeft')) dx -= 1;
+    if (this.isKeyDown(rightCode) || this.isKeyDown('ArrowRight')) dx += 1;
 
     if (dx !== 0 && dy !== 0) {
       const len = Math.hypot(dx, dy);
@@ -117,7 +129,6 @@ export class Input {
     return { dx, dy };
   }
 
-  // 每帧结束时清空单次触发状态
   endFrame() {
     this.justPressedKeys.clear();
     this.mouse.leftJustPressed = false;

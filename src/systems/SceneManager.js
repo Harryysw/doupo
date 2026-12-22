@@ -19,6 +19,9 @@ export class SceneManager {
     this.storyManager = storyManager;
 
     this.worldMap = null;
+    this.gameMenu = null;
+    this.saveManager = null;
+    this._hasStarted = false;
     this.currentSceneId = 'xiao_plaza';
     this.currentSceneData = null;
 
@@ -46,6 +49,24 @@ export class SceneManager {
     this.worldMap = worldMap;
   }
 
+  setGameMenu(gameMenu) {
+    this.gameMenu = gameMenu;
+  }
+
+  setSaveManager(saveManager) {
+    this.saveManager = saveManager;
+  }
+
+  _autoSave() {
+    if (!this.saveManager || !this._hasStarted) return;
+    this.saveManager.saveToSlot('auto', {
+      player: this.player,
+      storyManager: this.storyManager,
+      inventorySystem: this.inventorySystem,
+      sceneManager: this
+    });
+  }
+
   setContext(player, enemies, npcs, props) {
     this.player = player;
     this.enemies = enemies;
@@ -57,6 +78,7 @@ export class SceneManager {
     return (
       (this.dialogueSystem && this.dialogueSystem.isActive) ||
       (this.alchemySystem && this.alchemySystem.isActive) ||
+      (this.gameMenu && this.gameMenu.isOpen) ||
       (this.gameOverModalEl && !this.gameOverModalEl.classList.contains('hidden')) ||
       (this.clearModalEl && !this.clearModalEl.classList.contains('hidden'))
     );
@@ -121,6 +143,7 @@ export class SceneManager {
 
   start() {
     this.loadScene('xiao_plaza', { x: 0, y: 120 });
+    this._hasStarted = true;
   }
 
   loadScene(sceneId, spawnPos = null, isSilentRefresh = false) {
@@ -210,6 +233,9 @@ export class SceneManager {
 
     if (isSilentRefresh) return;
 
+    // 切换场景自动存档（首次启动不覆盖旧自动档）
+    this._autoSave();
+
     // 7. 入场自动过场演出 (Cutscene) —— 玩家踏入场景即自动播放，无需四处寻找触发点
     if (sceneData.onEnterCutscene && sceneData.onEnterCutscene.dialogues) {
       const cutscene = sceneData.onEnterCutscene;
@@ -247,6 +273,7 @@ export class SceneManager {
         '已当众休掉纳兰嫣然！走出正堂南门或按 [M] 前往【萧家后山幽谷】'
       );
       this._refreshCurrentScene();
+      this._autoSave();
       return;
     }
 
@@ -261,6 +288,7 @@ export class SceneManager {
         this.inventorySystem.addPotions(2);
       }
       this._refreshCurrentScene();
+      this._autoSave();
       return;
     }
 
@@ -278,8 +306,9 @@ export class SceneManager {
 
   _startCaveAlchemy(sceneData) {
     this.alchemySystem.start((result) => {
-      if (result && result.quality === 'perfect' && this.inventorySystem) {
-        this.inventorySystem.addPotions(1);
+      if (result && result.quality === 'perfect') {
+        this.storyManager.addFlag('perfect_alchemy');
+        if (this.inventorySystem) this.inventorySystem.addPotions(1);
       }
       this._onSceneEventCompleted(sceneData);
     });
@@ -331,7 +360,7 @@ export class SceneManager {
         if (this.promptTextEl) this.promptTextEl.innerText = activeInteract.text;
       }
 
-      if (input.isJustPressed('KeyF')) {
+      if (input.isActionJustPressed('interact')) {
         this._handleInteraction(activeInteract);
       }
     } else if (this.promptEl) {
@@ -374,6 +403,13 @@ export class SceneManager {
         (npc.id === 'test_stone_prologue' && this.storyManager.isPhase(StoryPhase.PHASE_0_PROLOGUE)) ||
         (npc.id === 'test_stone_arena' && !this.storyManager.hasFlag('arena_verified'));
 
+      if (npc.id === 'xuner_plaza' || npc.id === 'xuner_mountain') {
+        this.storyManager.addFlag('talked_xuner');
+      }
+      if (npc.id === 'xiaomei_plaza') {
+        this.storyManager.addFlag('talked_xiaomei');
+      }
+
       this.dialogueSystem.start(
         npc.dialogues,
         () => {
@@ -381,6 +417,7 @@ export class SceneManager {
           if (npc.id === 'test_stone_prologue' && this.storyManager.isPhase(StoryPhase.PHASE_0_PROLOGUE)) {
             this.storyManager.setPhase(StoryPhase.PHASE_1_DIVORCE, '测验完毕，云岚宗登门！请穿过北门进入【萧家迎客厅】');
             this._refreshCurrentScene();
+            this._autoSave();
           }
           // 2. 演武台魔石碑验真 -> 震惊全族后正式开战刷出萧宁！
           if (npc.id === 'test_stone_arena' && this.storyManager.isPhase(StoryPhase.PHASE_5_MARKET_TRADED) && !this.storyManager.hasFlag('arena_verified')) {
@@ -539,6 +576,8 @@ export class SceneManager {
         this.storyManager.setPhase(StoryPhase.PHASE_7_DUNGEON_CLEARED, '第一关通关！晋升【一星斗者】，踏向魔兽山脉！');
         this._showStageClear();
       }
+
+      this._autoSave();
     };
 
     if (sceneData.onCompleteDialogues) {

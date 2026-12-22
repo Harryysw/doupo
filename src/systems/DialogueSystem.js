@@ -1,11 +1,14 @@
 import { globalEvents } from '../core/EventBus.js';
+import { resolveCharacterBySpeaker } from '../data/characters.config.js';
 
 /**
  * 剧情对话与过场演出系统
- * 支持打字机节奏、点击/[空格]/[Enter]/[F] 推进、过场电影黑边、镜头焦点平移、震屏演出与防按键穿透
+ * 支持人物立绘占位展示(左/右双位切换)、电影黑边、镜头焦点平移、打字机速度自定义与防按键穿透
  */
 export class DialogueSystem {
-  constructor() {
+  constructor(settingsManager = null) {
+    this.settingsManager = settingsManager;
+
     this.boxEl = document.getElementById('dialogue-box');
     this.avatarEl = document.getElementById('dialogue-avatar');
     this.nameEl = document.getElementById('dialogue-name');
@@ -13,15 +16,19 @@ export class DialogueSystem {
     this.letterboxTopEl = document.getElementById('cutscene-bar-top');
     this.letterboxBottomEl = document.getElementById('cutscene-bar-bottom');
 
+    // 人物立绘占位舞台
+    this.portraitStageEl = document.getElementById('dialogue-portrait-stage');
+    this.portraitLeftEl = document.getElementById('portrait-slot-left');
+    this.portraitRightEl = document.getElementById('portrait-slot-right');
+
     this.queue = [];
     this.onCompleteCallback = null;
     this.isActive = false;
     this.isCutscene = false;
 
-    // 打字机状态
     this.fullText = '';
     this.visibleChars = 0;
-    this.typeSpeed = 52;
+    this.typeSpeed = settingsManager ? settingsManager.typewriterSpeed : 52;
     this.isTyping = false;
 
     this._bindEvents();
@@ -35,9 +42,14 @@ export class DialogueSystem {
       });
     }
 
+    globalEvents.on('settingsChanged', (sm) => {
+      this.typeSpeed = sm.typewriterSpeed || 52;
+    });
+
     window.addEventListener('keydown', (e) => {
       if (!this.isActive) return;
-      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyF') {
+      const interactCode = this.settingsManager ? this.settingsManager.getBind('interact') : 'KeyF';
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === interactCode) {
         e.preventDefault();
         e.stopImmediatePropagation();
         this.advance();
@@ -45,12 +57,6 @@ export class DialogueSystem {
     });
   }
 
-  /**
-   * 启动对话或过场演出
-   * @param {Array} dialogues 对话数组，支持 speaker, avatar, avatarBg, text, shake, focusPos
-   * @param {Function|null} onComplete 结束回调
-   * @param {Object} options { isCutscene: boolean }
-   */
   start(dialogues, onComplete = null, options = {}) {
     if (!dialogues || dialogues.length === 0) {
       if (onComplete) onComplete();
@@ -70,6 +76,7 @@ export class DialogueSystem {
       this.boxEl.classList.toggle('cutscene-mode', this.isCutscene);
     }
     this._setLetterbox(this.isCutscene);
+    this._clearPortraits();
 
     this._showCurrent();
   }
@@ -79,12 +86,71 @@ export class DialogueSystem {
     if (this.letterboxBottomEl) this.letterboxBottomEl.classList.toggle('active', visible);
   }
 
+  _clearPortraits() {
+    if (this.portraitStageEl) this.portraitStageEl.classList.add('hidden');
+    if (this.portraitLeftEl) {
+      this.portraitLeftEl.innerHTML = '';
+      this.portraitLeftEl.className = 'portrait-slot left';
+    }
+    if (this.portraitRightEl) {
+      this.portraitRightEl.innerHTML = '';
+      this.portraitRightEl.className = 'portrait-slot right';
+    }
+  }
+
+  _renderPortrait(item) {
+    if (!this.portraitStageEl || !this.portraitLeftEl || !this.portraitRightEl) return;
+
+    const char = resolveCharacterBySpeaker(item.speaker);
+    // 旁白 / 系统提示不显示具体人物立绘，仅淡化两侧
+    if (!char) {
+      this.portraitLeftEl.classList.remove('speaking');
+      this.portraitRightEl.classList.remove('speaking');
+      if (!this.portraitLeftEl.innerHTML && !this.portraitRightEl.innerHTML) {
+        this.portraitStageEl.classList.add('hidden');
+      }
+      return;
+    }
+
+    this.portraitStageEl.classList.remove('hidden');
+    const isLeft = char.side === 'left';
+    const activeSlot = isLeft ? this.portraitLeftEl : this.portraitRightEl;
+    const otherSlot = isLeft ? this.portraitRightEl : this.portraitLeftEl;
+
+    const portraitBody = char.portraitSrc
+      ? `<img class="portrait-img" src="${char.portraitSrc}" alt="${char.name}" />`
+      : `
+        <div class="portrait-placeholder-silhouette" style="--p-color: ${char.color}; --p-accent: ${char.accent};">
+          <div class="portrait-emblem">${char.avatar}</div>
+          <div class="portrait-placeholder-tag">人物立绘占位</div>
+        </div>
+      `;
+
+    activeSlot.innerHTML = `
+      <div class="portrait-card" style="border-color: ${char.color};">
+        ${portraitBody}
+        <div class="portrait-caption">
+          <div class="portrait-name">${char.name}</div>
+          <div class="portrait-sub">${char.title}</div>
+        </div>
+      </div>
+    `;
+
+    activeSlot.classList.add('visible', 'speaking');
+    otherSlot.classList.remove('speaking');
+  }
+
   update(dt) {
     if (!this.isActive || !this.isTyping) return;
-    this.visibleChars += this.typeSpeed * dt;
-    if (this.visibleChars >= this.fullText.length) {
+    if (this.typeSpeed >= 999) {
       this.visibleChars = this.fullText.length;
       this.isTyping = false;
+    } else {
+      this.visibleChars += this.typeSpeed * dt;
+      if (this.visibleChars >= this.fullText.length) {
+        this.visibleChars = this.fullText.length;
+        this.isTyping = false;
+      }
     }
     if (this.contentEl) {
       this.contentEl.innerText = this.fullText.slice(0, Math.floor(this.visibleChars));
@@ -104,17 +170,20 @@ export class DialogueSystem {
       this.avatarEl.style.backgroundColor = item.avatarBg || '#3742fa';
     }
 
-    this.fullText = item.text || '';
-    this.visibleChars = 0;
-    this.isTyping = true;
-    if (this.contentEl) this.contentEl.innerText = '';
+    // 渲染说话人立绘占位（支持后续一键替换真实PNG）
+    this._renderPortrait(item);
 
-    // 镜头平移聚焦说话人/名场面位置
+    this.fullText = item.text || '';
+    this.visibleChars = this.typeSpeed >= 999 ? this.fullText.length : 0;
+    this.isTyping = this.typeSpeed < 999;
+    if (this.contentEl) {
+      this.contentEl.innerText = this.isTyping ? '' : this.fullText;
+    }
+
     if (item.focusPos) {
       globalEvents.emit('cameraFocus', item.focusPos);
     }
 
-    // 关键名场面演出震屏
     if (item.shake) {
       globalEvents.emit('triggerScreenShake', item.shake);
     }
@@ -148,8 +217,8 @@ export class DialogueSystem {
       this.boxEl.classList.remove('cutscene-mode');
     }
     this._setLetterbox(false);
+    this._clearPortraits();
 
-    // 恢复摄像机跟随主角
     globalEvents.emit('cameraClearFocus');
     globalEvents.emit('resetInput');
     globalEvents.emit('resumeGame');

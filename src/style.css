@@ -885,3 +885,1140 @@ body {
   border-color: rgba(255, 165, 2, 0.85);
   box-shadow: 0 0 28px rgba(255, 165, 2, 0.25), 0 10px 30px rgba(0, 0, 0, 0.8);
 }
+
+
+/* ==================== 右上角综合系统快捷栏 ==================== */
+#hud-quick-menu {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+  z-index: 30;
+}
+
+.hud-menu-btn {
+  background: rgba(18, 19, 24, 0.88);
+  border: 1px solid rgba(255, 165, 2, 0.45);
+  color: #f1f2f6;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 7px 11px;
+  border-radius: 9px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: all 0.18s ease;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.hud-menu-btn:hover {
+  background: rgba(255, 165, 2, 0.22);
+  border-color: #ffa502;
+  color: #ffa502;
+  transform: translateY(-1px);
+}
+
+/* ==================== 过场动画人物立绘占位舞台 ==================== */
+#dialogue-portrait-stage {
+  position: absolute;
+  bottom: 270px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 680px;
+  height: 220px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 52;
+}
+
+.portrait-slot {
+  width: 176px;
+  opacity: 0;
+  transform: translateY(16px) scale(0.94);
+  transition: opacity 0.24s ease, transform 0.24s ease, filter 0.24s ease;
+  filter: brightness(0.55) saturate(0.7);
+}
+
+.portrait-slot.visible {
+  opacity: 0.78;
+  transform: translateY(6px) scale(0.95);
+}
+
+.portrait-slot.visible.speaking {
+  opacity: 1;
+  transform: translateY(0) scale(1.03);
+  filter: brightness(1) saturate(1.05);
+}
+
+.portrait-card {
+  background: linear-gradient(180deg, rgba(24, 27, 36, 0.96) 0%, rgba(14, 16, 22, 0.98) 100%);
+  border: 2px solid #ffa502;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+}
+
+.portrait-placeholder-silhouette {
+  height: 152px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--p-color, #ffa502) 32%, #181b24) 0%, #10131a 100%);
+  position: relative;
+}
+
+.portrait-emblem {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--p-color, #ff4757), var(--p-accent, #ffa502));
+  color: #fff;
+  font-size: 30px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--p-color, #ffa502) 60%, transparent);
+}
+
+.portrait-placeholder-tag {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: rgba(241, 242, 246, 0.65);
+  background: rgba(0, 0, 0, 0.45);
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+}
+
+.portrait-img {
+  width: 100%;
+  height: 152px;
+  object-fit: cover;
+  display: block;
+}
+
+.portrait-caption {
+  padding: 8px 10px;
+  background: rgba(10, 12, 17, 0.92);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+
+.portrait-name {
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffa502;
+}
+
+.portrait-sub {
+  font-size: 10px;
+  color: #a4b0be;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#dialogue-box {
+  z-index: 55;
+}
+
+/* ==================== 综合系统菜单弹窗 (GameMenu) ==================== */
+#game-menu-modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(7, 9, 14, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  backdrop-filter: blur(12px);
+  z-index: 110;
+}
+
+.game-menu-shell {
+  width: 940px;
+  max-width: 94vw;
+  height: 640px;
+  max-height: 90vh;
+  background: radial-gradient(circle at top right, #1c2231 0%, #10131b 75%);
+  border: 2px solid rgba(255, 165, 2, 0.72);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 36px rgba(255, 165, 2, 0.16);
+  position: relative;
+}
+
+.game-menu-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: rgba(12, 15, 22, 0.92);
+  border-bottom: 1px solid rgba(255, 165, 2, 0.28);
+}
+
+.game-menu-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.game-menu-header h2 {
+  font-size: 20px;
+  color: #ffa502;
+  letter-spacing: 2px;
+}
+
+.game-menu-hint {
+  font-size: 12px;
+  color: #8395a7;
+}
+
+.menu-tabs-bar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 24px;
+  background: rgba(16, 20, 29, 0.9);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-wrap: wrap;
+}
+
+.menu-tab-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ced6e0;
+  font-size: 13px;
+  font-weight: bold;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.menu-tab-btn:hover {
+  border-color: rgba(255, 165, 2, 0.55);
+  color: #fff;
+}
+
+.menu-tab-btn.active {
+  background: linear-gradient(135deg, rgba(255, 165, 2, 0.28), rgba(255, 71, 87, 0.22));
+  border-color: #ffa502;
+  color: #ffa502;
+  box-shadow: 0 0 14px rgba(255, 165, 2, 0.22);
+}
+
+.game-menu-toast {
+  position: absolute;
+  top: 72px;
+  right: 26px;
+  background: rgba(46, 213, 115, 0.95);
+  color: #0e1117;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 7px 14px;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  z-index: 20;
+}
+
+.game-menu-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 24px 24px 24px;
+}
+
+.game-menu-content::-webkit-scrollbar {
+  width: 7px;
+}
+
+.game-menu-content::-webkit-scrollbar-thumb {
+  background: rgba(255, 165, 2, 0.35);
+  border-radius: 4px;
+}
+
+.menu-section-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.stats-layout {
+  grid-template-columns: 1.05fr 1fr;
+}
+
+.alchemy-top-grid,
+.quests-grid,
+.settings-grid {
+  grid-template-columns: 1fr 1fr;
+}
+
+.menu-card {
+  background: rgba(20, 24, 34, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.card-heading {
+  font-size: 14px;
+  color: #ffa502;
+  margin-bottom: 12px;
+  letter-spacing: 1px;
+}
+
+.card-heading-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.card-heading-row .card-heading {
+  margin-bottom: 0;
+}
+
+.tab-intro-bar {
+  background: rgba(255, 165, 2, 0.1);
+  border: 1px solid rgba(255, 165, 2, 0.3);
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 13px;
+  color: #dfe4ea;
+  margin-bottom: 14px;
+}
+
+.tab-intro-bar b {
+  color: #ffa502;
+}
+
+/* 人物属性页 */
+.hero-profile-card {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.hero-portrait-box {
+  width: 126px;
+  min-width: 126px;
+  border-radius: 12px;
+  border: 2px solid var(--p-color, #ff4757);
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--p-color, #ff4757) 30%, #1a1f2b), #10131a);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.hero-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-emblem {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--p-color, #ff4757), var(--p-accent, #ffa502));
+  color: #fff;
+  font-size: 26px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+}
+
+.hero-portrait-note {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.hero-meta h3 {
+  font-size: 18px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.badge-gold {
+  font-size: 11px;
+  background: rgba(255, 165, 2, 0.22);
+  border: 1px solid #ffa502;
+  color: #ffa502;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.badge-green {
+  font-size: 11px;
+  background: rgba(46, 213, 115, 0.18);
+  border: 1px solid rgba(46, 213, 115, 0.55);
+  color: #2ed573;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.hero-sub {
+  font-size: 12px;
+  color: #70a1ff;
+  margin-top: 4px;
+}
+
+.hero-bio {
+  font-size: 12px;
+  color: #ced6e0;
+  line-height: 1.65;
+  margin-top: 8px;
+}
+
+.equip-row {
+  margin-top: 10px;
+}
+
+.equip-chip {
+  display: inline-block;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #a4b0be;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.equip-chip.active {
+  background: rgba(46, 213, 115, 0.14);
+  color: #2ed573;
+  border-color: rgba(46, 213, 115, 0.5);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.stat-item {
+  background: rgba(12, 15, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: #8395a7;
+}
+
+.stat-value {
+  font-size: 14px;
+  font-weight: bold;
+  color: #f1f2f6;
+}
+
+.stat-value.hp { color: #ff6b81; }
+.stat-value.douqi { color: #2ed573; }
+.stat-value.gold { color: #ffa502; }
+
+.realm-ladder {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.realm-step {
+  background: rgba(12, 15, 22, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px;
+  opacity: 0.62;
+}
+
+.realm-step.passed {
+  opacity: 0.88;
+  border-color: rgba(46, 213, 115, 0.45);
+}
+
+.realm-step.current {
+  opacity: 1;
+  border-color: #ffa502;
+  background: rgba(255, 165, 2, 0.1);
+}
+
+.realm-step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.realm-step-title {
+  font-size: 13px;
+  font-weight: bold;
+  color: #fff;
+}
+
+.realm-step-tag {
+  font-size: 10px;
+  color: #ffa502;
+}
+
+.realm-step-nums {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  font-size: 11px;
+  color: #a4b0be;
+}
+
+/* 斗技阁页 */
+.skills-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.skill-detail-card {
+  background: rgba(20, 24, 34, 0.9);
+  border: 1px solid rgba(255, 165, 2, 0.35);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skill-detail-card.locked {
+  border-color: rgba(255, 255, 255, 0.1);
+  opacity: 0.68;
+}
+
+.skill-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.skill-key-pill {
+  min-width: 44px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: rgba(255, 165, 2, 0.18);
+  border: 1px solid #ffa502;
+  color: #ffa502;
+  font-size: 12px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.skill-title-group {
+  flex: 1;
+}
+
+.skill-title-group h4 {
+  font-size: 15px;
+  color: #fff;
+}
+
+.skill-grade {
+  font-size: 11px;
+  color: #70a1ff;
+}
+
+.status-pill {
+  font-size: 11px;
+  font-weight: bold;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.status-pill.ok {
+  background: rgba(46, 213, 115, 0.2);
+  color: #2ed573;
+  border: 1px solid rgba(46, 213, 115, 0.5);
+}
+
+.status-pill.active {
+  background: rgba(255, 165, 2, 0.2);
+  color: #ffa502;
+  border: 1px solid rgba(255, 165, 2, 0.5);
+}
+
+.status-pill.lock {
+  background: rgba(131, 149, 167, 0.16);
+  color: #a4b0be;
+  border: 1px solid rgba(131, 149, 167, 0.3);
+}
+
+.skill-desc {
+  font-size: 12px;
+  color: #ced6e0;
+  line-height: 1.6;
+}
+
+.skill-params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12px;
+  color: #a4b0be;
+  background: rgba(10, 12, 18, 0.65);
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.skill-params b {
+  color: #ffa502;
+}
+
+.skill-unlock-tip {
+  font-size: 11px;
+  color: #ff6b81;
+}
+
+/* 炼药炉页 */
+.herb-stock-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stock-chip {
+  background: rgba(12, 15, 22, 0.78);
+  border: 1px solid rgba(46, 213, 115, 0.3);
+  border-radius: 9px;
+  padding: 7px 11px;
+  font-size: 12px;
+  color: #dfe4ea;
+}
+
+.stock-chip b {
+  color: #2ed573;
+}
+
+.alchemy-practice-box {
+  background: rgba(12, 15, 22, 0.65);
+  border: 1px dashed rgba(255, 165, 2, 0.38);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.practice-status {
+  font-size: 12px;
+  color: #ced6e0;
+  line-height: 1.5;
+}
+
+.menu-primary-btn {
+  background: linear-gradient(135deg, #ffa502, #ff6348);
+  border: none;
+  color: #10131a;
+  font-size: 13px;
+  font-weight: bold;
+  padding: 9px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: transform 0.12s, opacity 0.15s;
+}
+
+.menu-primary-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.menu-primary-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.flames-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flame-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(12, 15, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.flame-card.locked {
+  opacity: 0.55;
+}
+
+.flame-dot {
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  border-radius: 50%;
+}
+
+.flame-name {
+  font-size: 13px;
+  font-weight: bold;
+  color: #fff;
+}
+
+.flame-stage {
+  font-size: 11px;
+  color: #ffa502;
+  font-weight: normal;
+  margin-left: 4px;
+}
+
+.flame-desc {
+  font-size: 11px;
+  color: #a4b0be;
+  margin-top: 2px;
+}
+
+.recipes-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.recipe-card {
+  background: rgba(12, 15, 22, 0.75);
+  border: 1px solid rgba(46, 213, 115, 0.3);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.recipe-card.locked {
+  opacity: 0.55;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.recipe-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.recipe-head h4 {
+  font-size: 14px;
+  color: #fff;
+}
+
+.recipe-row {
+  font-size: 12px;
+  color: #ced6e0;
+  line-height: 1.55;
+  margin-top: 4px;
+}
+
+.recipe-row.tip {
+  color: #ffa502;
+}
+
+/* 任务日志页 */
+.current-objective-box {
+  background: linear-gradient(90deg, rgba(255, 165, 2, 0.16), rgba(112, 161, 255, 0.12));
+  border: 1px solid rgba(255, 165, 2, 0.45);
+  border-radius: 12px;
+  padding: 11px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.obj-label {
+  background: #ffa502;
+  color: #10131a;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.obj-text {
+  font-size: 13px;
+  color: #fff;
+  font-weight: bold;
+}
+
+.quest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.quest-item {
+  background: rgba(12, 15, 22, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+
+.quest-item.active {
+  border-color: rgba(255, 165, 2, 0.55);
+}
+
+.quest-item.done {
+  border-color: rgba(46, 213, 115, 0.4);
+  opacity: 0.85;
+}
+
+.quest-item.pending {
+  opacity: 0.5;
+}
+
+.quest-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+
+.quest-index {
+  font-size: 11px;
+  color: #70a1ff;
+  font-weight: bold;
+}
+
+.quest-item-head h4 {
+  font-size: 13px;
+  color: #fff;
+  flex: 1;
+}
+
+.quest-loc {
+  font-size: 11px;
+  color: #8395a7;
+}
+
+.quest-desc {
+  font-size: 12px;
+  color: #ced6e0;
+  line-height: 1.55;
+}
+
+.quest-reward {
+  font-size: 11px;
+  color: #2ed573;
+  margin-top: 6px;
+}
+
+/* 人物图鉴页 */
+.codex-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.codex-card {
+  display: flex;
+  gap: 12px;
+  background: rgba(20, 24, 34, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.codex-card.unlocked {
+  border-color: color-mix(in srgb, var(--c-color, #ffa502) 50%, rgba(255, 255, 255, 0.12));
+}
+
+.codex-card.locked {
+  opacity: 0.52;
+}
+
+.codex-portrait-placeholder {
+  width: 84px;
+  min-width: 84px;
+  height: 112px;
+  border-radius: 10px;
+  border: 1px solid var(--p-color, #57606f);
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--p-color, #57606f) 32%, #171b24), #0e1118);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.codex-portrait-placeholder.locked {
+  background: #12151e;
+  border-style: dashed;
+}
+
+.codex-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.codex-emblem {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--p-color, #57606f), var(--p-accent, #a4b0be));
+  color: #fff;
+  font-size: 20px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.codex-tag {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.codex-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.codex-body h4 {
+  font-size: 15px;
+  color: #fff;
+}
+
+.codex-title {
+  font-size: 11px;
+  color: #ffa502;
+  margin-top: 2px;
+}
+
+.codex-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11px;
+  color: #70a1ff;
+  margin-top: 5px;
+}
+
+.codex-bio {
+  font-size: 12px;
+  color: #ced6e0;
+  line-height: 1.55;
+  margin-top: 6px;
+}
+
+/* 系统设置页（存档与改键） */
+.save-slots-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.save-slot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: rgba(12, 15, 22, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.save-slot-label {
+  font-size: 13px;
+  font-weight: bold;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge-auto {
+  font-size: 10px;
+  background: rgba(112, 161, 255, 0.18);
+  color: #70a1ff;
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+.save-meta {
+  font-size: 12px;
+  color: #2ed573;
+  margin-top: 3px;
+}
+
+.save-time {
+  font-size: 11px;
+  color: #8395a7;
+  margin-top: 2px;
+}
+
+.save-empty {
+  font-size: 12px;
+  color: #57606f;
+  margin-top: 3px;
+}
+
+.save-slot-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.mini-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #f1f2f6;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.mini-btn:hover:not(:disabled) {
+  border-color: #ffa502;
+  color: #ffa502;
+}
+
+.mini-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.mini-btn.save-btn {
+  background: rgba(46, 213, 115, 0.16);
+  border-color: rgba(46, 213, 115, 0.55);
+  color: #2ed573;
+}
+
+.mini-btn.load-btn {
+  background: rgba(112, 161, 255, 0.16);
+  border-color: rgba(112, 161, 255, 0.55);
+  color: #70a1ff;
+}
+
+.mini-btn.del-btn {
+  background: rgba(255, 71, 87, 0.14);
+  border-color: rgba(255, 71, 87, 0.5);
+  color: #ff6b81;
+}
+
+.pref-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+  color: #dfe4ea;
+}
+
+.speed-btn-group {
+  display: flex;
+  gap: 5px;
+}
+
+.speed-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ced6e0;
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.speed-btn.active {
+  background: rgba(255, 165, 2, 0.25);
+  border-color: #ffa502;
+  color: #ffa502;
+  font-weight: bold;
+}
+
+.keybinds-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.keybind-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(12, 15, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 7px 11px;
+}
+
+.keybind-label {
+  font-size: 12px;
+  color: #dfe4ea;
+}
+
+.keybind-btn {
+  min-width: 78px;
+  background: rgba(255, 165, 2, 0.14);
+  border: 1px solid rgba(255, 165, 2, 0.5);
+  color: #ffa502;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 4px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.keybind-btn:hover {
+  background: rgba(255, 165, 2, 0.26);
+}
+
+.keybind-btn.listening {
+  background: rgba(255, 71, 87, 0.24);
+  border-color: #ff4757;
+  color: #ff6b81;
+  animation: questBadgePulse 0.8s infinite alternate;
+}
+
+@media (max-width: 900px) {
+  .stats-layout,
+  .alchemy-top-grid,
+  .quests-grid,
+  .settings-grid,
+  .skills-detail-grid,
+  .recipes-grid,
+  .codex-grid {
+    grid-template-columns: 1fr;
+  }
+  .realm-ladder {
+    grid-template-columns: 1fr 1fr;
+  }
+}

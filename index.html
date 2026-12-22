@@ -49,6 +49,16 @@
       </div>
     </div>
 
+    <!-- 右上角综合系统快捷入口栏 -->
+    <div id="hud-quick-menu">
+      <button class="hud-menu-btn" data-tab="stats" title="人物属性 [C]">👤 人物</button>
+      <button class="hud-menu-btn" data-tab="skills" title="斗技阁">🔥 斗技</button>
+      <button class="hud-menu-btn" data-tab="alchemy" title="炼药炉">⚱️ 炼药</button>
+      <button class="hud-menu-btn" data-tab="quests" title="任务日志 [J]">📜 任务</button>
+      <button class="hud-menu-btn" data-tab="codex" title="人物图鉴 [B]">📖 图鉴</button>
+      <button class="hud-menu-btn" data-tab="settings" title="系统设置 / 存档 / 键位 [Tab]">⚙️ 设置</button>
+    </div>
+
     <!-- Boss 血条与韧性条 (中上方，仅 Boss 战显示) -->
     <div id="boss-hud" class="hidden">
       <div id="boss-name">加列怒 (一星斗师)</div>
@@ -101,6 +111,12 @@
       </div>
     </div>
 
+    <!-- 过场动画人物立绘占位舞台 (左/右双位) -->
+    <div id="dialogue-portrait-stage" class="hidden">
+      <div id="portrait-slot-left" class="portrait-slot left"></div>
+      <div id="portrait-slot-right" class="portrait-slot right"></div>
+    </div>
+
     <!-- 剧情对话弹窗 (居中下方) -->
     <div id="dialogue-box" class="hidden">
       <div class="dialogue-speaker">
@@ -109,6 +125,31 @@
       </div>
       <div id="dialogue-content" class="dialogue-text">...</div>
       <div class="dialogue-prompt">按 [空格 / Enter / F] 或点击继续 ▶</div>
+    </div>
+
+    <!-- 综合系统菜单弹窗 (人物/斗技/炼药/任务/图鉴/设置) -->
+    <div id="game-menu-modal" class="hidden">
+      <div class="game-menu-shell">
+        <div class="game-menu-header">
+          <div class="game-menu-title-wrap">
+            <h2>斗破苍穹 · 卷宗与系统</h2>
+            <span class="game-menu-hint">[Tab / Esc] 关闭 · [C] 人物 · [J] 任务 · [B] 图鉴</span>
+          </div>
+          <button id="btn-close-game-menu" class="map-close-btn">✕ 返回游戏</button>
+        </div>
+
+        <div class="menu-tabs-bar">
+          <button class="menu-tab-btn active" data-tab="stats">👤 人物属性</button>
+          <button class="menu-tab-btn" data-tab="skills">🔥 斗技阁</button>
+          <button class="menu-tab-btn" data-tab="alchemy">⚱️ 炼药炉</button>
+          <button class="menu-tab-btn" data-tab="quests">📜 任务日志</button>
+          <button class="menu-tab-btn" data-tab="codex">📖 人物图鉴</button>
+          <button class="menu-tab-btn" data-tab="settings">⚙️ 系统设置</button>
+        </div>
+
+        <div id="game-menu-toast" class="game-menu-toast hidden"></div>
+        <div id="game-menu-content" class="game-menu-content"></div>
+      </div>
     </div>
 
     <!-- 乌坦城生动地理舆图弹窗 (走到出口自动呼出) -->

@@ -1,0 +1,117 @@
+import { StoryPhase } from '../core/StoryManager.js';
+
+/**
+ * 第一关主线任务链与支线任务配置表
+ */
+export const MainQuestSteps = [
+  {
+    id: 'mq_0',
+    phase: StoryPhase.PHASE_0_PROLOGUE,
+    title: '魔石测验 · 陨落的天才',
+    location: '萧家广场',
+    desc: '在萧家年度斗气测验中走上中央【漆黑测验魔石碑】，面对族人的冷嘲热讽。'
+  },
+  {
+    id: 'mq_1',
+    phase: StoryPhase.PHASE_1_DIVORCE,
+    title: '迎客正堂 · 血书休婚',
+    location: '萧家迎客正堂',
+    desc: '云岚宗纳兰嫣然登门强行退婚，步入北门迎客正堂捍卫萧家尊严，立下三年之约。'
+  },
+  {
+    id: 'mq_2',
+    phase: StoryPhase.PHASE_2_POST_DIVORCE,
+    title: '后山幽谷 · 采药除兽',
+    location: '萧家后山幽谷',
+    desc: '前往后山击退 2 只赤尾狼并采齐 3 株炼药灵草（紫叶兰草×2、洗髓花×1）。'
+  },
+  {
+    id: 'mq_3',
+    phase: StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
+    title: '瀑布溶洞 · 药老授业',
+    location: '瀑布隐秘溶洞',
+    desc: '踏入瀑布后的隐秘溶洞，拜药老为师并亲手控火炼制【筑基灵液】，重铸经脉突破斗之气七段。'
+  },
+  {
+    id: 'mq_4',
+    phase: StoryPhase.PHASE_4_ALCHEMY_SUCCESS,
+    title: '乌坦坊市 · 黑袍鉴宝',
+    location: '米特尔拍卖场',
+    desc: '披上黑袍前往乌坦坊市东侧的米特尔拍卖场，将筑基灵液交由雅妃与谷尼大师鉴定出手。'
+  },
+  {
+    id: 'mq_5',
+    phase: StoryPhase.PHASE_5_MARKET_TRADED,
+    title: '成人大比 · 震动全族',
+    location: '萧家演武场',
+    desc: '在演武台魔石碑前亮出斗之气七段修为，随后正面击溃嗑药狂妄的萧宁，晋升九段并习得吹火掌。'
+  },
+  {
+    id: 'mq_6',
+    phase: StoryPhase.PHASE_6_ARENA_VICTORY,
+    title: '暗牢决战 · 越阶斩斗师',
+    location: '加列暗牢仓库',
+    desc: '潜入加列家族暗牢仓库，突破刀弩阵线并击碎一星斗师加列怒的斗气霸体，夺取聚气散晋升一星斗者！'
+  }
+];
+
+/**
+ * 第一关可实时追踪的支线任务列表
+ */
+export function evaluateSideQuests(storyManager, inventorySystem) {
+  const sm = storyManager;
+  const inv = inventorySystem;
+
+  // 支线 1：人情冷暖（与广场的萧薰儿和萧媚交谈）
+  const talkedXuner = sm.hasFlag('talked_xuner');
+  const talkedXiaomei = sm.hasFlag('talked_xiaomei');
+  const sq1Count = (talkedXuner ? 1 : 0) + (talkedXiaomei ? 1 : 0);
+
+  // 支线 2：搜刮物资（打破后山与坊市中的 4 个补给木箱）
+  const brokenCount = sm.brokenProps ? sm.brokenProps.size : 0;
+
+  // 支线 3：完美控火（零焦糊炼制极品九成九筑基灵液）
+  const perfectAlchemy = sm.hasFlag('perfect_alchemy');
+
+  // 支线 4：米特尔贵宾（在拍卖场购买洗骨护心玉强化自身）
+  const boughtJade = sm.hasFlag('bought_jade');
+
+  return [
+    {
+      id: 'sq_bonds',
+      title: '萧家群像 · 人情冷暖',
+      location: '萧家广场 / 后山',
+      desc: '在广场与表妹【萧媚】及【萧薰儿】交谈，体会家族中的世态炎凉与不离不弃。',
+      progressText: `${sq1Count} / 2`,
+      completed: sq1Count >= 2,
+      rewardText: '解锁完整人物羁绊印象'
+    },
+    {
+      id: 'sq_crates',
+      title: '暗角寻宝 · 搜刮物资',
+      location: '后山 / 坊市 / 暗牢',
+      desc: '使用攻击击碎散落在地图角落的补给木箱，收集金币与救命回春散。',
+      progressText: `${Math.min(brokenCount, 4)} / 4`,
+      completed: brokenCount >= 4,
+      rewardText: '累计金币与回春散补给'
+    },
+    {
+      id: 'sq_perfect_alchemy',
+      title: '药鼎淬火 · 九成九极品',
+      location: '瀑布隐秘溶洞',
+      desc: '在药鼎控火萃取过程中保持焦糊值极低，一次炼出极品九成九【筑基灵液】。',
+      progressText: perfectAlchemy ? '已达成' : (sm.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS) ? '可在炼药页重温挑战' : '待解锁溶洞'),
+      completed: perfectAlchemy,
+      rewardText: '额外获赠 +1 瓶回春散'
+    },
+    {
+      id: 'sq_jade',
+      title: '有备无患 · 洗骨护心',
+      location: '米特尔拍卖场',
+      desc: '售出筑基灵液后，在米特尔拍卖场宝物柜台花费 150 金币购入【洗骨护心玉】。',
+      progressText: boughtJade ? '已佩戴 (+30 血上限)' : `当前金币 ${inv ? inv.coins : 0} / 150`,
+      completed: boughtJade,
+      rewardText: '永久 +30 气血上限'
+    }
+  ];
+}

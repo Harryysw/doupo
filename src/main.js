@@ -3,6 +3,8 @@ import { Camera } from './core/Camera.js';
 import { Input } from './core/Input.js';
 import { MapManager } from './core/MapManager.js';
 import { StoryManager } from './core/StoryManager.js';
+import { SettingsManager } from './core/SettingsManager.js';
+import { SaveManager } from './core/SaveManager.js';
 import { globalEvents } from './core/EventBus.js';
 
 import { Player } from './entities/Player.js';
@@ -17,6 +19,7 @@ import { SceneManager } from './systems/SceneManager.js';
 import { HUD } from './ui/HUD.js';
 import { DamageTextManager } from './ui/DamageText.js';
 import { WorldMap } from './ui/WorldMap.js';
+import { GameMenu } from './ui/GameMenu.js';
 
 /**
  * 游戏入口引导程序 (Main Bootstrap)
@@ -25,7 +28,12 @@ function initGame() {
   const canvas = document.getElementById('game-canvas');
   const engine = new Engine(canvas);
   const camera = new Camera(engine.width, engine.height);
-  const input = new Input(canvas);
+
+  // 0. 初始化系统设置与本地存档管理器
+  const settingsManager = new SettingsManager();
+  const saveManager = new SaveManager();
+
+  const input = new Input(canvas, settingsManager);
   input.setCamera(camera);
 
   engine.setResizeCallback((w, h) => {
@@ -49,16 +57,30 @@ function initGame() {
   const skillSystem = new SkillSystem();
   skillSystem.setContext(player, enemies);
 
-  const dialogueSystem = new DialogueSystem();
+  const dialogueSystem = new DialogueSystem(settingsManager);
   const alchemySystem = new AlchemySystem();
 
   const sceneManager = new SceneManager(dialogueSystem, alchemySystem, mapManager, inventorySystem, storyManager);
   sceneManager.setContext(player, enemies, npcs, props);
+  sceneManager.setSaveManager(saveManager);
 
-  const worldMap = new WorldMap(sceneManager, storyManager);
+  const worldMap = new WorldMap(sceneManager, storyManager, settingsManager);
   sceneManager.setWorldMap(worldMap);
 
-  const hud = new HUD();
+  const gameMenu = new GameMenu({
+    player,
+    storyManager,
+    inventorySystem,
+    sceneManager,
+    alchemySystem,
+    settingsManager,
+    saveManager,
+    worldMap
+  });
+  sceneManager.setGameMenu(gameMenu);
+  worldMap.setGameMenu(gameMenu);
+
+  const hud = new HUD(settingsManager);
   const damageTexts = new DamageTextManager();
 
   globalEvents.emit('playerHpChanged', { hp: player.hp, maxHp: player.maxHp });
@@ -71,7 +93,9 @@ function initGame() {
   });
 
   globalEvents.on('triggerScreenShake', (intensity) => {
-    camera.shake(intensity);
+    if (settingsManager.screenShakeEnabled) {
+      camera.shake(intensity);
+    }
   });
 
   globalEvents.on('cameraFocus', ({ x, y }) => {
