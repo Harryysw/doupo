@@ -2,28 +2,33 @@ import { globalEvents } from './EventBus.js';
 
 /**
  * 剧情阶段与世界状态机 (Story & World State Machine)
- * 管理全场景 NPC 动态演进、对白变更、人物离场与剧情阶段流转
+ * 管理全场景 NPC 动态演进、任务进度追踪、木箱/药草持久化与剧情流转
  */
 export const StoryPhase = {
-  PHASE_0_PROLOGUE: 0,       // 开局：魔石碑前测验，族人讥讽，萧媚冷落
-  PHASE_1_DIVORCE: 1,        // 正堂：纳兰退婚大戏，血书休书
-  PHASE_2_POST_DIVORCE: 2,   // 退婚落幕：纳兰离去，萧战独坐，后山通道开启
-  PHASE_3_MOUNTAIN_TRAINED: 3,// 后山：采药完成，赤尾狼除灭，瀑布溶洞开启
-  PHASE_4_ALCHEMY_SUCCESS: 4,// 溶洞：筑基灵液出炉，斗之气七段，出山坊市开启
-  PHASE_5_MARKET_TRADED: 5,  // 坊市：与雅妃完成交易，获得金币回春散，演武场开启
-  PHASE_6_ARENA_VICTORY: 6,  // 演武：石碑验真，八极崩重创萧宁，地牢仓库开启
-  PHASE_7_DUNGEON_CLEARED: 7 // 终局：斩杀加列怒，突破一星斗者
+  PHASE_0_PROLOGUE: 0,        // 开局：魔石碑前测验，族人讥讽，萧媚冷落
+  PHASE_1_DIVORCE: 1,         // 正堂：纳兰退婚大戏，血书休书
+  PHASE_2_POST_DIVORCE: 2,    // 退婚落幕：纳兰离去，前往后山采药并肃清赤尾狼
+  PHASE_3_MOUNTAIN_TRAINED: 3,// 后山试炼完成：瀑布溶洞开启，药老苏醒炼药
+  PHASE_4_ALCHEMY_SUCCESS: 4, // 溶洞：筑基灵液出炉，突破斗之气七段，坊市开启
+  PHASE_5_MARKET_TRADED: 5,   // 坊市：与雅妃交易完成，演武场开启
+  PHASE_6_ARENA_VICTORY: 6,   // 演武：验真并击败萧宁，突破九段，暗牢开启
+  PHASE_7_DUNGEON_CLEARED: 7  // 终局：斩杀加列怒，晋升一星斗者
 };
 
 export class StoryManager {
   constructor() {
     this.phase = StoryPhase.PHASE_0_PROLOGUE;
-    this.questObjective = '走到中央魔石碑前进行测试 (按 [F] 交互)';
+    this.questObjective = '走到中央【漆黑测验魔石碑】前进行年度测试 (按 [F] 交互)';
 
     // 世界持久化标记
     this.flags = new Set();
     this.gatheredHerbs = new Set();
     this.brokenProps = new Set();
+
+    // 后山试炼进度追踪
+    this.mountainWolvesTotal = 2;
+    this.mountainWolvesDefeated = 0;
+    this.mountainHerbsTotal = 3;
   }
 
   isPhase(phase) {
@@ -34,11 +39,16 @@ export class StoryManager {
     return this.phase >= phase;
   }
 
+  setObjective(objectiveText) {
+    this.questObjective = objectiveText;
+    globalEvents.emit('questObjectiveChanged', objectiveText);
+  }
+
   setPhase(newPhase, objectiveText = null) {
+    if (newPhase < this.phase) return;
     this.phase = newPhase;
     if (objectiveText) {
-      this.questObjective = objectiveText;
-      globalEvents.emit('questObjectiveChanged', objectiveText);
+      this.setObjective(objectiveText);
     }
     globalEvents.emit('storyPhaseChanged', newPhase);
   }
@@ -52,6 +62,20 @@ export class StoryManager {
     return this.flags.has(flag);
   }
 
+  // 检查后山试炼是否全部达标 (击退全部赤尾狼 + 采集全部3株灵药)
+  isMountainTrialReady() {
+    return (
+      this.mountainWolvesDefeated >= this.mountainWolvesTotal &&
+      this.gatheredHerbs.size >= this.mountainHerbsTotal
+    );
+  }
+
+  getMountainTrialObjective() {
+    const w = Math.min(this.mountainWolvesDefeated, this.mountainWolvesTotal);
+    const h = Math.min(this.gatheredHerbs.size, this.mountainHerbsTotal);
+    return `后山试炼：击退赤尾狼 (${w}/${this.mountainWolvesTotal}) | 采集炼药灵草 (${h}/${this.mountainHerbsTotal})`;
+  }
+
   // 获取当前主线任务应该指向的推荐场景
   getCurrentQuestTargetScene() {
     switch (this.phase) {
@@ -59,7 +83,7 @@ export class StoryManager {
       case StoryPhase.PHASE_1_DIVORCE: return 'xiao_hall';
       case StoryPhase.PHASE_2_POST_DIVORCE: return 'xiao_mountain';
       case StoryPhase.PHASE_3_MOUNTAIN_TRAINED: return 'xiao_cave';
-      case StoryPhase.PHASE_4_ALCHEMY_SUCCESS: return 'wutan_street';
+      case StoryPhase.PHASE_4_ALCHEMY_SUCCESS: return 'wutan_auction';
       case StoryPhase.PHASE_5_MARKET_TRADED: return 'xiao_arena';
       case StoryPhase.PHASE_6_ARENA_VICTORY: return 'jialie_dungeon';
       default: return 'xiao_plaza';

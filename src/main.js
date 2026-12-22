@@ -8,6 +8,7 @@ import { globalEvents } from './core/EventBus.js';
 import { Player } from './entities/Player.js';
 import { CombatSystem } from './systems/CombatSystem.js';
 import { SkillSystem } from './systems/SkillSystem.js';
+import { VFXSystem } from './systems/VFXSystem.js';
 import { DialogueSystem } from './systems/DialogueSystem.js';
 import { AlchemySystem } from './systems/AlchemySystem.js';
 import { InventorySystem } from './systems/InventorySystem.js';
@@ -27,10 +28,16 @@ function initGame() {
   const input = new Input(canvas);
   input.setCamera(camera);
 
+  // 窗口缩放时同步摄像机视口，防止鼠标瞄准偏移
+  engine.setResizeCallback((w, h) => {
+    camera.resize(w, h);
+  });
+
   // 1. 初始化核心世界状态与玩法系统
   const storyManager = new StoryManager();
   const mapManager = new MapManager();
   const inventorySystem = new InventorySystem();
+  const vfxSystem = new VFXSystem();
 
   const player = new Player(0, 0);
   const enemies = [];
@@ -38,7 +45,7 @@ function initGame() {
   const props = [];
 
   const combatSystem = new CombatSystem();
-  combatSystem.setContext(player, enemies, props);
+  combatSystem.setContext(player, enemies, props, mapManager);
 
   const skillSystem = new SkillSystem();
   skillSystem.setContext(player, enemies);
@@ -57,6 +64,11 @@ function initGame() {
   const hud = new HUD();
   const damageTexts = new DamageTextManager();
 
+  // 同步初始化玩家初始状态到 HUD
+  globalEvents.emit('playerHpChanged', { hp: player.hp, maxHp: player.maxHp });
+  globalEvents.emit('douqiTitleChanged', player.douqiTitle);
+  globalEvents.emit('playerDouqiChanged', { douqi: player.douqi, maxDouqi: player.maxDouqi });
+
   // 2. 桥接全局底层事件
   globalEvents.on('triggerHitstop', (frames) => {
     engine.triggerHitstop(frames);
@@ -74,6 +86,16 @@ function initGame() {
     engine.resume();
   });
 
+  globalEvents.on('resetInput', () => {
+    input.reset();
+  });
+
+  globalEvents.on('sceneChanged', () => {
+    combatSystem.clearProjectiles();
+    skillSystem.clearEffects();
+    vfxSystem.clear();
+  });
+
   globalEvents.on('questObjectiveChanged', (text) => {
     const el = document.getElementById('quest-objective');
     if (el) el.innerText = text;
@@ -85,15 +107,16 @@ function initGame() {
     camera.update(dt);
 
     player.update(dt, input);
-    mapManager.resolveEntityCollision(player); // 物理阻挡碰撞
+    mapManager.resolveEntityCollision(player, props);
 
     for (const enemy of enemies) {
-      enemy.update(dt, player);
-      mapManager.resolveEntityCollision(enemy);
+      enemy.update(dt, player, enemies);
+      mapManager.resolveEntityCollision(enemy, props);
     }
 
     combatSystem.update(dt);
     skillSystem.update(dt, input);
+    vfxSystem.update(dt);
     inventorySystem.update(dt, input, player);
     damageTexts.update(dt);
     hud.update(dt);
@@ -104,36 +127,31 @@ function initGame() {
 
   // 4. 注册每帧渲染流程 (Render)
   engine.setRenderCallback((ctx, dt) => {
+    // 暂停态下仍驱动对话打字机与炼药小游戏
+    dialogueSystem.update(dt);
     alchemySystem.update(dt);
 
     camera.apply(ctx);
 
-    // 绘制地图地形底色、地砖与实心阻挡物
     mapManager.draw(ctx);
 
-    // 绘制场景道具 (门禁传送门、草药、木箱)
     for (const prop of props) {
       prop.draw(ctx);
     }
 
-    // 绘制状态化 NPC
     for (const npc of npcs) {
       npc.draw(ctx);
     }
 
-    // 绘制特效
     skillSystem.draw(ctx);
+    vfxSystem.draw(ctx);
     combatSystem.draw(ctx);
 
-    // 绘制怪物
     for (const enemy of enemies) {
       enemy.draw(ctx);
     }
 
-    // 绘制主角
     player.draw(ctx);
-
-    // 绘制世界跳字
     damageTexts.draw(ctx);
 
     camera.restore(ctx);

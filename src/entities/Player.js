@@ -1,20 +1,31 @@
 import { Entity } from './Entity.js';
 import { SkillsConfig } from '../data/skills.config.js';
+import { RealmsConfig } from '../data/realms.config.js';
 import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 主角实体 (萧炎)
- * 支持 8 向平滑移动、身法冲刺(无敌帧)、普攻 3 连击以及斗技释放与复苏重置
+ * 支持 8 向平滑移动、输入缓冲、普攻微前踏 3 连击、斗气资源循环、境界真实属性成长与极限闪避
  */
 export class Player extends Entity {
   constructor(x = 0, y = 0) {
     super(x, y, 16);
     this.color = '#ff4757';
-    this.speed = 260;
 
-    this.maxHp = 100;
-    this.hp = 100;
-    this.douqiTitle = '斗之气：三段';
+    // 境界属性
+    this.realmId = 'qi_3';
+    this.bonusMaxHp = 0;
+    const realm = RealmsConfig.qi_3;
+    this.douqiTitle = realm.title;
+    this.maxHp = realm.maxHp;
+    this.hp = this.maxHp;
+    this.attackMult = realm.attackMult;
+    this.speed = realm.speed;
+    this.douqiRegen = realm.douqiRegen;
+
+    // 斗气能量槽 (0 ~ 100)
+    this.maxDouqi = 100;
+    this.douqi = 100;
 
     // 斗技解锁状态 (随剧情解锁)
     this.unlockedSkills = new Set(['attack', 'space']);
@@ -28,16 +39,70 @@ export class Player extends Entity {
       r: 0
     };
 
+    // 输入缓冲 (Input Buffering，提升连招与闪避跟手度)
+    this.attackBufferTimer = 0;
+    this.dashBufferTimer = 0;
+
     // 普攻 3 连击状态
     this.comboIndex = 0;
     this.comboResetTimer = 0;
 
-    // 闪避状态
-    this.isDashing = false;
-    this.iFrameTimer = 0; // 无敌帧
+    // 闪避与无敌帧状态
+    this.iFrameTimer = 0;
+    this.perfectDodgeTriggered = false;
 
     // 朝向
     this.aimAngle = 0;
+  }
+
+  setRealm(realmId, healFull = true) {
+    const realm = RealmsConfig[realmId];
+    if (!realm) return;
+
+    this.realmId = realmId;
+    this.douqiTitle = realm.title;
+    this.maxHp = realm.maxHp + this.bonusMaxHp;
+    this.attackMult = realm.attackMult;
+    this.speed = realm.speed;
+    this.douqiRegen = realm.douqiRegen;
+
+    if (healFull) {
+      this.hp = this.maxHp;
+      this.douqi = this.maxDouqi;
+    } else {
+      this.hp = Math.min(this.hp, this.maxHp);
+    }
+
+    globalEvents.emit('douqiTitleChanged', this.douqiTitle);
+    globalEvents.emit('playerHpChanged', { hp: this.hp, maxHp: this.maxHp });
+    globalEvents.emit('playerDouqiChanged', { douqi: this.douqi, maxDouqi: this.maxDouqi });
+    globalEvents.emit('spawnEffect', {
+      type: 'blast',
+      x: this.x,
+      y: this.y,
+      radius: 130,
+      color: '#ffa502'
+    });
+  }
+
+  addBonusMaxHp(amount) {
+    this.bonusMaxHp += amount;
+    this.maxHp += amount;
+    this.hp = Math.min(this.maxHp, this.hp + amount);
+    globalEvents.emit('playerHpChanged', { hp: this.hp, maxHp: this.maxHp });
+  }
+
+  gainDouqi(amount) {
+    if (amount <= 0) return;
+    this.douqi = Math.min(this.maxDouqi, this.douqi + amount);
+    globalEvents.emit('playerDouqiChanged', { douqi: this.douqi, maxDouqi: this.maxDouqi });
+  }
+
+  consumeDouqi(cost) {
+    if (this.douqi < cost) return false;
+    this.douqi = Math.max(0, this.douqi - cost);
+    globalEvents.emit('playerDouqiChanged', { douqi: this.douqi, maxDouqi: this.maxDouqi });
+    return true;
   }
 
   unlockSkill(skillId) {
@@ -51,12 +116,14 @@ export class Player extends Entity {
 
   revive() {
     this.hp = this.maxHp;
+    this.douqi = this.maxDouqi;
     this.isDead = false;
     this.vx = 0;
     this.vy = 0;
     this.stunTimer = 0;
-    this.iFrameTimer = 1.0; // 复活后赠送 1 秒无敌护体
+    this.iFrameTimer = 1.2; // 复活后赠送 1.2 秒无敌护体
     globalEvents.emit('playerHpChanged', { hp: this.hp, maxHp: this.maxHp });
+    globalEvents.emit('playerDouqiChanged', { douqi: this.douqi, maxDouqi: this.maxDouqi });
     globalEvents.emit('spawnEffect', {
       type: 'blast',
       x: this.x,
@@ -69,44 +136,67 @@ export class Player extends Entity {
   update(dt, input) {
     if (this.isDead) return;
 
-    // 1. 无敌帧与连招重置倒计时
-    if (this.iFrameTimer > 0) this.iFrameTimer -= dt;
+    // 1. 无敌帧、缓冲与连招重置倒计时
+    if (this.iFrameTimer > 0) {
+      this.iFrameTimer -= dt;
+      if (this.iFrameTimer <= 0) this.perfectDodgeTriggered = false;
+    }
+    if (this.attackBufferTimer > 0) this.attackBufferTimer -= dt;
+    if (this.dashBufferTimer > 0) this.dashBufferTimer -= dt;
+
     if (this.comboResetTimer > 0) {
       this.comboResetTimer -= dt;
       if (this.comboResetTimer <= 0) {
-        this.comboIndex = 0; // 超时重置连击段数
+        this.comboIndex = 0;
       }
     }
 
-    // 2. CD 倒计时
+    // 2. 斗气自然回气
+    if (this.douqi < this.maxDouqi) {
+      this.douqi = Math.min(this.maxDouqi, this.douqi + this.douqiRegen * dt);
+      globalEvents.emit('playerDouqiChanged', { douqi: this.douqi, maxDouqi: this.maxDouqi });
+    }
+
+    // 3. CD 倒计时
     for (const key in this.cooldowns) {
       if (this.cooldowns[key] > 0) {
-        this.cooldowns[key] -= dt;
+        this.cooldowns[key] = Math.max(0, this.cooldowns[key] - dt);
       }
     }
 
-    // 3. 计算朝向 (指向鼠标世界坐标)
+    // 4. 实时计算朝向 (指向鼠标世界坐标)
+    input.refreshMouseWorld();
     this.aimAngle = Math.atan2(input.mouse.worldY - this.y, input.mouse.worldX - this.x);
 
-    // 4. 身法闪避 (Space)
-    if (input.isJustPressed('Space') && this.isSkillUnlocked('space') && this.cooldowns.space <= 0) {
+    // 5. 收集输入缓冲
+    if (input.isJustPressed('Space')) {
+      this.dashBufferTimer = 0.15;
+    }
+    if (input.mouse.leftJustPressed) {
+      this.attackBufferTimer = 0.15;
+    }
+
+    // 6. 身法闪避 (Space，支持缓冲)
+    if (this.dashBufferTimer > 0 && this.isSkillUnlocked('space') && this.cooldowns.space <= 0) {
+      this.dashBufferTimer = 0;
       this._performDash(input);
     }
 
-    // 5. 常规平滑移动
+    // 7. 常规平滑移动
     const { dx, dy } = input.getMovementVector();
     if (!this.isStunned()) {
       if (dx !== 0 || dy !== 0) {
-        this.vx += (dx * this.speed - this.vx) * 12 * dt;
-        this.vy += (dy * this.speed - this.vy) * 12 * dt;
+        this.vx += (dx * this.speed - this.vx) * 14 * dt;
+        this.vy += (dy * this.speed - this.vy) * 14 * dt;
       }
     }
 
     // 更新基础物理位移
     this.updatePhysics(dt);
 
-    // 6. 攻击与技能监听
-    if (input.mouse.leftJustPressed && this.cooldowns.attack <= 0) {
+    // 8. 普攻连击 (支持缓冲与长按连发)
+    if ((this.attackBufferTimer > 0 || input.mouse.leftDown) && this.cooldowns.attack <= 0 && !this.isStunned()) {
+      this.attackBufferTimer = 0;
       this._performBasicAttack();
     }
   }
@@ -115,6 +205,7 @@ export class Player extends Entity {
     const cfg = SkillsConfig.space;
     this.cooldowns.space = cfg.cooldown;
     this.iFrameTimer = cfg.iFrameDuration;
+    this.perfectDodgeTriggered = false;
 
     let { dx, dy } = input.getMovementVector();
     if (dx === 0 && dy === 0) {
@@ -131,7 +222,7 @@ export class Player extends Entity {
       x: this.x,
       y: this.y,
       angle: Math.atan2(dy, dx),
-      color: 'rgba(255, 71, 87, 0.6)'
+      color: 'rgba(255, 71, 87, 0.7)'
     });
   }
 
@@ -139,6 +230,11 @@ export class Player extends Entity {
     const cfg = SkillsConfig.attack;
     const step = cfg.steps[this.comboIndex];
     this.cooldowns.attack = cfg.cooldown;
+
+    // 普攻微前踏寸劲感
+    if (step.lunge) {
+      this.applyImpulse(Math.cos(this.aimAngle) * step.lunge, Math.sin(this.aimAngle) * step.lunge);
+    }
 
     // 派发战斗判定事件给 CombatSystem
     globalEvents.emit('playerAttack', {
@@ -151,21 +247,36 @@ export class Player extends Entity {
 
     // 步进连招
     this.comboIndex = (this.comboIndex + 1) % cfg.comboCount;
-    this.comboResetTimer = 0.8; // 0.8秒内可衔接下一段
+    this.comboResetTimer = 0.85;
   }
 
   takeDamage(amount) {
     if (this.isDead) return;
 
+    // 无敌帧内触发极限闪避奖励
     if (this.iFrameTimer > 0) {
-      globalEvents.emit('spawnDamageText', { x: this.x, y: this.y - 15, text: '闪避!', color: '#70a1ff' });
+      if (!this.perfectDodgeTriggered) {
+        this.perfectDodgeTriggered = true;
+        const gain = SkillsConfig.space.perfectDodgeDouqiGain || 25;
+        this.gainDouqi(gain);
+        globalEvents.emit('triggerHitstop', 2);
+        globalEvents.emit('spawnDamageText', {
+          x: this.x,
+          y: this.y - 22,
+          text: `极限闪避! +${gain}斗气`,
+          color: '#00f0ff',
+          size: 17
+        });
+      }
       return;
     }
 
-    this.hp = Math.max(0, this.hp - amount);
-    this.hitFlashTimer = 0.1;
+    const dmg = Math.max(1, Math.round(amount));
+    this.hp = Math.max(0, this.hp - dmg);
+    this.hitFlashTimer = 0.12;
     globalEvents.emit('playerHpChanged', { hp: this.hp, maxHp: this.maxHp });
-    globalEvents.emit('spawnDamageText', { x: this.x, y: this.y - 15, text: `-${amount}`, color: '#ff4757' });
+    globalEvents.emit('triggerScreenShake', 5);
+    globalEvents.emit('spawnDamageText', { x: this.x, y: this.y - 16, text: `-${dmg}`, color: '#ff4757', size: 18 });
 
     if (this.hp <= 0) {
       this.isDead = true;
@@ -177,23 +288,28 @@ export class Player extends Entity {
     if (this.isDead) return;
     ctx.save();
 
-    // 闪避无敌残影效果
+    // 闪避无敌残影外圈
     if (this.iFrameTimer > 0) {
-      ctx.globalAlpha = 0.6;
+      ctx.globalAlpha = 0.65;
+      ctx.strokeStyle = '#00f0ff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 5, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
-    // 身体红圆
+    // 身体主体
     ctx.fillStyle = this.hitFlashTimer > 0 ? '#ffffff' : this.color;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fill();
 
     // 瞄准方向指针
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(this.x, this.y);
-    ctx.lineTo(this.x + Math.cos(this.aimAngle) * (this.radius + 12), this.y + Math.sin(this.aimAngle) * (this.radius + 12));
+    ctx.lineTo(this.x + Math.cos(this.aimAngle) * (this.radius + 13), this.y + Math.sin(this.aimAngle) * (this.radius + 13));
     ctx.stroke();
 
     ctx.restore();

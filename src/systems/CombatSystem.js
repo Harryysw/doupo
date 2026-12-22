@@ -2,7 +2,7 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 战斗判定与物理碰撞系统
- * 负责扇形/圆形攻击判定盒计算、物理推力传递、投射物飞行、物件破坏与伤害分发
+ * 负责普攻扇形判定、境界攻击倍率、斗气回复、削韧传递、投射物撞墙检测与木箱破坏
  */
 export class CombatSystem {
   constructor() {
@@ -10,28 +10,32 @@ export class CombatSystem {
     this.enemies = [];
     this.props = [];
     this.player = null;
+    this.mapManager = null;
 
     this._bindEvents();
   }
 
-  setContext(player, enemies, props = []) {
+  setContext(player, enemies, props = [], mapManager = null) {
     this.player = player;
     this.enemies = enemies;
     this.props = props;
+    this.mapManager = mapManager;
+  }
+
+  clearProjectiles() {
+    this.projectiles.length = 0;
   }
 
   _bindEvents() {
-    // 监听主角普攻连击事件
     globalEvents.on('playerAttack', (data) => {
       this._handlePlayerAttack(data);
     });
 
-    // 监听敌人远程投射物产生
     globalEvents.on('spawnProjectile', (data) => {
       this.projectiles.push({
         x: data.x,
         y: data.y,
-        radius: 4,
+        radius: 5,
         speed: data.speed,
         damage: data.damage,
         color: data.color || '#20bf6b',
@@ -43,6 +47,9 @@ export class CombatSystem {
 
   _handlePlayerAttack({ stepIndex, stepConfig, x, y, angle }) {
     let hitAny = false;
+    let hitEnemyCount = 0;
+    const mult = this.player ? this.player.attackMult : 1.0;
+    const finalDamage = Math.round(stepConfig.damage * mult);
 
     // 1. 攻击敌人判定
     for (const enemy of this.enemies) {
@@ -54,7 +61,8 @@ export class CombatSystem {
 
       if (dist <= stepConfig.range + enemy.radius && Math.abs(angleDiff) <= stepConfig.angleArc / 2) {
         hitAny = true;
-        enemy.takeDamage(stepConfig.damage);
+        hitEnemyCount++;
+        enemy.takeDamage(finalDamage, true, null, stepConfig.poiseDamage || 10);
 
         if (!enemy.isBoss || enemy.isPoiseBroken) {
           enemy.applyImpulse(
@@ -75,16 +83,19 @@ export class CombatSystem {
 
       if (dist <= stepConfig.range + prop.radius && Math.abs(angleDiff) <= stepConfig.angleArc / 2) {
         hitAny = true;
-        prop.takeDamage(stepConfig.damage);
+        prop.takeDamage(finalDamage);
       }
     }
 
     if (hitAny) {
       globalEvents.emit('triggerHitstop', stepConfig.hitstop);
       globalEvents.emit('triggerScreenShake', stepConfig.screenShake);
+      if (hitEnemyCount > 0 && this.player && stepConfig.douqiGain) {
+        this.player.gainDouqi(stepConfig.douqiGain);
+      }
     }
 
-    // 播放近战挥砍刀光特效
+    // 播放近战挥砍刀光/拳风特效
     globalEvents.emit('spawnEffect', {
       type: 'slash',
       x,
@@ -92,17 +103,30 @@ export class CombatSystem {
       angle,
       range: stepConfig.range,
       arc: stepConfig.angleArc,
-      color: stepIndex === 2 ? '#ff9f1a' : '#ffffff'
+      color: stepIndex === 2 ? '#ff9f1a' : '#f1f2f6'
     });
   }
 
   update(dt) {
-    // 更新投射物并检测与主角的碰撞
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       p.life -= dt;
       p.x += Math.cos(p.angle) * p.speed * dt;
       p.y += Math.sin(p.angle) * p.speed * dt;
+
+      // 撞墙销毁
+      if (this.mapManager && this.mapManager.isPointBlocked(p.x, p.y, p.radius)) {
+        globalEvents.emit('spawnEffect', {
+          type: 'blast',
+          x: p.x,
+          y: p.y,
+          radius: 14,
+          color: p.color,
+          duration: 0.15
+        });
+        this.projectiles.splice(i, 1);
+        continue;
+      }
 
       // 击中主角判定
       if (this.player && !this.player.isDead) {
@@ -123,9 +147,17 @@ export class CombatSystem {
   draw(ctx) {
     ctx.save();
     for (const p of this.projectiles) {
-      ctx.fillStyle = p.color;
+      // 箭矢拖尾线条
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - Math.cos(p.angle) * 14, p.y - Math.sin(p.angle) * 14);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius * 0.7, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();

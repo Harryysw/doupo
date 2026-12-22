@@ -1,22 +1,24 @@
 /**
  * 地图与场景几何碰撞管理器
- * 负责各区域的物理边界、实体阻挡、地形纹理与环境装饰渲染
+ * 负责各区域的物理边界、障碍物与实心道具阻挡、投射物撞墙检测及场景主题底色渲染
  */
 export class MapManager {
   constructor() {
-    this.currentZoneId = 0;
-    this.obstacles = []; // 阻挡碰撞箱列表: [{ x, y, width, height }]
+    this.currentSceneId = 'xiao_plaza';
+    this.currentTheme = 'plaza';
+    this.obstacles = []; // [{ x, y, width, height, color }]
     this.zoneBounds = { minX: -600, maxX: 600, minY: -450, maxY: 450 };
   }
 
-  setZone(zoneId, bounds = null, obstacles = []) {
-    this.currentZoneId = zoneId;
+  setZone(sceneId, bounds = null, obstacles = [], theme = null) {
+    this.currentSceneId = sceneId;
+    this.currentTheme = theme || sceneId;
     if (bounds) this.zoneBounds = bounds;
     this.obstacles = obstacles;
   }
 
-  // 实体与地图障碍物的 AABB 阻挡物理推挤
-  resolveEntityCollision(entity) {
+  // 实体与地图边界、矩形障碍物、实心木箱的物理阻挡推挤
+  resolveEntityCollision(entity, solidProps = []) {
     if (!entity) return;
 
     // 1. 区域外边界阻挡
@@ -25,48 +27,83 @@ export class MapManager {
 
     // 2. 内部矩形障碍物碰撞与滑动
     for (const obs of this.obstacles) {
-      const halfW = obs.width / 2;
-      const halfH = obs.height / 2;
-      const nearestX = Math.max(obs.x - halfW, Math.min(entity.x, obs.x + halfW));
-      const nearestY = Math.max(obs.y - halfH, Math.min(entity.y, obs.y + halfH));
+      this._pushOutRect(entity, obs.x, obs.y, obs.width, obs.height);
+    }
 
-      const dx = entity.x - nearestX;
-      const dy = entity.y - nearestY;
-      const dist = Math.hypot(dx, dy);
-
-      if (dist < entity.radius) {
-        const overlap = entity.radius - dist;
-        if (dist === 0) {
-          entity.x += overlap;
-        } else {
-          entity.x += (dx / dist) * overlap;
-          entity.y += (dy / dist) * overlap;
-        }
+    // 3. 实心可破坏木箱阻挡
+    for (const prop of solidProps) {
+      if (prop.isDead || !prop.isSolid) continue;
+      if (prop.propType === 'crate') {
+        this._pushOutRect(entity, prop.x, prop.y, prop.radius * 2, prop.radius * 2);
+      } else if (prop.propType === 'obstacle') {
+        this._pushOutRect(entity, prop.x, prop.y, prop.width, prop.height);
       }
     }
+  }
+
+  _pushOutRect(entity, rx, ry, rw, rh) {
+    const halfW = rw / 2;
+    const halfH = rh / 2;
+    const nearestX = Math.max(rx - halfW, Math.min(entity.x, rx + halfW));
+    const nearestY = Math.max(ry - halfH, Math.min(entity.y, ry + halfH));
+
+    const dx = entity.x - nearestX;
+    const dy = entity.y - nearestY;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < entity.radius) {
+      const overlap = entity.radius - dist;
+      if (dist === 0) {
+        entity.x += overlap;
+      } else {
+        entity.x += (dx / dist) * overlap;
+        entity.y += (dy / dist) * overlap;
+      }
+    }
+  }
+
+  // 检测点/投射物是否撞到墙体或出界
+  isPointBlocked(x, y, radius = 0) {
+    const b = this.zoneBounds;
+    if (x - radius < b.minX || x + radius > b.maxX || y - radius < b.minY || y + radius > b.maxY) {
+      return true;
+    }
+    for (const obs of this.obstacles) {
+      const halfW = obs.width / 2 + radius;
+      const halfH = obs.height / 2 + radius;
+      if (Math.abs(x - obs.x) <= halfW && Math.abs(y - obs.y) <= halfH) {
+        return true;
+      }
+    }
+    return false;
   }
 
   draw(ctx) {
     ctx.save();
     const b = this.zoneBounds;
 
-    // 绘制地板底色
+    // 1. 绘制地板底色
     ctx.fillStyle = this._getZoneBgColor();
     ctx.fillRect(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
 
-    // 绘制装饰网格或地砖
+    // 2. 绘制装饰网格或地砖
     this._drawFloorPattern(ctx);
 
-    // 绘制实心阻挡物 (墙壁、石柱、栅栏)
+    // 3. 绘制实心阻挡物 (墙壁、石柱、山岩、栅栏)
     for (const obs of this.obstacles) {
+      const left = obs.x - obs.width / 2;
+      const top = obs.y - obs.height / 2;
       ctx.fillStyle = obs.color || '#2c3e50';
-      ctx.fillRect(obs.x - obs.width / 2, obs.y - obs.height / 2, obs.width, obs.height);
-      ctx.strokeStyle = '#1a252f';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(obs.x - obs.width / 2, obs.y - obs.height / 2, obs.width, obs.height);
+      ctx.fillRect(left, top, obs.width, obs.height);
+      // 顶部高光立体边
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.fillRect(left, top, obs.width, Math.min(6, obs.height));
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(left, top, obs.width, obs.height);
     }
 
-    // 绘制外边界围墙/光幕
+    // 4. 绘制外边界围墙/光幕
     ctx.strokeStyle = this._getBorderColor();
     ctx.lineWidth = 4;
     ctx.strokeRect(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
@@ -75,23 +112,45 @@ export class MapManager {
   }
 
   _getZoneBgColor() {
-    switch (this.currentZoneId) {
-      case 0: return '#1e1412'; // 萧家迎客厅：古色木质大厅
-      case 1: return '#141d16'; // 后山幽谷：深邃草木青石
-      case 2: return '#1a1921'; // 乌坦城坊市：青石板街道
-      case 3: return '#221516'; // 演武场：朱红石阶
-      case 4: return '#0f1117'; // 加列家族地牢仓库：幽暗潮湿黑岩
-      default: return '#121316';
+    switch (this.currentTheme) {
+      case 'plaza':
+      case 'xiao_plaza': return '#1d1917'; // 萧家青石广场
+      case 'hall':
+      case 'xiao_hall': return '#221512';  // 萧家朱木正堂
+      case 'mountain':
+      case 'xiao_mountain': return '#131f16'; // 后山翠绿松林
+      case 'cave':
+      case 'xiao_cave': return '#111624'; // 瀑布幽蓝溶洞
+      case 'nightMarket':
+      case 'wutan_street': return '#1a1824'; // 乌坦坊市青石街
+      case 'auction':
+      case 'wutan_auction': return '#241418'; // 米特尔绯红鉴宝厅
+      case 'arena':
+      case 'xiao_arena': return '#261617'; // 演武场红石擂台
+      case 'dungeon':
+      case 'jialie_dungeon': return '#0d1016'; // 加列幽暗黑岩暗牢
+      default: return '#16181e';
     }
   }
 
   _getBorderColor() {
-    switch (this.currentZoneId) {
-      case 0: return 'rgba(230, 126, 34, 0.7)';
-      case 1: return 'rgba(46, 213, 115, 0.7)';
-      case 2: return 'rgba(112, 161, 255, 0.7)';
-      case 3: return 'rgba(255, 71, 87, 0.7)';
-      case 4: return 'rgba(155, 89, 182, 0.7)';
+    switch (this.currentTheme) {
+      case 'plaza':
+      case 'xiao_plaza': return 'rgba(241, 196, 15, 0.65)';
+      case 'hall':
+      case 'xiao_hall': return 'rgba(230, 126, 34, 0.75)';
+      case 'mountain':
+      case 'xiao_mountain': return 'rgba(46, 213, 115, 0.7)';
+      case 'cave':
+      case 'xiao_cave': return 'rgba(112, 161, 255, 0.75)';
+      case 'nightMarket':
+      case 'wutan_street': return 'rgba(255, 165, 2, 0.7)';
+      case 'auction':
+      case 'wutan_auction': return 'rgba(232, 65, 24, 0.75)';
+      case 'arena':
+      case 'xiao_arena': return 'rgba(255, 71, 87, 0.8)';
+      case 'dungeon':
+      case 'jialie_dungeon': return 'rgba(155, 89, 182, 0.75)';
       default: return '#ffa502';
     }
   }
@@ -99,7 +158,7 @@ export class MapManager {
   _drawFloorPattern(ctx) {
     const b = this.zoneBounds;
     const step = 60;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
     ctx.lineWidth = 1;
 
     for (let x = b.minX; x <= b.maxX; x += step) {

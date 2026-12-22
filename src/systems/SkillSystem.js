@@ -3,7 +3,7 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 斗技系统
- * 处理萧炎的核心技能：吸掌 (引力拉拽)、八极崩 (寸劲+8重暗劲)、吹火掌 (范围轰飞)
+ * 处理萧炎核心技能：吸掌 (引力拉拽)、八极崩 (寸劲+8重暗劲)、吹火掌 (范围轰飞+真实灼烧)
  */
 export class SkillSystem {
   constructor() {
@@ -15,6 +15,10 @@ export class SkillSystem {
   setContext(player, enemies) {
     this.player = player;
     this.enemies = enemies;
+  }
+
+  clearEffects() {
+    this.effects.length = 0;
   }
 
   update(dt, input) {
@@ -43,11 +47,29 @@ export class SkillSystem {
     }
   }
 
+  _tryPayDouqi(cost) {
+    if (!cost) return true;
+    if (!this.player.consumeDouqi(cost)) {
+      globalEvents.emit('spawnDamageText', {
+        x: this.player.x,
+        y: this.player.y - 24,
+        text: `斗气不足 (需${cost})`,
+        color: '#70a1ff',
+        size: 15
+      });
+      return false;
+    }
+    return true;
+  }
+
   _castVacuumPalm() {
     const cfg = SkillsConfig.q;
+    if (!this._tryPayDouqi(cfg.douqiCost)) return;
+
     this.player.cooldowns.q = cfg.cooldown;
     globalEvents.emit('skillCast', { skillId: 'q', duration: cfg.cooldown });
 
+    const mult = this.player.attackMult || 1.0;
     const aimAngle = this.player.aimAngle;
     this._addEffect({
       type: 'arc',
@@ -67,23 +89,25 @@ export class SkillSystem {
       const angle = Math.atan2(e.y - this.player.y, e.x - this.player.x);
       const angleDiff = this._normalizeAngle(angle - aimAngle);
 
-      if (dist <= cfg.range && Math.abs(angleDiff) <= cfg.angleArc / 2) {
-        // 如果不是霸体Boss，强行拉拽
+      if (dist <= cfg.range + e.radius && Math.abs(angleDiff) <= cfg.angleArc / 2) {
         if (!e.isBoss || e.isPoiseBroken) {
           e.vx = -Math.cos(angle) * cfg.pullForce;
           e.vy = -Math.sin(angle) * cfg.pullForce;
-          e.stunTimer = cfg.stunDuration;
+          e.stunTimer = Math.max(e.stunTimer, cfg.stunDuration);
         }
-        e.takeDamage(cfg.damage, false);
+        e.takeDamage(Math.round(cfg.damage * mult), false, '#00f0ff', cfg.poiseDamage || 12);
       }
     }
   }
 
   _castOctaneBlast() {
     const cfg = SkillsConfig.e;
+    if (!this._tryPayDouqi(cfg.douqiCost)) return;
+
     this.player.cooldowns.e = cfg.cooldown;
     globalEvents.emit('skillCast', { skillId: 'e', duration: cfg.cooldown });
 
+    const mult = this.player.attackMult || 1.0;
     const aimAngle = this.player.aimAngle;
     this._addEffect({
       type: 'blast',
@@ -104,13 +128,11 @@ export class SkillSystem {
 
       if (dist <= cfg.range + e.radius && Math.abs(angleDiff) <= cfg.angleArc / 2) {
         hitAny = true;
-        // 初段高伤
-        e.takeDamage(cfg.initialDamage);
+        e.takeDamage(Math.round(cfg.initialDamage * mult), true, '#ff3838', cfg.poiseDamage || 55);
 
-        // 强力击退
         if (!e.isBoss || e.isPoiseBroken) {
           e.applyImpulse(Math.cos(aimAngle) * cfg.knockback, Math.sin(aimAngle) * cfg.knockback);
-          e.stunTimer = 0.8;
+          e.stunTimer = Math.max(e.stunTimer, 0.75);
         }
 
         // 附加 8 重暗劲池
@@ -119,7 +141,8 @@ export class SkillSystem {
           timer: cfg.darkForceDelay,
           ticks: cfg.darkForceTicks,
           interval: cfg.darkForceTickInterval,
-          tickDamage: cfg.darkForceTickDamage
+          tickDamage: Math.round(cfg.darkForceTickDamage * mult),
+          poiseDamage: cfg.darkForcePoiseDamage || 6
         });
       }
     }
@@ -132,9 +155,12 @@ export class SkillSystem {
 
   _castFlameBlast() {
     const cfg = SkillsConfig.r;
+    if (!this._tryPayDouqi(cfg.douqiCost)) return;
+
     this.player.cooldowns.r = cfg.cooldown;
     globalEvents.emit('skillCast', { skillId: 'r', duration: cfg.cooldown });
 
+    const mult = this.player.attackMult || 1.0;
     const aimAngle = this.player.aimAngle;
     this._addEffect({
       type: 'cone',
@@ -148,19 +174,32 @@ export class SkillSystem {
       maxLife: 0.32
     });
 
+    let hitAny = false;
     for (const e of this.enemies) {
       if (e.isDead) continue;
       const dist = Math.hypot(e.x - this.player.x, e.y - this.player.y);
       const angle = Math.atan2(e.y - this.player.y, e.x - this.player.x);
       const angleDiff = this._normalizeAngle(angle - aimAngle);
 
-      if (dist <= cfg.range && Math.abs(angleDiff) <= cfg.angleArc / 2) {
-        e.takeDamage(cfg.damage);
+      if (dist <= cfg.range + e.radius && Math.abs(angleDiff) <= cfg.angleArc / 2) {
+        hitAny = true;
+        e.takeDamage(Math.round(cfg.damage * mult), true, '#ff9f1a', cfg.poiseDamage || 22);
         if (!e.isBoss || e.isPoiseBroken) {
           e.applyImpulse(Math.cos(angle) * cfg.knockback, Math.sin(angle) * cfg.knockback);
         }
-        e.buffs.push({ type: 'burn', timer: cfg.burnDuration });
+        // 真实灼烧 DoT（每秒跳伤）
+        e.buffs.push({
+          type: 'burn',
+          timer: cfg.burnDuration,
+          tickTimer: cfg.burnTickInterval || 1.0,
+          interval: cfg.burnTickInterval || 1.0,
+          tickDamage: Math.round((cfg.burnTickDamage || 10) * mult)
+        });
       }
+    }
+
+    if (hitAny) {
+      globalEvents.emit('triggerScreenShake', 8);
     }
   }
 
@@ -173,11 +212,11 @@ export class SkillSystem {
     for (const ef of this.effects) {
       const alpha = ef.life / ef.maxLife;
       ctx.fillStyle = ef.color;
-      ctx.globalAlpha = alpha * 0.5;
+      ctx.globalAlpha = alpha * 0.48;
 
       ctx.beginPath();
       if (ef.type === 'blast') {
-        ctx.arc(ef.x, ef.y, ef.radius * (2 - alpha), 0, Math.PI * 2);
+        ctx.arc(ef.x, ef.y, ef.radius * (1.8 - alpha * 0.8), 0, Math.PI * 2);
       } else if (ef.type === 'cone' || ef.type === 'arc') {
         ctx.moveTo(ef.x, ef.y);
         ctx.arc(ef.x, ef.y, ef.range, ef.angle - ef.arc / 2, ef.angle + ef.arc / 2);

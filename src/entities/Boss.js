@@ -3,8 +3,8 @@ import { EnemiesConfig } from '../data/enemies.config.js';
 import { globalEvents } from '../core/EventBus.js';
 
 /**
- * 关底 Boss 实体类 (加列怒)
- * 拥有霸体韧性槽 (Poise)、技能前摇蓄力预警圈与破韧瘫痪机制
+ * 关底 Boss 实体类 (加列怒 · 一星斗师)
+ * 拥有独立削韧计算的霸体护甲、裂地震击红圈预警、破韧3秒瘫痪(1.4x易伤)与半血狂暴二阶段
  */
 export class Boss extends Enemy {
   constructor(x, y, configType = 'jialienu') {
@@ -12,18 +12,22 @@ export class Boss extends Enemy {
     const cfg = EnemiesConfig[configType];
 
     this.isBoss = true;
-    this.maxPoise = cfg.maxPoise || 180;
+    this.maxPoise = cfg.maxPoise || 200;
     this.poise = this.maxPoise;
     this.isPoiseBroken = false;
     this.poiseRecoveryTimer = 0;
 
+    // 二阶段狂暴标记 (50% HP 触发)
+    this.isEnraged = false;
+
     // Boss 技能蓄力预警
-    this.smashCooldown = 5.0;
-    this.smashTimer = 2.0;
+    this.smashCooldown = cfg.smashCooldown || 4.8;
+    this.smashTimer = 2.2;
     this.isSmashWarning = false;
-    this.warningDuration = 0.8;
+    this.warningDuration = cfg.smashWarningDuration || 0.78;
     this.warningTimer = 0;
-    this.smashRadius = 120;
+    this.smashRadius = cfg.smashRadius || 130;
+    this.smashDamage = cfg.smashDamage || 38;
 
     globalEvents.emit('bossSpawned', {
       name: this.name,
@@ -34,7 +38,7 @@ export class Boss extends Enemy {
     });
   }
 
-  update(dt, player) {
+  update(dt, player, allEnemies = []) {
     if (this.isDead) return;
 
     // 1. 霸体恢复逻辑
@@ -44,11 +48,20 @@ export class Boss extends Enemy {
         this.isPoiseBroken = false;
         this.poise = this.maxPoise;
         globalEvents.emit('bossPoiseChanged', { poise: this.poise, maxPoise: this.maxPoise });
+        globalEvents.emit('spawnDamageText', {
+          x: this.x,
+          y: this.y - this.radius - 16,
+          text: '斗气护体恢复!',
+          color: '#ffa502',
+          size: 16
+        });
       }
     }
 
     // 2. 蓄力前摇状态
     if (this.isSmashWarning) {
+      this._updateBuffs(dt);
+      if (this.isDead) return;
       this.warningTimer -= dt;
       if (this.warningTimer <= 0) {
         this._executeSmash(player);
@@ -58,31 +71,38 @@ export class Boss extends Enemy {
     }
 
     // 3. 技能冷却与施放
-    if (!this.isPoiseBroken && player && !player.isDead) {
+    if (!this.isPoiseBroken && !this.isStunned() && player && !player.isDead) {
       this.smashTimer -= dt;
       const dist = Math.hypot(player.x - this.x, player.y - this.y);
-      if (this.smashTimer <= 0 && dist < 140) {
+      if (this.smashTimer <= 0 && dist < 165) {
         this._startSmashWarning();
         return;
       }
     }
 
-    super.update(dt, player);
+    super.update(dt, player, allEnemies);
   }
 
   _startSmashWarning() {
     this.isSmashWarning = true;
-    this.warningTimer = this.warningDuration;
+    this.isWindingUp = false;
+    this.warningTimer = this.isEnraged ? this.warningDuration * 0.85 : this.warningDuration;
     this.vx = 0;
     this.vy = 0;
+    globalEvents.emit('spawnDamageText', {
+      x: this.x,
+      y: this.y - this.radius - 20,
+      text: '裂地震击!',
+      color: '#ff4757',
+      size: 18
+    });
   }
 
   _executeSmash(player) {
     this.isSmashWarning = false;
-    this.smashTimer = this.smashCooldown;
+    this.smashTimer = this.isEnraged ? this.smashCooldown * 0.72 : this.smashCooldown;
 
-    // 震屏与地面冲击波
-    globalEvents.emit('triggerScreenShake', 20);
+    globalEvents.emit('triggerScreenShake', 18);
     globalEvents.emit('spawnEffect', {
       type: 'smashShockwave',
       x: this.x,
@@ -91,33 +111,65 @@ export class Boss extends Enemy {
       color: '#ff3838'
     });
 
-    // 伤害判定
-    const dist = Math.hypot(player.x - this.x, player.y - this.y);
-    if (dist < this.smashRadius + player.radius) {
-      player.takeDamage(this.damage * 1.6);
-      const angle = Math.atan2(player.y - this.y, player.x - this.x);
-      player.applyImpulse(Math.cos(angle) * 800, Math.sin(angle) * 800);
+    if (player && !player.isDead) {
+      const dist = Math.hypot(player.x - this.x, player.y - this.y);
+      if (dist < this.smashRadius + player.radius) {
+        player.takeDamage(this.isEnraged ? this.smashDamage * 1.15 : this.smashDamage);
+        const angle = Math.atan2(player.y - this.y, player.x - this.x);
+        player.applyImpulse(Math.cos(angle) * 780, Math.sin(angle) * 780);
+      }
     }
   }
 
-  takeDamage(amount, canStun = true, customTextColor = null) {
+  takeDamage(amount, canStun = true, customTextColor = null, poiseDamage = null) {
     if (this.isDead) return;
 
-    // 如果处于破韧瘫痪状态，受到 1.4 倍易伤
-    const actualDamage = this.isPoiseBroken ? Math.round(amount * 1.4) : amount;
+    // 破韧瘫痪状态受到 1.4 倍易伤
+    const actualDamage = Math.max(1, Math.round(this.isPoiseBroken ? amount * 1.4 : amount));
     this.hp = Math.max(0, this.hp - actualDamage);
     this.hitFlashTimer = 0.1;
 
-    // 韧性条扣除
+    // 半血触发二阶段狂暴
+    if (!this.isEnraged && this.hp > 0 && this.hp <= this.maxHp * 0.5) {
+      this.isEnraged = true;
+      this.speed *= 1.2;
+      this.color = '#d63031';
+      globalEvents.emit('triggerScreenShake', 12);
+      globalEvents.emit('spawnEffect', {
+        type: 'blast',
+        x: this.x,
+        y: this.y,
+        radius: 140,
+        color: '#ff4757'
+      });
+      globalEvents.emit('spawnDamageText', {
+        x: this.x,
+        y: this.y - this.radius - 28,
+        text: '斗师狂怒 · 二阶段!',
+        color: '#ff3838',
+        size: 24
+      });
+    }
+
+    // 独立削韧计算（避免高伤一发瞬破）
     if (!this.isPoiseBroken) {
-      this.poise = Math.max(0, this.poise - amount * 0.7);
+      const pDmg = poiseDamage !== null ? poiseDamage : Math.round(amount * 0.35);
+      this.poise = Math.max(0, this.poise - pDmg);
       if (this.poise <= 0) {
         this.isPoiseBroken = true;
-        this.stunTimer = 3.0; // 破韧大硬直瘫痪 3 秒
-        this.poiseRecoveryTimer = 4.5;
+        this.stunTimer = 3.0; // 破韧大瘫痪 3 秒
+        this.poiseRecoveryTimer = 4.2;
         this.isSmashWarning = false;
+        this.isWindingUp = false;
         globalEvents.emit('triggerScreenShake', 14);
-        globalEvents.emit('spawnDamageText', { x: this.x, y: this.y - 30, text: '霸体击碎!', color: '#ff4757', size: 26 });
+        globalEvents.emit('triggerHitstop', 6);
+        globalEvents.emit('spawnDamageText', {
+          x: this.x,
+          y: this.y - 34,
+          text: '霸体击碎! 易伤+40%',
+          color: '#00f0ff',
+          size: 24
+        });
       }
     }
 
@@ -131,7 +183,7 @@ export class Boss extends Enemy {
       y: textY,
       text: `-${actualDamage}`,
       color: customTextColor || (this.isPoiseBroken ? '#ff3838' : '#ffa502'),
-      size: this.isPoiseBroken ? 26 : 20
+      size: this.isPoiseBroken ? 25 : 19
     });
 
     if (this.hp <= 0) {
@@ -147,9 +199,10 @@ export class Boss extends Enemy {
 
     // 1. 蓄力预警红圈
     if (this.isSmashWarning) {
-      const progress = 1 - (this.warningTimer / this.warningDuration);
-      ctx.strokeStyle = 'rgba(255, 56, 56, 0.8)';
-      ctx.lineWidth = 2;
+      const total = this.isEnraged ? this.warningDuration * 0.85 : this.warningDuration;
+      const progress = Math.min(1, 1 - (this.warningTimer / total));
+      ctx.strokeStyle = 'rgba(255, 56, 56, 0.9)';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(this.x, this.y, this.smashRadius, 0, Math.PI * 2);
       ctx.stroke();
@@ -160,19 +213,19 @@ export class Boss extends Enemy {
       ctx.fill();
     }
 
-    // 2. Boss 本体 (深红大方块，破韧时闪蓝光)
+    // 2. Boss 本体 (破韧时闪蓝光)
     let bodyColor = this.color;
     if (this.isPoiseBroken) {
-      bodyColor = '#3742fa'; // 破韧瘫痪状态
+      bodyColor = '#3742fa';
     }
     ctx.fillStyle = this.hitFlashTimer > 0 ? '#ffffff' : bodyColor;
     ctx.fillRect(this.x - this.radius, this.y - this.radius, this.radius * 2, this.radius * 2);
 
-    // 霸体光环护盾
+    // 3. 霸体护盾边框
     if (!this.isPoiseBroken) {
-      ctx.strokeStyle = 'rgba(255, 165, 2, 0.6)';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(this.x - this.radius - 3, this.y - this.radius - 3, (this.radius + 3) * 2, (this.radius + 3) * 2);
+      ctx.strokeStyle = this.isEnraged ? 'rgba(255, 71, 87, 0.9)' : 'rgba(255, 165, 2, 0.75)';
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(this.x - this.radius - 4, this.y - this.radius - 4, (this.radius + 4) * 2, (this.radius + 4) * 2);
     }
 
     ctx.restore();

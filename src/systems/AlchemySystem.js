@@ -2,8 +2,9 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 炼药系统 (控火萃取小游戏)
- * 玩家长按鼠标或空格键为药鼎注入斗气升温，松开自然冷却，
- * 维持火焰在绿色最佳萃取温区积累进度，完成【筑基灵液】的提纯
+ * 玩家长按鼠标或空格键注入斗气升温，松开自然降温，
+ * 维持在绿色最佳温区积累提纯进度；长时间过热将累积焦糊值并触发炸炉重炼，
+ * 零焦糊成丹将评定为【极品九成九】并额外获赠丹药！
  */
 export class AlchemySystem {
   constructor() {
@@ -14,8 +15,11 @@ export class AlchemySystem {
     this.statusEl = document.getElementById('alchemy-status');
 
     this.isActive = false;
+    this.isLocked = false;
     this.temperature = 20; // 0 ~ 100
-    this.progress = 0; // 0 ~ 100
+    this.progress = 0;     // 0 ~ 100
+    this.scorch = 0;       // 0 ~ 100 过热焦糊值
+    this.maxScorch = 0;    // 记录本次炼药最高焦糊，用于成丹品质评定
     this.isHeating = false;
     this.onCompleteCallback = null;
 
@@ -26,17 +30,15 @@ export class AlchemySystem {
   }
 
   _bindEvents() {
-    // 鼠标长按升温
     window.addEventListener('mousedown', () => {
-      if (this.isActive) this.isHeating = true;
+      if (this.isActive && !this.isLocked) this.isHeating = true;
     });
     window.addEventListener('mouseup', () => {
       if (this.isActive) this.isHeating = false;
     });
 
-    // 空格键长按升温
     window.addEventListener('keydown', (e) => {
-      if (this.isActive && e.code === 'Space') {
+      if (this.isActive && !this.isLocked && e.code === 'Space') {
         this.isHeating = true;
         e.preventDefault();
       }
@@ -50,60 +52,73 @@ export class AlchemySystem {
 
   start(onComplete) {
     this.isActive = true;
+    this.isLocked = false;
     this.onCompleteCallback = onComplete;
-    this.temperature = 20;
-    this.progress = 0;
-    this.isHeating = false;
+    this._resetCauldron();
 
     globalEvents.emit('pauseGame');
+    globalEvents.emit('resetInput');
     if (this.modalEl) this.modalEl.classList.remove('hidden');
-    if (this.statusEl) this.statusEl.innerText = '按住温火，维持在绿色温区...';
+    if (this.statusEl) {
+      this.statusEl.innerText = '按住 [鼠标左键 / 空格] 温火，稳在绿色温区提纯...';
+      this.statusEl.style.color = '#f1f2f6';
+    }
+  }
+
+  _resetCauldron() {
+    this.temperature = 24;
+    this.progress = 0;
+    this.scorch = 0;
+    this.maxScorch = 0;
+    this.isHeating = false;
+    this._syncUI();
   }
 
   update(dt) {
-    if (!this.isActive) return;
+    if (!this.isActive || this.isLocked) return;
 
     // 1. 控火温度物理
     if (this.isHeating) {
-      this.temperature += 65 * dt; // 升温
+      this.temperature += 68 * dt;
     } else {
-      this.temperature -= 45 * dt; // 自然冷却
+      this.temperature -= 46 * dt;
     }
-    this.temperature = Math.max(5, Math.min(95, this.temperature));
+    this.temperature = Math.max(5, Math.min(98, this.temperature));
 
-    // 2. 检查是否在目标萃取温区
+    // 2. 温区判定与焦糊风险博弈
     const inIdealZone = this.temperature >= this.targetMin && this.temperature <= this.targetMax;
 
     if (inIdealZone) {
-      this.progress += 25 * dt; // 约4秒完成提炼
+      this.progress += 24 * dt; // 约 4.2 秒完成提纯
+      this.scorch = Math.max(0, this.scorch - 18 * dt);
       if (this.statusEl) {
-        this.statusEl.innerText = '🔥 火候绝佳！药力精华正在迅速提纯...';
+        this.statusEl.innerText = `🔥 火候绝佳！药力精华迅速提纯 (${Math.floor(this.progress)}%)`;
         this.statusEl.style.color = '#2ed573';
       }
+    } else if (this.temperature < this.targetMin) {
+      this.scorch = Math.max(0, this.scorch - 25 * dt);
+      if (this.statusEl) {
+        this.statusEl.innerText = '❄️ 火候偏弱，药力凝滞 (按住升温)';
+        this.statusEl.style.color = '#70a1ff';
+      }
     } else {
-      if (this.temperature < this.targetMin) {
-        if (this.statusEl) {
-          this.statusEl.innerText = '⚠️ 火候太弱，药力无法融化 (按住升温)';
-          this.statusEl.style.color = '#70a1ff';
-        }
-      } else {
-        if (this.statusEl) {
-          this.statusEl.innerText = '⚠️ 火力过猛，药材有焦糊风险 (松开降温)';
-          this.statusEl.style.color = '#ff4757';
-        }
+      // 过热：累积焦糊风险并略微损耗提纯进度
+      const overheatFactor = 1 + (this.temperature - this.targetMax) / 25;
+      this.scorch += 42 * overheatFactor * dt;
+      this.maxScorch = Math.max(this.maxScorch, this.scorch);
+      this.progress = Math.max(0, this.progress - 6 * dt);
+      if (this.statusEl) {
+        this.statusEl.innerText = `⚠️ 火力过猛！焦糊风险 ${Math.min(100, Math.floor(this.scorch))}% (速松开降温!)`;
+        this.statusEl.style.color = '#ff4757';
       }
     }
 
-    // 3. UI 映射更新
-    if (this.indicatorEl) {
-      this.indicatorEl.style.left = `${this.temperature}%`;
-    }
-    if (this.progressFillEl) {
-      this.progressFillEl.style.width = `${Math.min(100, this.progress)}%`;
-    }
-    if (this.flameGlowEl) {
-      const scale = 0.8 + (this.temperature / 100) * 0.8;
-      this.flameGlowEl.style.transform = `scale(${scale})`;
+    this._syncUI();
+
+    // 3. 炸炉判定 (可立刻重炼，不卡关)
+    if (this.scorch >= 100) {
+      this._triggerExplode();
+      return;
     }
 
     // 4. 提纯成功判定
@@ -112,10 +127,54 @@ export class AlchemySystem {
     }
   }
 
+  _syncUI() {
+    if (this.indicatorEl) {
+      this.indicatorEl.style.left = `${this.temperature}%`;
+    }
+    if (this.progressFillEl) {
+      this.progressFillEl.style.width = `${Math.min(100, this.progress)}%`;
+    }
+    if (this.flameGlowEl) {
+      const scale = 0.8 + (this.temperature / 100) * 0.85;
+      const jitter = this.scorch > 35 ? (Math.random() - 0.5) * 8 : 0;
+      this.flameGlowEl.style.transform = `translateX(${jitter}px) scale(${scale})`;
+    }
+  }
+
+  _triggerExplode() {
+    this.isLocked = true;
+    this.isHeating = false;
+    globalEvents.emit('triggerScreenShake', 14);
+    if (this.statusEl) {
+      this.statusEl.innerText = '💥 轰！火力失控炸炉了！药老：“莫急，稳住心神，再来一炉！”';
+      this.statusEl.style.color = '#ff4757';
+    }
+    setTimeout(() => {
+      if (!this.isActive) return;
+      this._resetCauldron();
+      this.isLocked = false;
+      if (this.statusEl) {
+        this.statusEl.innerText = '重新起火！点按控制节奏，稳在绿色温区...';
+        this.statusEl.style.color = '#ffa502';
+      }
+    }, 1300);
+  }
+
   _finishSuccess() {
     this.isActive = false;
+    this.isLocked = false;
+    this.isHeating = false;
+
+    const quality = this.maxScorch < 15 ? 'perfect' : this.maxScorch < 55 ? 'good' : 'normal';
+    const qualityLabel =
+      quality === 'perfect'
+        ? '✨ 极品九成九！筑基灵液大成！(完美控火额外赠 +1 回春散)'
+        : quality === 'good'
+          ? '✨ 上品八成！筑基灵液提纯成功！'
+          : '✨ 成丹！筑基灵液炼制完成！';
+
     if (this.statusEl) {
-      this.statusEl.innerText = '✨ 萃取大成！筑基灵液炼制成功！';
+      this.statusEl.innerText = qualityLabel;
       this.statusEl.style.color = '#ffa502';
     }
 
@@ -123,12 +182,13 @@ export class AlchemySystem {
 
     setTimeout(() => {
       if (this.modalEl) this.modalEl.classList.add('hidden');
+      globalEvents.emit('resetInput');
       globalEvents.emit('resumeGame');
       if (this.onCompleteCallback) {
         const cb = this.onCompleteCallback;
         this.onCompleteCallback = null;
-        cb();
+        cb({ quality });
       }
-    }, 1200);
+    }, 1250);
   }
 }

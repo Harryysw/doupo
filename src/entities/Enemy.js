@@ -4,7 +4,7 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 敌人实体类
- * 支持不同兵种 AI (木桩、追击近战、远程拉扯风筝、精英冲锋)
+ * 支持可预判攻击前摇(Telegraph)、萧宁木石拳全dt状态机、灼烧真实DoT与群体软分离
  */
 export class Enemy extends Entity {
   constructor(x, y, configType = 'student') {
@@ -20,32 +20,53 @@ export class Enemy extends Entity {
     this.damage = cfg.damage || 10;
     this.attackRange = cfg.attackRange || 40;
     this.attackCooldown = cfg.attackCooldown || 1.5;
-    this.attackTimer = 0;
+    this.windupDuration = cfg.windupDuration || 0.38;
+    this.attackTimer = 0.4 + Math.random() * 0.4; // 开场微错峰，防止全员同帧齐射
     this.canMove = cfg.canMove !== false;
     this.isElite = !!cfg.isElite;
+    this.isOptional = !!cfg.isOptional;
+
+    // 常规攻击前摇状态
+    this.isWindingUp = false;
+    this.windupTimer = 0;
+    this.aimAngle = 0;
 
     // 远程弓弩手特有
     this.keepDistance = cfg.keepDistance || 0;
-    this.aimingTimer = 0;
+    this.projectileSpeed = cfg.projectileSpeed || 390;
 
-    // 精英怪木石拳特有
-    this.specialCooldown = cfg.specialCooldown || 0;
-    this.specialTimer = 0;
-    this.isCharging = false;
+    // 精英怪萧宁：木石拳状态机 (idle | windup | charging | recovery)
+    this.specialCooldown = cfg.specialCooldown || 4.8;
+    this.specialTimer = 2.0;
+    this.chargeState = 'idle';
+    this.chargeTimer = 0;
     this.chargeDir = { x: 0, y: 0 };
+    this.chargeHitDone = false;
+    this.chargeConfig = {
+      windup: cfg.chargeWindup || 0.65,
+      duration: cfg.chargeDuration || 0.34,
+      recovery: cfg.chargeRecovery || 0.45,
+      speed: cfg.chargeSpeed || 560,
+      damage: cfg.chargeDamage || 28
+    };
 
-    // 持续状态
+    // 持续状态 (darkForce / burn)
     this.buffs = [];
   }
 
-  update(dt, player) {
+  update(dt, player, allEnemies = []) {
     if (this.isDead) return;
 
-    // 1. 状态效果结算 (灼烧、暗劲)
+    // 1. 状态效果结算 (暗劲引爆、灼烧跳伤)
     this._updateBuffs(dt);
+    if (this.isDead) return;
 
-    // 2. 硬直衰减
+    // 2. 硬直衰减（硬直会打断普通攻击前摇）
     if (this.isStunned()) {
+      this.isWindingUp = false;
+      if (this.chargeState === 'windup') {
+        this.chargeState = 'idle';
+      }
       this.updatePhysics(dt);
       return;
     }
@@ -56,76 +77,157 @@ export class Enemy extends Entity {
     // 3. AI 行为树
     if (this.canMove && player && !player.isDead) {
       this._updateAI(dt, player);
+      this._applySeparation(allEnemies, dt);
     }
 
     this.updatePhysics(dt);
+  }
+
+  _applySeparation(allEnemies, dt) {
+    if (!allEnemies || allEnemies.length <= 1) return;
+    let sepX = 0;
+    let sepY = 0;
+    for (const other of allEnemies) {
+      if (other === this || other.isDead) continue;
+      const dx = this.x - other.x;
+      const dy = this.y - other.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = this.radius + other.radius + 8;
+      if (dist > 0 && dist < minDist) {
+        const push = (minDist - dist) / minDist;
+        sepX += (dx / dist) * push;
+        sepY += (dy / dist) * push;
+      }
+    }
+    if (sepX !== 0 || sepY !== 0) {
+      this.vx += sepX * 320 * dt;
+      this.vy += sepY * 320 * dt;
+    }
   }
 
   _updateAI(dt, player) {
     const dist = Math.hypot(player.x - this.x, player.y - this.y);
     const angle = Math.atan2(player.y - this.y, player.x - this.x);
 
-    // 精英怪萧宁：木石拳冲锋
+    // A. 精英怪萧宁：木石拳冲锋状态机 (纯 dt 驱动，受暂停控制)
     if (this.type === 'xiaoning') {
-      if (this.isCharging) {
-        this.vx = this.chargeDir.x * 450;
-        this.vy = this.chargeDir.y * 450;
-        // 冲撞伤害判定
-        if (dist < this.radius + player.radius) {
-          player.takeDamage(this.damage * 1.5);
-          this.isCharging = false;
+      if (this.chargeState === 'windup') {
+        this.chargeTimer -= dt;
+        this.vx *= 0.85;
+        this.vy *= 0.85;
+        if (this.chargeTimer <= 0) {
+          this.chargeState = 'charging';
+          this.chargeTimer = this.chargeConfig.duration;
+          this.chargeHitDone = false;
         }
         return;
       }
 
-      if (dist < 180 && this.specialTimer <= 0) {
-        // 开启蓄力警示
+      if (this.chargeState === 'charging') {
+        this.chargeTimer -= dt;
+        this.vx = this.chargeDir.x * this.chargeConfig.speed;
+        this.vy = this.chargeDir.y * this.chargeConfig.speed;
+        if (!this.chargeHitDone && dist < this.radius + player.radius + 6) {
+          this.chargeHitDone = true;
+          player.takeDamage(this.chargeConfig.damage);
+          player.applyImpulse(this.chargeDir.x * 520, this.chargeDir.y * 520);
+        }
+        if (this.chargeTimer <= 0) {
+          this.chargeState = 'recovery';
+          this.chargeTimer = this.chargeConfig.recovery;
+        }
+        return;
+      }
+
+      if (this.chargeState === 'recovery') {
+        this.chargeTimer -= dt;
+        if (this.chargeTimer <= 0) {
+          this.chargeState = 'idle';
+        }
+        return;
+      }
+
+      if (dist < 240 && dist > 60 && this.specialTimer <= 0 && !this.isWindingUp) {
         this.specialTimer = this.specialCooldown;
-        this.isCharging = true;
+        this.chargeState = 'windup';
+        this.chargeTimer = this.chargeConfig.windup;
         this.chargeDir = { x: Math.cos(angle), y: Math.sin(angle) };
-        setTimeout(() => { this.isCharging = false; }, 400); // 冲锋0.4秒
+        globalEvents.emit('spawnDamageText', {
+          x: this.x,
+          y: this.y - this.radius - 18,
+          text: '木石拳·蓄力!',
+          color: '#a29bfe',
+          size: 15
+        });
         return;
       }
     }
 
-    // 远程弩手：保持距离与射击
-    if (this.type === 'archer') {
-      if (dist < this.keepDistance) {
-        // 过于接近，后撤
-        this.vx -= Math.cos(angle) * this.speed * dt * 8;
-        this.vy -= Math.sin(angle) * this.speed * dt * 8;
-      } else if (dist > this.keepDistance + 60) {
-        // 过于遥远，靠近
-        this.vx += Math.cos(angle) * this.speed * dt * 8;
-        this.vy += Math.sin(angle) * this.speed * dt * 8;
-      }
-
-      // 射击逻辑
-      if (this.attackTimer <= 0 && dist < this.attackRange) {
+    // B. 处理正在进行的普通攻击 / 瞄准前摇
+    if (this.isWindingUp) {
+      this.windupTimer -= dt;
+      if (this.windupTimer <= 0) {
+        this.isWindingUp = false;
         this.attackTimer = this.attackCooldown;
-        globalEvents.emit('spawnProjectile', {
-          x: this.x,
-          y: this.y,
-          targetX: player.x,
-          targetY: player.y,
-          speed: 400,
-          damage: this.damage,
-          color: '#20bf6b'
-        });
+
+        if (this.type === 'archer') {
+          globalEvents.emit('spawnProjectile', {
+            x: this.x,
+            y: this.y,
+            targetX: this.x + Math.cos(this.aimAngle) * 100,
+            targetY: this.y + Math.sin(this.aimAngle) * 100,
+            speed: this.projectileSpeed,
+            damage: this.damage,
+            color: '#20bf6b'
+          });
+        } else {
+          // 近战挥击结算：若玩家已闪避出范围则挥空
+          const curDist = Math.hypot(player.x - this.x, player.y - this.y);
+          if (curDist <= this.attackRange + player.radius + 10) {
+            player.takeDamage(this.damage);
+            const hitAngle = Math.atan2(player.y - this.y, player.x - this.x);
+            player.applyImpulse(Math.cos(hitAngle) * 260, Math.sin(hitAngle) * 260);
+          }
+          globalEvents.emit('spawnEffect', {
+            type: 'slash',
+            x: this.x,
+            y: this.y,
+            angle: this.aimAngle,
+            range: this.attackRange + 8,
+            arc: Math.PI / 2.2,
+            color: 'rgba(255, 71, 87, 0.7)'
+          });
+        }
       }
       return;
     }
 
-    // 常规近战追击
+    // C. 远程弩手：保持距离与拉弓前摇
+    if (this.type === 'archer') {
+      if (dist < this.keepDistance) {
+        this.vx -= Math.cos(angle) * this.speed * dt * 8;
+        this.vy -= Math.sin(angle) * this.speed * dt * 8;
+      } else if (dist > this.keepDistance + 60) {
+        this.vx += Math.cos(angle) * this.speed * dt * 8;
+        this.vy += Math.sin(angle) * this.speed * dt * 8;
+      }
+
+      if (this.attackTimer <= 0 && dist < this.attackRange) {
+        this.isWindingUp = true;
+        this.windupTimer = this.windupDuration;
+        this.aimAngle = angle;
+      }
+      return;
+    }
+
+    // D. 常规近战追击与起手前摇
     if (dist > this.attackRange) {
       this.vx += Math.cos(angle) * this.speed * dt * 10;
       this.vy += Math.sin(angle) * this.speed * dt * 10;
-    } else {
-      // 达到攻击距离
-      if (this.attackTimer <= 0) {
-        this.attackTimer = this.attackCooldown;
-        player.takeDamage(this.damage);
-      }
+    } else if (this.attackTimer <= 0) {
+      this.isWindingUp = true;
+      this.windupTimer = this.windupDuration;
+      this.aimAngle = angle;
     }
   }
 
@@ -139,30 +241,39 @@ export class Enemy extends Entity {
         if (b.ticks > 0) {
           b.ticks--;
           b.timer = b.interval || 0.08;
-          this.takeDamage(b.tickDamage || 20, false, '#ffffff');
-          this.hitFlashTimer = 0.08;
+          this.takeDamage(b.tickDamage || 16, false, '#ffffff', b.poiseDamage || 6);
+          this.hitFlashTimer = 0.07;
           if (b.ticks === 0) {
             globalEvents.emit('triggerScreenShake', 8);
           }
         } else {
           this.buffs.splice(i, 1);
         }
+        continue;
       }
 
-      // 灼烧持续掉血
-      if (b.type === 'burn' && b.timer <= 0) {
-        this.buffs.splice(i, 1);
+      // 灼烧真实持续掉血 (每秒跳伤)
+      if (b.type === 'burn') {
+        b.tickTimer -= dt;
+        if (b.tickTimer <= 0) {
+          b.tickTimer += b.interval || 1.0;
+          this.takeDamage(b.tickDamage || 10, false, '#ff9f1a', 4);
+        }
+        if (b.timer <= 0) {
+          this.buffs.splice(i, 1);
+        }
       }
     }
   }
 
-  takeDamage(amount, canStun = true, customTextColor = null) {
+  takeDamage(amount, canStun = true, customTextColor = null, poiseDamage = 0) {
     if (this.isDead) return;
 
-    this.hp = Math.max(0, this.hp - amount);
+    const dmg = Math.max(1, Math.round(amount));
+    this.hp = Math.max(0, this.hp - dmg);
     this.hitFlashTimer = 0.1;
-    if (canStun && this.type !== 'dummy') {
-      this.stunTimer = 0.3;
+    if (canStun && this.type !== 'dummy' && this.chargeState !== 'charging') {
+      this.stunTimer = Math.max(this.stunTimer, this.isElite ? 0.18 : 0.28);
     }
 
     const textX = this.x + (Math.random() * 24 - 12);
@@ -170,9 +281,9 @@ export class Enemy extends Entity {
     globalEvents.emit('spawnDamageText', {
       x: textX,
       y: textY,
-      text: `-${amount}`,
+      text: `-${dmg}`,
       color: customTextColor || (this.isElite ? '#ff3838' : '#ffa502'),
-      size: this.isElite ? 22 : 16
+      size: this.isElite ? 21 : 16
     });
 
     if (this.hp <= 0) {
@@ -185,16 +296,64 @@ export class Enemy extends Entity {
     if (this.isDead) return;
     ctx.save();
 
-    // 敌人本体方块
-    ctx.fillStyle = this.hitFlashTimer > 0 ? '#ffffff' : this.color;
+    // 萧宁木石拳冲锋预警线
+    if (this.type === 'xiaoning' && this.chargeState === 'windup') {
+      const length = this.chargeConfig.speed * this.chargeConfig.duration;
+      const progress = 1 - (this.chargeTimer / this.chargeConfig.windup);
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(Math.atan2(this.chargeDir.y, this.chargeDir.x));
+      ctx.fillStyle = `rgba(162, 155, 254, ${0.15 + progress * 0.35})`;
+      ctx.fillRect(0, -this.radius, length, this.radius * 2);
+      ctx.strokeStyle = 'rgba(255, 71, 87, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(0, -this.radius, length, this.radius * 2);
+      ctx.restore();
+    }
+
+    // 远程弩手瞄准红线
+    if (this.type === 'archer' && this.isWindingUp) {
+      ctx.strokeStyle = 'rgba(255, 71, 87, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x + Math.cos(this.aimAngle) * 260, this.y + Math.sin(this.aimAngle) * 260);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // 近战起手前摇警告光环
+    if (this.isWindingUp && this.type !== 'archer') {
+      ctx.strokeStyle = '#ffdd59';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 灼烧状态外圈光效
+    const isBurning = this.buffs.some((b) => b.type === 'burn');
+    if (isBurning) {
+      ctx.strokeStyle = 'rgba(255, 159, 26, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(this.x - this.radius - 3, this.y - this.radius - 3, (this.radius + 3) * 2, (this.radius + 3) * 2);
+    }
+
+    // 敌人本体
+    let drawColor = this.color;
+    if (this.hitFlashTimer > 0) drawColor = '#ffffff';
+    else if (this.chargeState === 'recovery') drawColor = '#7f8fa6'; // 冲锋后破绽期变灰提示
+
+    ctx.fillStyle = drawColor;
     ctx.fillRect(this.x - this.radius, this.y - this.radius, this.radius * 2, this.radius * 2);
 
-    // 头顶小血条 (木桩不显示)
+    // 头顶血条与精英名称
     if (this.type !== 'dummy') {
       const barW = this.radius * 2.2;
       const barH = 4;
       const barX = this.x - barW / 2;
-      const barY = this.y - this.radius - 8;
+      const barY = this.y - this.radius - 9;
 
       ctx.fillStyle = '#2f3542';
       ctx.fillRect(barX, barY, barW, barH);
@@ -202,6 +361,18 @@ export class Enemy extends Entity {
       const hpRatio = Math.max(0, this.hp / this.maxHp);
       ctx.fillStyle = this.isElite ? '#ff4757' : '#2ed573';
       ctx.fillRect(barX, barY, barW * hpRatio, barH);
+
+      if (this.isElite) {
+        ctx.fillStyle = '#f1f2f6';
+        ctx.font = 'bold 11px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(this.name, this.x, barY - 4);
+      }
+    } else {
+      ctx.fillStyle = '#dcdde1';
+      ctx.font = '11px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('练招木桩', this.x, this.y - this.radius - 6);
     }
 
     ctx.restore();

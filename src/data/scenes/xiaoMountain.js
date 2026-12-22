@@ -1,13 +1,22 @@
 import { StoryPhase } from '../../core/StoryManager.js';
 
 export function getXiaoMountainScene(storyManager) {
-  const phase = storyManager ? storyManager.phase : StoryPhase.PHASE_2_POST_DIVORCE;
   const isCleared = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_3_MOUNTAIN_TRAINED) : false;
+  const wolvesLeft = storyManager
+    ? Math.max(0, storyManager.mountainWolvesTotal - storyManager.mountainWolvesDefeated)
+    : 2;
+
+  const spawns = [{ type: 'dummy', x: -70, y: -170 }]; // 练招木桩始终保留，不计入必须击杀
+  if (!isCleared) {
+    if (wolvesLeft >= 1) spawns.push({ type: 'wolf', x: -270, y: 20 });
+    if (wolvesLeft >= 2) spawns.push({ type: 'wolf', x: 270, y: 60 });
+  }
 
   return {
     id: 'xiao_mountain',
     name: '萧家后山 · 幽谷松林',
     sceneTheme: 'mountain',
+    defaultSpawn: { x: 0, y: -320 },
     bounds: { minX: -650, maxX: 650, minY: -480, maxY: 480 },
     obstacles: [
       { x: -300, y: -180, width: 90, height: 60, color: '#3d4b3e' },
@@ -31,8 +40,8 @@ export function getXiaoMountainScene(storyManager) {
             avatar: '薰',
             avatarBg: '#2ed573',
             text: isCleared
-              ? '“萧炎哥哥，后山魔兽已除，瀑布后方隐蔽溶洞极适合静修，哥哥快去吧。”'
-              : '“大厅里退婚的血书，薰儿都听说了。萧炎哥哥一身傲骨，那纳兰嫣然日后定会悔断肝肠！”'
+              ? '“萧炎哥哥，赤尾狼已除且灵草采齐，南面瀑布后的隐蔽溶洞极适合静修，哥哥快去吧。”'
+              : '“大厅里退婚的血书，薰儿都听说了。萧炎哥哥一身傲骨，那纳兰嫣然日后定会悔断肝肠！林间有赤尾狼出没，采集灵草时要小心身法闪避（空格键）哦。”'
           }
         ]
       }
@@ -60,23 +69,19 @@ export function getXiaoMountainScene(storyManager) {
         y: 420,
         radius: 32,
         targetScene: 'xiao_cave',
-        targetSpawn: { x: 0, y: -240 },
+        targetSpawn: { x: 0, y: -230 },
         isExitToWorldMap: false,
         requirePhase: StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
-        lockedReason: '后山潜伏着狂暴赤尾狼，请先肃清林间猛兽并采集药草！'
+        lockedReason: '请先肃清林间全部赤尾狼，并采齐 3 株炼药灵草（紫叶兰草×2、洗髓花×1）！'
       }
     ],
-    spawns: isCleared ? [] : [
-      { type: 'wolf', x: -260, y: -30 },
-      { type: 'wolf', x: 260, y: 30 },
-      { type: 'dummy', x: -60, y: -160 }
-    ],
+    spawns,
     initialDialogues: !isCleared ? [
       {
         speaker: '萧炎',
         avatar: '炎',
         avatarBg: '#ff4757',
-        text: '“后山青松翠柏，灵气氤氲。先在此采集些紫叶兰草与洗髓花，提防林间出没的初阶魔兽赤尾狼！”'
+        text: '“后山青松翠柏，灵气氤氲。先在此采齐 3 株【紫叶兰草】与【洗髓花】，顺便拿林间的赤尾狼和木桩磨炼拳脚！（左键三连击，空格闪避）”'
       }
     ] : null
   };

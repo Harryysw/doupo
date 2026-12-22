@@ -1,12 +1,13 @@
 import { globalEvents } from '../core/EventBus.js';
 
 /**
- * 玩家状态与技能栏 HUD 控制器
+ * 玩家状态、斗气槽与技能栏 HUD 控制器
  */
 export class HUD {
   constructor() {
     this.hpBarEl = document.getElementById('player-hp-bar');
     this.hpTextEl = document.getElementById('player-hp-text');
+    this.douqiBarEl = document.getElementById('player-douqi-bar');
     this.douqiTextEl = document.getElementById('player-douqi-text');
 
     // Boss HUD
@@ -25,6 +26,7 @@ export class HUD {
     };
 
     this.activeCooldowns = new Map();
+    this.currentDouqiTitle = '斗之气：三段';
 
     this._bindEvents();
   }
@@ -37,8 +39,18 @@ export class HUD {
       if (this.hpTextEl) this.hpTextEl.innerText = `${Math.ceil(hp)} / ${maxHp}`;
     });
 
+    // 监听主角实时斗气能量槽
+    globalEvents.on('playerDouqiChanged', ({ douqi, maxDouqi }) => {
+      const pct = Math.max(0, Math.min(100, (douqi / maxDouqi) * 100));
+      if (this.douqiBarEl) this.douqiBarEl.style.width = `${pct}%`;
+      if (this.douqiTextEl) {
+        this.douqiTextEl.innerText = `${this.currentDouqiTitle} (${Math.floor(douqi)}/${maxDouqi})`;
+      }
+    });
+
     // 监听主角境界文字
     globalEvents.on('douqiTitleChanged', (title) => {
+      this.currentDouqiTitle = title;
       if (this.douqiTextEl) this.douqiTextEl.innerText = title;
     });
 
@@ -59,6 +71,11 @@ export class HUD {
         slot.classList.remove('ready');
         slot.classList.add('cooldown');
       }
+    });
+
+    // 切换场景时隐藏 Boss HUD 防止残留
+    globalEvents.on('sceneChanged', () => {
+      if (this.bossHudEl) this.bossHudEl.classList.add('hidden');
     });
 
     // 监听 Boss 状态
@@ -95,7 +112,6 @@ export class HUD {
   }
 
   update(dt) {
-    // 更新技能 CD 遮罩
     for (const [skillId, data] of this.activeCooldowns.entries()) {
       data.remaining -= dt;
       const slot = this.skillSlots[skillId];
@@ -108,11 +124,9 @@ export class HUD {
           slot.classList.add('ready');
         }
         if (overlay) overlay.style.height = '0%';
-      } else {
-        if (overlay) {
-          const pct = (data.remaining / data.total) * 100;
-          overlay.style.height = `${pct}%`;
-        }
+      } else if (overlay) {
+        const pct = (data.remaining / data.total) * 100;
+        overlay.style.height = `${pct}%`;
       }
     }
   }

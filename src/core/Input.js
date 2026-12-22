@@ -1,17 +1,17 @@
 /**
  * 输入管理器
- * 统一处理键盘与鼠标输入，支持屏幕坐标到世界坐标的实时转换
+ * 统一处理键盘与鼠标输入、屏幕到世界坐标换算、防失焦卡键与防弹窗穿透
  */
 export class Input {
   constructor(canvas) {
     this.canvas = canvas;
     this.keys = new Map();
     this.justPressedKeys = new Set();
-    
+
     // 鼠标屏幕坐标与状态
     this.mouse = {
-      screenX: 0,
-      screenY: 0,
+      screenX: window.innerWidth / 2,
+      screenY: window.innerHeight / 2,
       worldX: 0,
       worldY: 0,
       leftDown: false,
@@ -19,8 +19,7 @@ export class Input {
       leftJustPressed: false
     };
 
-    this.camera = null; // 稍后挂载摄像机实例以换算坐标
-
+    this.camera = null;
     this._bindEvents();
   }
 
@@ -43,10 +42,12 @@ export class Input {
     window.addEventListener('mousemove', (e) => {
       this.mouse.screenX = e.clientX;
       this.mouse.screenY = e.clientY;
-      this._updateMouseWorld();
+      this.refreshMouseWorld();
     });
 
     window.addEventListener('mousedown', (e) => {
+      // 若点击在 UI 弹窗/按钮上，不触发画布攻击
+      if (e.target !== this.canvas) return;
       if (e.button === 0) {
         this.mouse.leftDown = true;
         this.mouse.leftJustPressed = true;
@@ -60,10 +61,28 @@ export class Input {
       if (e.button === 2) this.mouse.rightDown = false;
     });
 
+    // 窗口失焦时清空按键，杜绝自动乱跑卡键
+    window.addEventListener('blur', () => {
+      this.reset();
+    });
+
     window.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  _updateMouseWorld() {
+  reset() {
+    this.keys.clear();
+    this.justPressedKeys.clear();
+    this.mouse.leftDown = false;
+    this.mouse.rightDown = false;
+    this.mouse.leftJustPressed = false;
+  }
+
+  clearTransient() {
+    this.justPressedKeys.clear();
+    this.mouse.leftJustPressed = false;
+  }
+
+  refreshMouseWorld() {
     if (this.camera) {
       const worldPos = this.camera.screenToWorld(this.mouse.screenX, this.mouse.screenY);
       this.mouse.worldX = worldPos.x;
@@ -102,6 +121,6 @@ export class Input {
   endFrame() {
     this.justPressedKeys.clear();
     this.mouse.leftJustPressed = false;
-    this._updateMouseWorld();
+    this.refreshMouseWorld();
   }
 }

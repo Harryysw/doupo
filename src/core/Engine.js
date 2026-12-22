@@ -1,6 +1,6 @@
 /**
  * 游戏内核引擎
- * 管理游戏主循环、时间步长(dt)、全局卡肉顿挫(Hitstop)与暂停调度
+ * 管理游戏主循环、时间步长(dt)、全局卡肉顿挫(Hitstop)、暂停调度与窗口自适应
  */
 export class Engine {
   constructor(canvas) {
@@ -19,6 +19,7 @@ export class Engine {
     // 生命周期回调
     this.updateCallback = null;
     this.renderCallback = null;
+    this.resizeCallback = null;
 
     this._setupResize();
   }
@@ -27,6 +28,9 @@ export class Engine {
     window.addEventListener('resize', () => {
       this.width = this.canvas.width = window.innerWidth;
       this.height = this.canvas.height = window.innerHeight;
+      if (this.resizeCallback) {
+        this.resizeCallback(this.width, this.height);
+      }
     });
   }
 
@@ -36,6 +40,10 @@ export class Engine {
 
   setRenderCallback(fn) {
     this.renderCallback = fn;
+  }
+
+  setResizeCallback(fn) {
+    this.resizeCallback = fn;
   }
 
   triggerHitstop(frames = 6) {
@@ -61,7 +69,7 @@ export class Engine {
     if (!this.isRunning) return;
 
     let dt = (time - this.lastTime) / 1000;
-    if (dt > 0.1) dt = 0.1; // 防止切标签后台穿模
+    if (dt > 0.05) dt = 0.05; // 严控单帧最大步长防止切标签穿墙
     this.lastTime = time;
 
     // 1. 卡肉顿挫逻辑：若处于顿挫中，实体更新跳过，但继续渲染保持视觉响应

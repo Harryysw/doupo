@@ -2,7 +2,7 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 剧情对话系统
- * 负责在重要剧情节点暂停游戏世界，弹出角色对话台词，并监听点击/空格按键推进
+ * 支持打字机节奏、点击/[空格]/[Enter]/[F] 推进、震屏演出以及防按键穿透
  */
 export class DialogueSystem {
   constructor() {
@@ -15,20 +15,29 @@ export class DialogueSystem {
     this.onCompleteCallback = null;
     this.isActive = false;
 
+    // 打字机状态
+    this.fullText = '';
+    this.visibleChars = 0;
+    this.typeSpeed = 48; // 每秒字数
+    this.isTyping = false;
+
     this._bindEvents();
   }
 
   _bindEvents() {
-    // 点击对话框推进
     if (this.boxEl) {
-      this.boxEl.addEventListener('click', () => this.advance());
+      this.boxEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.advance();
+      });
     }
 
-    // 按空格键推进对话
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space' && this.isActive) {
-        this.advance();
+      if (!this.isActive) return;
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyF') {
         e.preventDefault();
+        e.stopImmediatePropagation();
+        this.advance();
       }
     });
   }
@@ -43,14 +52,26 @@ export class DialogueSystem {
     this.onCompleteCallback = onComplete;
     this.isActive = true;
 
-    // 暂停游戏物理与实体更新
     globalEvents.emit('pauseGame');
+    globalEvents.emit('resetInput');
 
     if (this.boxEl) {
       this.boxEl.classList.remove('hidden');
     }
 
     this._showCurrent();
+  }
+
+  update(dt) {
+    if (!this.isActive || !this.isTyping) return;
+    this.visibleChars += this.typeSpeed * dt;
+    if (this.visibleChars >= this.fullText.length) {
+      this.visibleChars = this.fullText.length;
+      this.isTyping = false;
+    }
+    if (this.contentEl) {
+      this.contentEl.innerText = this.fullText.slice(0, Math.floor(this.visibleChars));
+    }
   }
 
   _showCurrent() {
@@ -65,11 +86,28 @@ export class DialogueSystem {
       this.avatarEl.innerText = item.avatar || '话';
       this.avatarEl.style.backgroundColor = item.avatarBg || '#3742fa';
     }
-    if (this.contentEl) this.contentEl.innerText = item.text;
+
+    this.fullText = item.text || '';
+    this.visibleChars = 0;
+    this.isTyping = true;
+    if (this.contentEl) this.contentEl.innerText = '';
+
+    // 关键名场面演出震屏
+    if (item.shake) {
+      globalEvents.emit('triggerScreenShake', item.shake);
+    }
   }
 
   advance() {
     if (!this.isActive) return;
+
+    // 正在打字时，按一次先补全整句；已补全则进入下一句
+    if (this.isTyping) {
+      this.isTyping = false;
+      this.visibleChars = this.fullText.length;
+      if (this.contentEl) this.contentEl.innerText = this.fullText;
+      return;
+    }
 
     this.queue.shift();
     if (this.queue.length > 0) {
@@ -81,11 +119,12 @@ export class DialogueSystem {
 
   _finish() {
     this.isActive = false;
+    this.isTyping = false;
     if (this.boxEl) {
       this.boxEl.classList.add('hidden');
     }
 
-    // 恢复游戏运行
+    globalEvents.emit('resetInput');
     globalEvents.emit('resumeGame');
 
     if (this.onCompleteCallback) {

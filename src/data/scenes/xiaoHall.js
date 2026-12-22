@@ -8,7 +8,6 @@ export function getXiaoHallScene(storyManager) {
   const npcs = [];
 
   if (phase <= StoryPhase.PHASE_1_DIVORCE) {
-    // 处于退婚大戏对峙阶段：纳兰、葛叶全员在场
     npcs.push({
       id: 'nalan_hall',
       name: '纳兰嫣然 (云岚宗亲传)',
@@ -41,7 +40,8 @@ export function getXiaoHallScene(storyManager) {
           speaker: '萧战',
           avatar: '战',
           avatarBg: '#eb4d4b',
-          text: '【咔嚓！掌中茶杯生生捏为石粉，恐怖斗气席卷大堂】“好一个云岚宗！当真以为我萧家无人、任你们踩在脚底不成？！”'
+          text: '【咔嚓！掌中茶杯生生捏为石粉，恐怖斗气席卷大堂】“好一个云岚宗！当真以为我萧家无人、任你们踩在脚底不成？！”',
+          shake: 10
         },
         {
           speaker: '萧炎',
@@ -53,19 +53,21 @@ export function getXiaoHallScene(storyManager) {
           speaker: '萧炎',
           avatar: '炎',
           avatarBg: '#ff4757',
-          text: '【拔出随身匕首，一把撕下青衫衣袖，咬破食指，挥毫写就血色休书掷于桌上！】'
+          text: '【拔出随身匕首，一把撕下青衫衣袖，咬破食指，挥毫写就血色休书掷于桌上！】',
+          shake: 12
         },
         {
           speaker: '萧炎',
           avatar: '炎',
           avatarBg: '#ff4757',
-          text: '“纳兰嫣然，今日并非你退我婚，而是我萧炎休你纳兰嫣然！”'
+          text: '“纳兰嫣然，今日并非你退我婚，而是我萧炎——休了你纳兰嫣然！”'
         },
         {
           speaker: '萧炎',
           avatar: '炎',
           avatarBg: '#ff4757',
-          text: '“三年之后，我萧炎必登云岚山巅！三十年河东，三十年河西，莫欺少年穷！！”'
+          text: '“三年之后，我萧炎必登云岚山巅！三十年河东，三十年河西，莫欺少年穷！！”',
+          shake: 18
         },
         {
           speaker: '纳兰嫣然',
@@ -94,7 +96,6 @@ export function getXiaoHallScene(storyManager) {
       ]
     });
   } else {
-    // 退婚落幕之后：纳兰与葛叶已铁青着脸离去，客席空无一人
     npcs.push({
       id: 'empty_guest_seat',
       name: '空荡贵客席 (纳兰已走)',
@@ -115,7 +116,6 @@ export function getXiaoHallScene(storyManager) {
     });
   }
 
-  // 萧家大长老 (态度转变)
   npcs.push({
     id: 'elders_hall',
     name: '萧家大长老',
@@ -137,7 +137,6 @@ export function getXiaoHallScene(storyManager) {
     ]
   });
 
-  // 萧战族长
   npcs.push({
     id: 'xiaozhan_hall',
     name: '族长·萧战',
@@ -163,6 +162,7 @@ export function getXiaoHallScene(storyManager) {
     id: 'xiao_hall',
     name: '萧家正堂 · 纳兰退婚',
     sceneTheme: 'hall',
+    defaultSpawn: { x: 0, y: 220 },
     bounds: { minX: -500, maxX: 500, minY: -360, maxY: 360 },
     obstacles: [
       { x: -240, y: -90, width: 36, height: 36, color: '#4b382a' },

@@ -7,6 +7,7 @@ export function getWutanStreetScene(storyManager) {
     id: 'wutan_street',
     name: '乌坦城 · 喧嚣坊市街道',
     sceneTheme: 'nightMarket',
+    defaultSpawn: { x: 0, y: -280 },
     bounds: { minX: -600, maxX: 600, minY: -450, maxY: 450 },
     obstacles: [
       { x: -260, y: -160, width: 140, height: 45, color: '#353b48' },

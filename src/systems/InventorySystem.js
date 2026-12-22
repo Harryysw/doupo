@@ -3,7 +3,7 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 背包与道具快捷栏系统
- * 管理金币、药材储备、药品消耗与 [1] 快捷吃药
+ * 管理金币收支、药材储备、药品消耗与 [1] 快捷吃药
  */
 export class InventorySystem {
   constructor() {
@@ -24,18 +24,18 @@ export class InventorySystem {
     this.coinCountEl = document.getElementById('hud-coin-count');
 
     this._bindEvents();
+    this._updateUI();
   }
 
   _bindEvents() {
-    // 监听掉落物拾取
     globalEvents.on('propDestroyed', (prop) => {
       if (prop.dropItem === 'coin') {
-        const gain = Math.floor(Math.random() * 15) + 10;
+        const gain = Math.floor(Math.random() * 15) + 15;
         this.addCoins(gain);
         globalEvents.emit('spawnDamageText', { x: prop.x, y: prop.y - 15, text: `+${gain} 金币`, color: '#ffa502' });
       } else if (prop.dropItem === 'potion_hp') {
         this.addPotions(1);
-        globalEvents.emit('spawnDamageText', { x: prop.x, y: prop.y - 15, text: `+1 回春散`, color: '#2ed573' });
+        globalEvents.emit('spawnDamageText', { x: prop.x, y: prop.y - 15, text: '+1 回春散', color: '#2ed573' });
       }
     });
   }
@@ -45,35 +45,42 @@ export class InventorySystem {
     this._updateUI();
   }
 
+  spendCoins(amount) {
+    if (this.coins < amount) return false;
+    this.coins -= amount;
+    this._updateUI();
+    return true;
+  }
+
   addPotions(amount) {
     this.potions += amount;
     this._updateUI();
   }
 
-  addHerb(herbId) {
+  addHerb(herbId, x = 0, y = 0) {
     if (this.herbs[herbId] !== undefined) {
       this.herbs[herbId]++;
       const cfg = ItemsConfig[herbId];
       globalEvents.emit('spawnDamageText', {
-        x: 0,
-        y: 0,
+        x,
+        y: y - 20,
         text: `获得药材: ${cfg ? cfg.name : herbId}`,
-        color: '#2ed573'
+        color: '#2ed573',
+        size: 16
       });
       this._updateUI();
     }
   }
 
   update(dt, input, player) {
-    // 药品冷却递减
     if (this.potionCooldown > 0) {
-      this.potionCooldown -= dt;
+      this.potionCooldown = Math.max(0, this.potionCooldown - dt);
       if (this.potionCooldownEl) {
         const pct = (this.potionCooldown / this.potionMaxCooldown) * 100;
         this.potionCooldownEl.style.height = `${pct}%`;
       }
-    } else {
-      if (this.potionCooldownEl) this.potionCooldownEl.style.height = '0%';
+    } else if (this.potionCooldownEl) {
+      this.potionCooldownEl.style.height = '0%';
     }
 
     // 按 [1] 快捷吃药
@@ -91,7 +98,6 @@ export class InventorySystem {
       globalEvents.emit('spawnDamageText', { x: player.x, y: player.y - 20, text: '回春散冷却中...', color: '#a4b0be' });
       return;
     }
-
     if (player.hp >= player.maxHp) {
       globalEvents.emit('spawnDamageText', { x: player.x, y: player.y - 20, text: '气血已盈满!', color: '#2ed573' });
       return;
@@ -109,7 +115,7 @@ export class InventorySystem {
       x: player.x,
       y: player.y,
       radius: 60,
-      color: 'rgba(46, 213, 115, 0.7)'
+      color: 'rgba(46, 213, 115, 0.75)'
     });
 
     this._updateUI();
