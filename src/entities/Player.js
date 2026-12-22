@@ -58,8 +58,10 @@ export class Player extends Entity {
     this.iFrameTimer = 0;
     this.perfectDodgeTriggered = false;
 
-    // 朝向
+    // 朝向与奔跑状态
     this.aimAngle = 0;
+    this.isSprinting = false;
+    this.sprintMultiplier = 1.48;
   }
 
   setRealm(realmId, healFull = true) {
@@ -232,12 +234,15 @@ export class Player extends Entity {
       this._performDash(input);
     }
 
-    // 7. 常规平滑移动
+    // 7. 常规平滑移动（支持按住 Shift 奔跑疾行）
     const { dx, dy } = input.getMovementVector();
+    const isMoving = dx !== 0 || dy !== 0;
+    this.isSprinting = isMoving && input.isActionDown('sprint') && !this.isStunned();
+    const moveSpeed = this.isSprinting ? this.speed * this.sprintMultiplier : this.speed;
     if (!this.isStunned()) {
-      if (dx !== 0 || dy !== 0) {
-        this.vx += (dx * this.speed - this.vx) * 14 * dt;
-        this.vy += (dy * this.speed - this.vy) * 14 * dt;
+      if (isMoving) {
+        this.vx += (dx * moveSpeed - this.vx) * 14 * dt;
+        this.vy += (dy * moveSpeed - this.vy) * 14 * dt;
       }
     }
 
@@ -338,6 +343,17 @@ export class Player extends Entity {
   draw(ctx) {
     if (this.isDead) return;
     ctx.save();
+
+    // 奔跑疾行风环效果
+    if (this.isSprinting && this.iFrameTimer <= 0) {
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = '#ffa502';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
 
     // 闪避无敌残影外圈
     if (this.iFrameTimer > 0) {

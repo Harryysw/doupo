@@ -290,9 +290,10 @@ export class SceneManager {
 
     // 米特尔拍卖场黑袍鉴宝过场演完 -> 自动发放300金币+2回春散，开放补给柜台与演武台
     if (action === 'completeAuctionTrade' && this.storyManager.isPhase(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
+      this.storyManager.addFlag('has_vip_card');
       this.storyManager.setPhase(
         StoryPhase.PHASE_5_MARKET_TRADED,
-        '已售出灵液获 300 金币与 2 回春散！可在两侧柜台补给，再前往【萧家演武台】'
+        '获 300 金币与贵宾卡！可在两侧柜台批量采购药材，再前往【萧家演武台】'
       );
       if (this.inventorySystem) {
         this.inventorySystem.addCoins(300);
@@ -393,28 +394,26 @@ export class SceneManager {
     if (interact.type === 'npc') {
       const npc = interact.target;
 
-      if (npc.id === 'auction_potion_shop') {
-        if (this.inventorySystem.spendCoins(80)) {
-          this.inventorySystem.addPotions(1);
-          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: '-80金币 → +1 回春散', color: '#2ed573', size: 17 });
+      if (npc.id === 'auction_herb_pack') {
+        if (this.inventorySystem.spendCoins(60)) {
+          this.inventorySystem.addHerb('herb_ziye', this.player.x - 20, this.player.y);
+          this.inventorySystem.addHerb('herb_ziye', this.player.x + 20, this.player.y);
+          this.inventorySystem.addHerb('herb_xisui', this.player.x, this.player.y - 18);
+          this.storyManager.addFlag('bought_herbs');
+          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 42, text: '-60金币 → 购入一批灵草!', color: '#2ed573', size: 17 });
+          this._refreshCurrentScene();
         } else {
-          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: '金币不足 (需 80 金币)', color: '#ff4757', size: 16 });
+          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: '金币不足 (需 60 金币)', color: '#ff4757', size: 16 });
         }
         return;
       }
 
-      if (npc.id === 'auction_jade_shop') {
-        if (this.storyManager.hasFlag('bought_jade')) {
-          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: '护心玉已佩戴生效！', color: '#ffa502', size: 16 });
-          return;
-        }
-        if (this.inventorySystem.spendCoins(150)) {
-          this.storyManager.addFlag('bought_jade');
-          this.player.addBonusMaxHp(30);
-          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: '佩戴洗骨护心玉! 气血上限 +30', color: '#ffa502', size: 18 });
-          this._refreshCurrentScene();
+      if (npc.id === 'auction_medicine_pack') {
+        if (this.inventorySystem.spendCoins(80)) {
+          this.inventorySystem.addPotions(1);
+          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: '-80金币 → +1 回春散', color: '#ffa502', size: 17 });
         } else {
-          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: '金币不足 (需 150 金币)', color: '#ff4757', size: 16 });
+          globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: '金币不足 (需 80 金币)', color: '#ff4757', size: 16 });
         }
         return;
       }

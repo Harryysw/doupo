@@ -73,8 +73,8 @@ export function evaluateSideQuests(storyManager, inventorySystem) {
   // 支线 3：完美控火（零焦糊炼制极品九成九筑基灵液）
   const perfectAlchemy = sm.hasFlag('perfect_alchemy');
 
-  // 支线 4：米特尔贵宾（在拍卖场购买洗骨护心玉强化自身）
-  const boughtJade = sm.hasFlag('bought_jade');
+  // 支线 4：米特尔扫货（在拍卖场批量采购炼药灵草）
+  const boughtHerbs = sm.hasFlag('bought_herbs');
 
   return [
     {
@@ -105,13 +105,13 @@ export function evaluateSideQuests(storyManager, inventorySystem) {
       rewardText: '额外获赠 +1 瓶回春散'
     },
     {
-      id: 'sq_jade',
-      title: '有备无患 · 洗骨护心',
+      id: 'sq_herbs',
+      title: '备足灵材 · 扫货拍卖场',
       location: '米特尔拍卖场',
-      desc: '售出筑基灵液后，在米特尔拍卖场宝物柜台花费 150 金币购入【洗骨护心玉】。',
-      progressText: boughtJade ? '已佩戴 (+30 血上限)' : `当前金币 ${inv ? inv.coins : 0} / 150`,
-      completed: boughtJade,
-      rewardText: '永久 +30 气血上限'
+      desc: '售出筑基灵液后，在米特尔拍卖场药材柜台花费 60 金币批量采购【紫叶兰草×2、洗髓花×1】。',
+      progressText: boughtHerbs ? '已采购充足药材' : `当前金币 ${inv ? inv.coins : 0} / 60`,
+      completed: boughtHerbs,
+      rewardText: '储备充足炼药灵草，随时可重温控火'
     },
     {
       id: 'sq_liuxi',

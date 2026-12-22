@@ -8,6 +8,7 @@ export const DEFAULT_KEYBINDS = {
   left: 'KeyA',
   right: 'KeyD',
   interact: 'KeyF',
+  sprint: 'ShiftLeft',
   dash: 'Space',
   skillQ: 'KeyQ',
   skillE: 'KeyE',
@@ -23,6 +24,7 @@ export const KEYBIND_LABELS = {
   left: '向左移动',
   right: '向右移动',
   interact: '交互 / 采药 / 对话',
+  sprint: '按住奔跑疾行',
   dash: '身法闪避',
   skillQ: '斗技：吸掌',
   skillE: '斗技：八极崩',
@@ -115,6 +117,7 @@ export class SettingsManager {
   formatKeyCode(code) {
     if (!code) return '-';
     if (code === 'Space') return '空格';
+    if (code === 'ShiftLeft' || code === 'ShiftRight') return 'Shift';
     if (code === 'Tab') return 'Tab';
     if (code === 'Escape') return 'Esc';
     if (code === 'Enter') return 'Enter';

@@ -304,7 +304,7 @@ export class GameMenu {
     const inv = this.inventorySystem;
     const ch = CharactersConfig.xiaoyan;
     const currentIdx = REALM_ORDER.indexOf(p.realmId);
-    const hasJade = this.storyManager.hasFlag('bought_jade');
+    const hasVipCard = this.storyManager.hasFlag('has_vip_card');
 
     const realmNodesHtml = REALM_ORDER.map((id, idx) => {
       const r = RealmsConfig[id];
@@ -340,8 +340,8 @@ export class GameMenu {
             <p class="hero-sub">${ch.title} · ${ch.faction}</p>
             <p class="hero-bio">${ch.bio}</p>
             <div class="equip-row">
-              <span class="equip-chip ${hasJade ? 'active' : ''}">
-                ${hasJade ? '✅ 已佩戴：洗骨护心玉 (+30 气血上限)' : '⬜ 未佩戴护身宝物 (米特尔拍卖场可购)'}
+              <span class="equip-chip ${hasVipCard ? 'active' : ''}">
+                ${hasVipCard ? '✅ 持有：米特尔拍卖场贵宾卡' : '⬜ 尚未获得米特尔贵宾卡'}
               </span>
             </div>
           </div>
