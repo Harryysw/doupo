@@ -184,22 +184,12 @@ body {
   font-weight: bold;
 }
 
-.map-btn {
-  background: rgba(112, 161, 255, 0.2);
-  border: 1px solid #70a1ff;
+.location-badge {
   color: #70a1ff;
-  border-radius: 6px;
-  padding: 2px 8px;
-  font-size: 11px;
   font-weight: bold;
-  cursor: pointer;
-  pointer-events: auto;
-  transition: all 0.2s;
-}
-
-.map-btn:hover {
-  background: #70a1ff;
-  color: #121316;
+  background: rgba(112, 161, 255, 0.15);
+  padding: 1px 6px;
+  border-radius: 4px;
 }
 
 /* Boss 血条 HUD */
@@ -414,51 +404,57 @@ body {
   text-align: right;
 }
 
-/* 乌坦城全域大地图选择弹窗 */
+/* 乌坦城生动地理方位大舆图 */
 #world-map-modal {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(10, 11, 16, 0.92);
+  background: rgba(8, 10, 15, 0.94);
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: auto;
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
   z-index: 100;
 }
 
 .world-map-card {
-  width: 780px;
-  background: rgba(22, 24, 34, 0.96);
+  width: 860px;
+  background: radial-gradient(circle at center, #1b202e 0%, #0f131a 100%);
   border: 2px solid #70a1ff;
   border-radius: 20px;
-  padding: 30px 36px;
-  box-shadow: 0 0 45px rgba(112, 161, 255, 0.3);
+  padding: 26px 32px;
+  box-shadow: 0 0 50px rgba(112, 161, 255, 0.25);
 }
 
 .world-map-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
+  align-items: flex-start;
+  margin-bottom: 14px;
 }
 
 .world-map-header h2 {
-  font-size: 24px;
+  font-size: 22px;
   color: #70a1ff;
   letter-spacing: 2px;
+}
+
+.world-map-tip {
+  font-size: 13px;
+  color: #2ed573;
+  margin-top: 3px;
 }
 
 .map-close-btn {
   background: rgba(255, 71, 87, 0.2);
   border: 1px solid #ff4757;
   color: #ff4757;
-  padding: 4px 12px;
+  padding: 5px 14px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
   transition: all 0.2s;
 }
@@ -468,67 +464,130 @@ body {
   color: #fff;
 }
 
-.world-map-tip {
-  font-size: 13px;
-  color: #a4b0be;
-  margin-bottom: 24px;
+/* 地理平面视口 */
+.geo-map-viewport {
+  position: relative;
+  width: 100%;
+  height: 480px;
+  background: rgba(12, 14, 20, 0.7);
+  border: 1px solid rgba(112, 161, 255, 0.3);
+  border-radius: 14px;
+  overflow: hidden;
 }
 
-.map-nodes-container {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+/* 道路 SVG */
+.geo-map-routes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-.map-node {
-  background: rgba(18, 19, 26, 0.8);
-  border: 1px solid #333a4d;
+.map-route-line {
+  fill: none;
+  stroke: rgba(112, 161, 255, 0.35);
+  stroke-width: 4;
+  stroke-dasharray: 8, 8;
+  animation: routeDash 20s linear infinite;
+}
+
+.map-route-line.mountain {
+  stroke: rgba(46, 213, 115, 0.4);
+}
+
+.map-route-line.dungeon {
+  stroke: rgba(255, 71, 87, 0.4);
+}
+
+@keyframes routeDash {
+  to { stroke-dashoffset: -100; }
+}
+
+/* 地理据点节点 */
+.geo-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: rgba(20, 24, 34, 0.95);
+  border: 2px solid #485460;
   border-radius: 12px;
-  padding: 16px 12px;
+  padding: 8px 12px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: all 0.2s;
+  min-width: 110px;
+  transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   opacity: 0.35;
   cursor: not-allowed;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
 }
 
-.map-node.unlocked {
+.geo-node.unlocked {
   opacity: 1;
   cursor: pointer;
   border-color: #2ed573;
-  box-shadow: 0 4px 14px rgba(46, 213, 115, 0.15);
 }
 
-.map-node.unlocked:hover {
-  transform: translateY(-4px);
+.geo-node.unlocked:hover {
+  transform: translate(-50%, -50%) scale(1.08);
   border-color: #70a1ff;
-  box-shadow: 0 6px 20px rgba(112, 161, 255, 0.35);
-  background: rgba(26, 28, 40, 0.95);
+  box-shadow: 0 0 20px rgba(112, 161, 255, 0.5);
+  background: rgba(30, 36, 50, 0.98);
 }
 
-.map-node.current {
+.geo-node.current {
   border-color: #ffa502 !important;
-  box-shadow: 0 0 16px rgba(255, 165, 2, 0.4) !important;
+  box-shadow: 0 0 20px rgba(255, 165, 2, 0.5) !important;
 }
 
-.node-icon {
-  font-size: 32px;
-  margin-bottom: 8px;
+.geo-node.current::after {
+  content: '📍 当前位置';
+  position: absolute;
+  top: -22px;
+  background: #ffa502;
+  color: #121316;
+  font-size: 10px;
+  font-weight: bold;
+  padding: 1px 6px;
+  border-radius: 10px;
 }
 
-.node-title {
-  font-size: 14px;
+.geo-node.quest-target::before {
+  content: '主线 !';
+  position: absolute;
+  top: -20px;
+  right: -8px;
+  background: #ff4757;
+  color: #fff;
+  font-size: 10px;
+  font-weight: bold;
+  padding: 1px 5px;
+  border-radius: 8px;
+  animation: questBadgePulse 1s infinite alternate;
+}
+
+@keyframes questBadgePulse {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.15); }
+}
+
+.node-pin {
+  font-size: 24px;
+}
+
+.node-label {
+  font-size: 12px;
   font-weight: bold;
   color: #f1f2f6;
-  margin-bottom: 4px;
+  margin-top: 2px;
 }
 
-.node-desc {
-  font-size: 11px;
+.node-tag {
+  font-size: 10px;
   color: #8395a7;
-  line-height: 1.4;
+  margin-top: 1px;
 }
 
 /* 炼药交互小游戏模态框 */

@@ -1,4 +1,5 @@
 import { SceneRegistry } from '../data/scenes/index.js';
+import { StoryPhase } from '../core/StoryManager.js';
 import { Enemy } from '../entities/Enemy.js';
 import { Boss } from '../entities/Boss.js';
 import { NPC } from '../entities/NPC.js';
@@ -7,25 +8,21 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 场景按需加载与探索调度引擎 (SceneManager)
- * 驱动层级地图流转 (Hub与子场景)、双向互通门禁、任务状态树 (Quest Flags)、动态卸载与按需实例化
+ * 驱动层级地图流转、场景出口触发大地图、剧情阶段状态机 (StoryPhase) 演进与持久化
  */
 export class SceneManager {
-  constructor(dialogueSystem, alchemySystem, mapManager, inventorySystem) {
+  constructor(dialogueSystem, alchemySystem, mapManager, inventorySystem, storyManager) {
     this.dialogueSystem = dialogueSystem;
     this.alchemySystem = alchemySystem;
     this.mapManager = mapManager;
     this.inventorySystem = inventorySystem;
+    this.storyManager = storyManager;
 
+    this.worldMap = null; // 稍后挂载 WorldMap 实例
     this.currentSceneId = 'xiao_plaza';
     this.currentSceneData = null;
 
-    // 全局任务标志状态树 (跨场景记忆持久化)
-    this.questFlags = new Set();
-    this.clearedScenes = new Set();
-    this.firstVisitScenes = new Set(['xiao_plaza']);
-    this.claimedNpcRewards = new Set();
-
-    // 场景当前活跃实体列表
+    // 场景当前活跃实体列表 (进入动态创建，离开彻底释放)
     this.player = null;
     this.enemies = [];
     this.npcs = [];
@@ -35,12 +32,17 @@ export class SceneManager {
     // UI 挂载
     this.stageTitleEl = document.getElementById('stage-title');
     this.objectiveEl = document.getElementById('quest-objective');
+    this.locationTagEl = document.getElementById('hud-location-tag');
     this.clearModalEl = document.getElementById('stage-clear-modal');
     this.gameOverModalEl = document.getElementById('game-over-modal');
     this.promptEl = document.getElementById('interaction-prompt');
     this.promptTextEl = document.getElementById('interaction-text');
 
     this._bindEvents();
+  }
+
+  setWorldMap(worldMap) {
+    this.worldMap = worldMap;
   }
 
   setContext(player, enemies, npcs, props) {
@@ -99,39 +101,21 @@ export class SceneManager {
   }
 
   /**
-   * 返回当前所有已解锁可神行前往的场景集合
-   */
-  getUnlockedScenes() {
-    const unlocked = new Set(this.firstVisitScenes);
-    unlocked.add('xiao_plaza');
-
-    if (this.questFlags.has('tested_stone')) unlocked.add('xiao_hall');
-    if (this.questFlags.has('divorced_nalan')) unlocked.add('xiao_mountain');
-    if (this.questFlags.has('cleared_mountain')) unlocked.add('xiao_cave');
-    if (this.questFlags.has('brewed_potion')) {
-      unlocked.add('wutan_street');
-      unlocked.add('wutan_auction');
-    }
-    if (this.questFlags.has('traded_with_yafei')) unlocked.add('xiao_arena');
-    if (this.questFlags.has('defeated_xiaoning')) unlocked.add('jialie_dungeon');
-
-    return unlocked;
-  }
-
-  /**
    * 动态按需加载指定场景
-   * 彻底卸载旧场景实体，按需构建新场景的阻挡、NPC、门禁与敌人
+   * 彻底卸载旧场景实体，按需构建新场景的阻挡、状态化 NPC、门禁与敌人
    */
   loadScene(sceneId, spawnPos = null) {
-    const sceneData = SceneRegistry[sceneId];
-    if (!sceneData) {
+    const sceneFactory = SceneRegistry[sceneId];
+    if (!sceneFactory) {
       console.error(`未找到场景定义: ${sceneId}`);
       return;
     }
 
+    // 动态根据当前的剧情阶段 (StoryPhase) 产生场景数据
+    const sceneData = typeof sceneFactory === 'function' ? sceneFactory(this.storyManager) : sceneFactory;
+
     this.currentSceneId = sceneId;
     this.currentSceneData = sceneData;
-    this.firstVisitScenes.add(sceneId);
 
     // 1. 同步场景几何碰撞箱与视口边界
     if (this.mapManager) {
@@ -147,11 +131,12 @@ export class SceneManager {
       this.player.vy = 0;
     }
 
-    // 3. 更新顶部任务栏
+    // 3. 更新 HUD 任务与当前区域标签
     if (this.stageTitleEl) this.stageTitleEl.innerText = sceneData.name;
-    if (this.objectiveEl) this.objectiveEl.innerText = this._getDynamicObjective(sceneData);
+    if (this.locationTagEl) this.locationTagEl.innerText = `📍 ${sceneData.name.split('·')[0].trim()}`;
+    if (this.objectiveEl) this.objectiveEl.innerText = this.storyManager.questObjective;
 
-    // 4. 清理旧实体，按需实例化本场景 NPC
+    // 4. 清理旧实体，按需实例化本场景状态化 NPC
     this.npcs.length = 0;
     if (sceneData.npcs) {
       for (const n of sceneData.npcs) {
@@ -163,13 +148,13 @@ export class SceneManager {
     this.props.length = 0;
     this.doors.length = 0;
 
-    // 门禁传送门
+    // 场景门禁 (可能直通室内，也可能是通往大地图的出口)
     if (sceneData.doors) {
       for (const d of sceneData.doors) {
         const doorProp = new Prop(d.x, d.y, {
           propType: 'portal',
           name: d.name,
-          radius: d.radius || 30
+          radius: d.radius || 32
         });
         doorProp.doorConfig = d;
         this.doors.push(doorProp);
@@ -180,13 +165,19 @@ export class SceneManager {
     // 常规场景道具 (草药、木箱)
     if (sceneData.props) {
       for (const p of sceneData.props) {
-        this.props.push(new Prop(p.x, p.y, p));
+        // 如果该药草已经被采集过，不再重复生成
+        if (p.propType === 'herb' && this.storyManager.gatheredHerbs.has(`${sceneId}_${p.itemId}_${p.x}`)) {
+          continue;
+        }
+        const propEntity = new Prop(p.x, p.y, p);
+        propEntity.herbKey = `${sceneId}_${p.itemId}_${p.x}`;
+        this.props.push(propEntity);
       }
     }
 
-    // 6. 敌人生成 (已通关场景不再重复刷怪)
+    // 6. 敌人生成
     this.enemies.length = 0;
-    if (!this.clearedScenes.has(sceneId) && sceneData.spawns && sceneData.spawns.length > 0) {
+    if (sceneData.spawns && sceneData.spawns.length > 0) {
       for (const sp of sceneData.spawns) {
         let enemy;
         if (sp.type === 'jialienu') {
@@ -198,10 +189,10 @@ export class SceneManager {
       }
     }
 
-    // 7. 首次进入该场景时播放剧情对白
+    // 7. 进入该场景时的引导剧情对白
     if (sceneData.initialDialogues) {
       this.dialogueSystem.start(sceneData.initialDialogues, () => {
-        if (sceneData.triggerAlchemy && !this.questFlags.has('brewed_potion')) {
+        if (sceneData.triggerAlchemy && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
           this.alchemySystem.start(() => {
             this._onSceneEventCompleted(sceneData);
           });
@@ -258,22 +249,24 @@ export class SceneManager {
     if (interact.type === 'npc') {
       const npc = interact.target;
       this.dialogueSystem.start(npc.dialogues, () => {
-        if (npc.id === 'test_stone_prologue') {
-          this.questFlags.add('tested_stone');
-          this._updateObjective('测验完毕，云岚宗正堂来客！请穿过北门前往【迎客正堂】');
+        // 测验石碑考核完毕，剧情演进至退婚大戏
+        if (npc.id === 'test_stone_prologue' && this.storyManager.isPhase(StoryPhase.PHASE_0_PROLOGUE)) {
+          this.storyManager.setPhase(StoryPhase.PHASE_1_DIVORCE, '测验完毕，云岚宗正堂来客！请穿过北门前往【萧家迎客厅】');
+          this._refreshCurrentScene();
         }
-        if (npc.id === 'nalan_hall') {
-          this.questFlags.add('divorced_nalan');
-          this._updateObjective('已休纳兰嫣然！请走出大堂，前往【后山幽谷】避开喧嚣');
+        // 退婚名场面血书写毕，剧情演进至退婚落幕
+        if (npc.id === 'nalan_hall' && this.storyManager.isPhase(StoryPhase.PHASE_1_DIVORCE)) {
+          this.storyManager.setPhase(StoryPhase.PHASE_2_POST_DIVORCE, '已休纳兰嫣然！请走出大堂，前往【后山幽谷】避开纷扰');
+          this._refreshCurrentScene();
         }
-        if (npc.id === 'yafei_auction' && !this.claimedNpcRewards.has('yafei')) {
-          this.claimedNpcRewards.add('yafei');
-          this.questFlags.add('traded_with_yafei');
+        // 雅妃交易完毕，剧情演进至成人礼大比
+        if (npc.id === 'yafei_auction' && this.storyManager.isPhase(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
+          this.storyManager.setPhase(StoryPhase.PHASE_5_MARKET_TRADED, '已售出灵液获得丹药！请南下前往【萧家演武台】参加成人礼大比');
           if (this.inventorySystem) {
             this.inventorySystem.addCoins(300);
             this.inventorySystem.addPotions(2);
           }
-          this._updateObjective('成功出售极品灵液！请南下前往【萧家演武台】参加成人礼大比');
+          this._refreshCurrentScene();
         }
       });
     }
@@ -282,6 +275,9 @@ export class SceneManager {
     else if (interact.type === 'herb') {
       const prop = interact.target;
       prop.isDead = true;
+      if (prop.herbKey) {
+        this.storyManager.gatheredHerbs.add(prop.herbKey);
+      }
       if (this.inventorySystem) {
         this.inventorySystem.addHerb(prop.itemId);
       }
@@ -294,11 +290,12 @@ export class SceneManager {
       });
     }
 
-    // C. 穿过场景门禁 (带任务锁与双向回溯)
+    // C. 场景出口与门禁
     else if (interact.type === 'door') {
       const doorCfg = interact.target.doorConfig;
 
-      if (doorCfg.requireFlag && !this.questFlags.has(doorCfg.requireFlag)) {
+      // 检查剧情阶段门禁锁 (Require Phase)
+      if (doorCfg.requirePhase !== undefined && !this.storyManager.isPhaseAtLeast(doorCfg.requirePhase)) {
         globalEvents.emit('spawnDamageText', {
           x: this.player.x,
           y: this.player.y - 30,
@@ -310,8 +307,25 @@ export class SceneManager {
         return;
       }
 
-      this.loadScene(doorCfg.targetScene, doorCfg.targetSpawn);
+      // 如果该门是通往大地图的场景出口，自动呼出生动全景大地图！
+      if (doorCfg.isExitToWorldMap) {
+        if (this.worldMap) {
+          this.worldMap.open('🚪 你已抵达场景出口，请点击乌坦城已解锁据点神行前往：');
+        }
+        return;
+      }
+
+      // 否则为室内直通门（如广场直通迎客堂），直接加载
+      if (doorCfg.targetScene) {
+        this.loadScene(doorCfg.targetScene, doorCfg.targetSpawn);
+      }
     }
+  }
+
+  _refreshCurrentScene() {
+    // 在不重置主角坐标的情况下刷新本场景 NPC 状态与台词
+    const currentPos = { x: this.player.x, y: this.player.y };
+    this.loadScene(this.currentSceneId, currentPos);
   }
 
   _checkSceneEnemiesClear() {
@@ -319,16 +333,21 @@ export class SceneManager {
     const allDead = this.enemies.every((e) => e.isDead);
     if (!allDead) return;
 
-    this.clearedScenes.add(this.currentSceneId);
     const sceneData = this.currentSceneData;
+
+    // 后山魔兽除尽，开启瀑布溶洞
+    if (this.currentSceneId === 'xiao_mountain') {
+      this.storyManager.setPhase(StoryPhase.PHASE_3_MOUNTAIN_TRAINED, '后山魔兽已除！请穿过瀑布进入【瀑布隐秘溶洞】');
+    }
+    // 演武台击败萧宁，开启地牢
+    if (this.currentSceneId === 'xiao_arena') {
+      this.storyManager.setPhase(StoryPhase.PHASE_6_ARENA_VICTORY, '已正面击垮萧宁！加列家族正在洗劫暗牢仓库，速去围剿！');
+    }
+
     this._onSceneEventCompleted(sceneData);
   }
 
   _onSceneEventCompleted(sceneData) {
-    if (sceneData.setFlagOnClear) {
-      this.questFlags.add(sceneData.setFlagOnClear);
-    }
-
     if (sceneData.onCompleteDialogues) {
       this.dialogueSystem.start(sceneData.onCompleteDialogues, () => {
         if (sceneData.unlockSkills) {
@@ -342,37 +361,18 @@ export class SceneManager {
           globalEvents.emit('douqiTitleChanged', sceneData.updateDouqiText);
         }
 
+        // 炼药成功，开启坊市
+        if (sceneData.id === 'xiao_cave') {
+          this.storyManager.setPhase(StoryPhase.PHASE_4_ALCHEMY_SUCCESS, '灵液已淬体完毕！请穿过密道前往乌坦城街市');
+          this._refreshCurrentScene();
+        }
+
+        // 关底 Boss 斩杀，通关大结算
         if (sceneData.isFinalBossZone) {
+          this.storyManager.setPhase(StoryPhase.PHASE_7_DUNGEON_CLEARED);
           this._showStageClear();
         }
       });
-    }
-  }
-
-  _updateObjective(text) {
-    if (this.objectiveEl) this.objectiveEl.innerText = text;
-  }
-
-  _getDynamicObjective(sceneData) {
-    switch (sceneData.id) {
-      case 'xiao_plaza':
-        return this.questFlags.has('tested_stone') ? '请穿过正门前往【迎客正堂】' : '手抚中央魔石碑，进行斗气测验';
-      case 'xiao_hall':
-        return '直面纳兰嫣然，立下三年之约血书休书！';
-      case 'xiao_mountain':
-        return '与薰儿对话，采集草药，肃清林间赤尾狼';
-      case 'xiao_cave':
-        return '在药老指导下控温炼制【筑基灵液】';
-      case 'wutan_street':
-        return '穿过坊市，前往街道东侧【米特尔拍卖场】';
-      case 'wutan_auction':
-        return '与雅妃对话出售灵液，换取金币与回春散';
-      case 'xiao_arena':
-        return '在测验石碑亮明境界，擂台对决击垮萧宁！';
-      case 'jialie_dungeon':
-        return '突入仓库暗牢，破除霸体斩杀首领加列怒！';
-      default:
-        return '探索当前场景';
     }
   }
 

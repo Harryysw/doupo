@@ -2,6 +2,7 @@ import { Engine } from './core/Engine.js';
 import { Camera } from './core/Camera.js';
 import { Input } from './core/Input.js';
 import { MapManager } from './core/MapManager.js';
+import { StoryManager } from './core/StoryManager.js';
 import { globalEvents } from './core/EventBus.js';
 
 import { Player } from './entities/Player.js';
@@ -26,7 +27,8 @@ function initGame() {
   const input = new Input(canvas);
   input.setCamera(camera);
 
-  // 1. 初始化核心系统与实体容器
+  // 1. 初始化核心世界状态与玩法系统
+  const storyManager = new StoryManager();
   const mapManager = new MapManager();
   const inventorySystem = new InventorySystem();
 
@@ -45,12 +47,15 @@ function initGame() {
   const alchemySystem = new AlchemySystem();
 
   // 场景按需加载与探索调度引擎
-  const sceneManager = new SceneManager(dialogueSystem, alchemySystem, mapManager, inventorySystem);
+  const sceneManager = new SceneManager(dialogueSystem, alchemySystem, mapManager, inventorySystem, storyManager);
   sceneManager.setContext(player, enemies, npcs, props);
+
+  // 乌坦全景生动地理大地图
+  const worldMap = new WorldMap(sceneManager, storyManager);
+  sceneManager.setWorldMap(worldMap);
 
   const hud = new HUD();
   const damageTexts = new DamageTextManager();
-  const worldMap = new WorldMap(sceneManager); // 乌坦全景大地图
 
   // 2. 桥接全局底层事件
   globalEvents.on('triggerHitstop', (frames) => {
@@ -67,6 +72,11 @@ function initGame() {
 
   globalEvents.on('resumeGame', () => {
     engine.resume();
+  });
+
+  globalEvents.on('questObjectiveChanged', (text) => {
+    const el = document.getElementById('quest-objective');
+    if (el) el.innerText = text;
   });
 
   // 3. 注册每帧逻辑更新 (Update)
@@ -106,7 +116,7 @@ function initGame() {
       prop.draw(ctx);
     }
 
-    // 绘制 NPC
+    // 绘制状态化 NPC
     for (const npc of npcs) {
       npc.draw(ctx);
     }
