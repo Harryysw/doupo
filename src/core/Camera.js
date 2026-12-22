@@ -1,6 +1,6 @@
 /**
  * 摄像机系统
- * 支持平滑插值追踪、视口转换与屏幕震动 (Screen Shake)
+ * 支持平滑插值追踪、过场动画焦点平移(Focus)、视口转换与屏幕震动 (Screen Shake)
  */
 export class Camera {
   constructor(viewportWidth, viewportHeight) {
@@ -11,7 +11,10 @@ export class Camera {
     this.viewportWidth = viewportWidth;
     this.viewportHeight = viewportHeight;
     this.zoom = 1;
-    this.lerpSpeed = 8; // 跟随平滑度
+    this.lerpSpeed = 8;
+
+    // 过场镜头焦点覆盖
+    this.focusPoint = null;
 
     // 震屏控制
     this.shakeIntensity = 0;
@@ -24,8 +27,30 @@ export class Camera {
   }
 
   follow(target) {
+    if (this.focusPoint) {
+      this.targetX = this.focusPoint.x;
+      this.targetY = this.focusPoint.y;
+      return;
+    }
     this.targetX = target.x;
     this.targetY = target.y;
+  }
+
+  setFocus(x, y) {
+    this.focusPoint = { x, y };
+    this.targetX = x;
+    this.targetY = y;
+  }
+
+  clearFocus() {
+    this.focusPoint = null;
+  }
+
+  snapTo(x, y) {
+    this.x = x;
+    this.y = y;
+    this.targetX = x;
+    this.targetY = y;
   }
 
   shake(intensity) {
@@ -33,11 +58,10 @@ export class Camera {
   }
 
   update(dt) {
-    // 平滑插值跟随
-    this.x += (this.targetX - this.x) * this.lerpSpeed * dt;
-    this.y += (this.targetY - this.y) * this.lerpSpeed * dt;
+    const speed = this.focusPoint ? 5.5 : this.lerpSpeed;
+    this.x += (this.targetX - this.x) * Math.min(1, speed * dt);
+    this.y += (this.targetY - this.y) * Math.min(1, speed * dt);
 
-    // 震屏衰减
     if (this.shakeIntensity > 0) {
       this.shakeIntensity *= Math.pow(this.shakeDecay, dt * 60);
       if (this.shakeIntensity < 0.5) this.shakeIntensity = 0;
@@ -46,7 +70,6 @@ export class Camera {
 
   apply(ctx) {
     ctx.save();
-    // 居中偏移
     const centerX = this.viewportWidth / 2;
     const centerY = this.viewportHeight / 2;
 

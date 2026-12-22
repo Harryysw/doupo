@@ -8,7 +8,7 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 场景按需加载与探索调度引擎 (SceneManager)
- * 驱动层级地图流转、两段式演武台/两波次暗牢Boss战、采药与木箱持久化及境界真实成长
+ * 驱动层级地图流转、入场自动过场演出(Cutscene)、两段式演武台/两波次暗牢Boss战与境界成长
  */
 export class SceneManager {
   constructor(dialogueSystem, alchemySystem, mapManager, inventorySystem, storyManager) {
@@ -22,14 +22,12 @@ export class SceneManager {
     this.currentSceneId = 'xiao_plaza';
     this.currentSceneData = null;
 
-    // 场景当前活跃实体列表
     this.player = null;
     this.enemies = [];
     this.npcs = [];
     this.props = [];
     this.doors = [];
 
-    // 暗牢波次状态 (1 = 前排刀手+弩手, 2 = 加列怒Boss登场)
     this.dungeonWave = 0;
 
     // UI 挂载
@@ -77,14 +75,12 @@ export class SceneManager {
       this._checkSceneEnemiesClear();
     });
 
-    // 木箱破坏持久化，避免重复刷金币/药水
     globalEvents.on('propDestroyed', (prop) => {
       if (prop && prop.propKey) {
         this.storyManager.brokenProps.add(prop.propKey);
       }
     });
 
-    // 玩家死亡事件监听
     globalEvents.on('playerDied', () => {
       globalEvents.emit('pauseGame');
       globalEvents.emit('resetInput');
@@ -94,7 +90,6 @@ export class SceneManager {
       }
     });
 
-    // 原地复活
     const btnRevive = document.getElementById('btn-revive');
     if (btnRevive) {
       btnRevive.addEventListener('click', () => {
@@ -105,7 +100,6 @@ export class SceneManager {
       });
     }
 
-    // 重战本场景
     const btnRetry = document.getElementById('btn-retry');
     if (btnRetry) {
       btnRetry.addEventListener('click', () => {
@@ -117,7 +111,6 @@ export class SceneManager {
       });
     }
 
-    // 通关重开
     const restartBtn = document.getElementById('btn-restart');
     if (restartBtn) {
       restartBtn.addEventListener('click', () => {
@@ -130,7 +123,7 @@ export class SceneManager {
     this.loadScene('xiao_plaza', { x: 0, y: 120 });
   }
 
-  loadScene(sceneId, spawnPos = null) {
+  loadScene(sceneId, spawnPos = null, isSilentRefresh = false) {
     const sceneFactory = SceneRegistry[sceneId];
     if (!sceneFactory) {
       console.error(`未找到场景定义: ${sceneId}`);
@@ -143,21 +136,25 @@ export class SceneManager {
     this.currentSceneData = sceneData;
     this.dungeonWave = sceneId === 'jialie_dungeon' ? 1 : 0;
 
-    // 通知全局清理旧场景残留投射物、特效与Boss血条
-    globalEvents.emit('sceneChanged', { sceneId });
+    if (!isSilentRefresh) {
+      globalEvents.emit('sceneChanged', { sceneId });
+    }
 
     // 1. 同步场景几何碰撞箱、视口边界与主题配色
     if (this.mapManager) {
       this.mapManager.setZone(sceneId, sceneData.bounds, sceneData.obstacles || [], sceneData.sceneTheme);
     }
 
-    // 2. 将主角定位到指定或默认出生点
+    // 2. 将主角定位到指定或默认出生点，并立即对齐摄像机
     if (this.player) {
       const pos = spawnPos || sceneData.defaultSpawn || { x: 0, y: 0 };
       this.player.x = pos.x;
       this.player.y = pos.y;
       this.player.vx = 0;
       this.player.vy = 0;
+      if (!isSilentRefresh) {
+        globalEvents.emit('cameraSnap', { x: pos.x, y: pos.y });
+      }
     }
 
     // 3. 更新 HUD 标题、地区与任务目标
@@ -169,7 +166,7 @@ export class SceneManager {
       this.objectiveEl.innerText = this.storyManager.questObjective;
     }
 
-    // 4. 按需实例化本场景状态化 NPC
+    // 4. 实例化本场景状态化 NPC
     this.npcs.length = 0;
     if (sceneData.npcs) {
       for (const n of sceneData.npcs) {
@@ -211,19 +208,81 @@ export class SceneManager {
     this.enemies.length = 0;
     this._spawnEnemies(sceneData.spawns || []);
 
-    // 7. 场景入场引导剧情对白
-    if (sceneData.initialDialogues) {
-      this.dialogueSystem.start(sceneData.initialDialogues, () => {
-        if (sceneData.triggerAlchemy && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
-          this.alchemySystem.start((result) => {
-            if (result && result.quality === 'perfect' && this.inventorySystem) {
-              this.inventorySystem.addPotions(1);
-            }
-            this._onSceneEventCompleted(sceneData);
-          });
-        }
-      });
+    if (isSilentRefresh) return;
+
+    // 7. 入场自动过场演出 (Cutscene) —— 玩家踏入场景即自动播放，无需四处寻找触发点
+    if (sceneData.onEnterCutscene && sceneData.onEnterCutscene.dialogues) {
+      const cutscene = sceneData.onEnterCutscene;
+      this.dialogueSystem.start(
+        cutscene.dialogues,
+        () => {
+          this._handleCutsceneAction(cutscene.onCompleteAction, sceneData);
+        },
+        { isCutscene: true }
+      );
+      return;
     }
+
+    // 兼容常规入场引导对白
+    if (sceneData.initialDialogues) {
+      this.dialogueSystem.start(
+        sceneData.initialDialogues,
+        () => {
+          if (sceneData.triggerAlchemy && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
+            this._startCaveAlchemy(sceneData);
+          }
+        },
+        { isCutscene: true }
+      );
+    }
+  }
+
+  _handleCutsceneAction(action, sceneData) {
+    if (!action) return;
+
+    // 正堂退婚过场演完 -> 自动推进退婚落幕，纳兰与葛叶离场
+    if (action === 'completeDivorce' && this.storyManager.isPhase(StoryPhase.PHASE_1_DIVORCE)) {
+      this.storyManager.setPhase(
+        StoryPhase.PHASE_2_POST_DIVORCE,
+        '已当众休掉纳兰嫣然！走出正堂南门或按 [M] 前往【萧家后山幽谷】'
+      );
+      this._refreshCurrentScene();
+      return;
+    }
+
+    // 米特尔拍卖场黑袍鉴宝过场演完 -> 自动发放300金币+2回春散，开放补给柜台与演武台
+    if (action === 'completeAuctionTrade' && this.storyManager.isPhase(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
+      this.storyManager.setPhase(
+        StoryPhase.PHASE_5_MARKET_TRADED,
+        '已售出灵液获 300 金币与 2 回春散！可在两侧柜台补给，再前往【萧家演武台】'
+      );
+      if (this.inventorySystem) {
+        this.inventorySystem.addCoins(300);
+        this.inventorySystem.addPotions(2);
+      }
+      this._refreshCurrentScene();
+      return;
+    }
+
+    // 乌坦坊市首次进场传音完成
+    if (action === 'markStreetIntro') {
+      this.storyManager.addFlag('street_intro_done');
+      return;
+    }
+
+    // 瀑布溶洞药老现身过场演完 -> 直接进入控火炼药
+    if (action === 'startAlchemy' && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
+      this._startCaveAlchemy(sceneData);
+    }
+  }
+
+  _startCaveAlchemy(sceneData) {
+    this.alchemySystem.start((result) => {
+      if (result && result.quality === 'perfect' && this.inventorySystem) {
+        this.inventorySystem.addPotions(1);
+      }
+      this._onSceneEventCompleted(sceneData);
+    });
   }
 
   _spawnEnemies(spawns) {
@@ -239,7 +298,6 @@ export class SceneManager {
     let activeInteract = null;
     let bestDist = Infinity;
 
-    // 1. 寻找距离最近的 NPC
     for (const npc of this.npcs) {
       npc.update(dt, this.player);
       if (npc.isNearby) {
@@ -251,7 +309,6 @@ export class SceneManager {
       }
     }
 
-    // 2. 寻找距离最近的草药或门禁
     for (let i = this.props.length - 1; i >= 0; i--) {
       const p = this.props[i];
       if (p.isDead) continue;
@@ -268,7 +325,6 @@ export class SceneManager {
       }
     }
 
-    // 3. 显示提示与 [F] 触发
     if (activeInteract) {
       if (this.promptEl) {
         this.promptEl.classList.remove('hidden');
@@ -288,7 +344,6 @@ export class SceneManager {
     if (interact.type === 'npc') {
       const npc = interact.target;
 
-      // 拍卖场丹药柜台：80金币购回春散
       if (npc.id === 'auction_potion_shop') {
         if (this.inventorySystem.spendCoins(80)) {
           this.inventorySystem.addPotions(1);
@@ -299,7 +354,6 @@ export class SceneManager {
         return;
       }
 
-      // 拍卖场宝物柜台：150金币购【洗骨护心玉】(永久 +30 气血上限)
       if (npc.id === 'auction_jade_shop') {
         if (this.storyManager.hasFlag('bought_jade')) {
           globalEvents.emit('spawnDamageText', { x: this.player.x, y: this.player.y - 24, text: '护心玉已佩戴生效！', color: '#ffa502', size: 16 });
@@ -316,36 +370,31 @@ export class SceneManager {
         return;
       }
 
-      this.dialogueSystem.start(npc.dialogues, () => {
-        // 1. 魔石碑测验完毕 -> 开启正堂退婚
-        if (npc.id === 'test_stone_prologue' && this.storyManager.isPhase(StoryPhase.PHASE_0_PROLOGUE)) {
-          this.storyManager.setPhase(StoryPhase.PHASE_1_DIVORCE, '测验完毕，云岚宗正堂来客！请穿过北门前往【萧家迎客厅】');
-          this._refreshCurrentScene();
-        }
-        // 2. 退婚血书写毕 -> 开启后山幽谷
-        if (npc.id === 'nalan_hall' && this.storyManager.isPhase(StoryPhase.PHASE_1_DIVORCE)) {
-          this.storyManager.setPhase(StoryPhase.PHASE_2_POST_DIVORCE, '已休纳兰嫣然！走出正堂按 [M] 或走南门出口前往【萧家后山幽谷】');
-          this._refreshCurrentScene();
-        }
-        // 3. 雅妃交易完毕 -> 获金币与回春散 + 开启丹药补给与成人礼演武台
-        if (npc.id === 'yafei_auction' && this.storyManager.isPhase(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
-          this.storyManager.setPhase(StoryPhase.PHASE_5_MARKET_TRADED, '已售出灵液！可在柜台补给丹药/护心玉，再南下前往【萧家演武台】');
-          if (this.inventorySystem) {
-            this.inventorySystem.addCoins(300);
-            this.inventorySystem.addPotions(2);
+      const isMajorEvent =
+        (npc.id === 'test_stone_prologue' && this.storyManager.isPhase(StoryPhase.PHASE_0_PROLOGUE)) ||
+        (npc.id === 'test_stone_arena' && !this.storyManager.hasFlag('arena_verified'));
+
+      this.dialogueSystem.start(
+        npc.dialogues,
+        () => {
+          // 1. 魔石碑测验完毕 -> 开启正堂退婚
+          if (npc.id === 'test_stone_prologue' && this.storyManager.isPhase(StoryPhase.PHASE_0_PROLOGUE)) {
+            this.storyManager.setPhase(StoryPhase.PHASE_1_DIVORCE, '测验完毕，云岚宗登门！请穿过北门进入【萧家迎客厅】');
+            this._refreshCurrentScene();
           }
-          this._refreshCurrentScene();
-        }
-        // 4. 演武台魔石碑验真 -> 震惊全族后正式开战刷出萧宁！
-        if (npc.id === 'test_stone_arena' && this.storyManager.isPhase(StoryPhase.PHASE_5_MARKET_TRADED) && !this.storyManager.hasFlag('arena_verified')) {
-          this.storyManager.addFlag('arena_verified');
-          this.storyManager.setObjective('成人礼擂台战：击溃服用增气丹的萧宁与跟班！');
-          if (this.currentSceneData && this.currentSceneData.arenaBattleSpawns) {
-            this._spawnEnemies(this.currentSceneData.arenaBattleSpawns);
-            globalEvents.emit('triggerScreenShake', 10);
+          // 2. 演武台魔石碑验真 -> 震惊全族后正式开战刷出萧宁！
+          if (npc.id === 'test_stone_arena' && this.storyManager.isPhase(StoryPhase.PHASE_5_MARKET_TRADED) && !this.storyManager.hasFlag('arena_verified')) {
+            this.storyManager.addFlag('arena_verified');
+            this.storyManager.setObjective('成人礼擂台战：击溃服用增气丹的萧宁与跟班！');
+            npc.isQuestTarget = false;
+            if (this.currentSceneData && this.currentSceneData.arenaBattleSpawns) {
+              this._spawnEnemies(this.currentSceneData.arenaBattleSpawns);
+              globalEvents.emit('triggerScreenShake', 10);
+            }
           }
-        }
-      });
+        },
+        { isCutscene: isMajorEvent }
+      );
     }
 
     // B. 采集药材
@@ -408,14 +457,19 @@ export class SceneManager {
         StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
         '灵草已齐、赤尾狼已除！指间黑戒异动，请前往南侧瀑布进入【隐秘溶洞】'
       );
-      this.dialogueSystem.start([
-        {
-          speaker: '萧炎',
-          avatar: '炎',
-          avatarBg: '#ff4757',
-          text: '【指间黑色古戒微微发烫】“紫叶兰草与洗髓花皆已采齐，赤尾狼也肃清了……瀑布后方竟传出一股奇异波动，去看看！”'
-        }
-      ]);
+      this.dialogueSystem.start(
+        [
+          {
+            speaker: '萧炎',
+            avatar: '炎',
+            avatarBg: '#ff4757',
+            text: '【指间黑色古戒微微发烫】“紫叶兰草与洗髓花皆已采齐，赤尾狼也肃清了……南边瀑布后方竟传出一股奇异波动，去看看！”',
+            shake: 6
+          }
+        ],
+        null,
+        { isCutscene: true }
+      );
     } else {
       this.storyManager.setObjective(this.storyManager.getMountainTrialObjective());
     }
@@ -423,7 +477,7 @@ export class SceneManager {
 
   _refreshCurrentScene() {
     const currentPos = { x: this.player.x, y: this.player.y };
-    this.loadScene(this.currentSceneId, currentPos);
+    this.loadScene(this.currentSceneId, currentPos, true);
   }
 
   _checkSceneEnemiesClear() {
@@ -434,25 +488,26 @@ export class SceneManager {
 
     const sceneData = this.currentSceneData;
 
-    // 1. 加列暗牢第一波小怪清完 -> 触发第二波 Boss 加列怒暴怒登场！
     if (this.currentSceneId === 'jialie_dungeon' && this.dungeonWave === 1) {
       this.dungeonWave = 2;
       this.storyManager.setObjective('关底决战：用 [E]八极崩 击碎加列怒的蓝色霸体，斩杀一星斗师！');
-      this.dialogueSystem.start(sceneData.bossIntroDialogues, () => {
-        this._spawnEnemies(sceneData.bossSpawns || []);
-        globalEvents.emit('triggerScreenShake', 12);
-      });
+      this.dialogueSystem.start(
+        sceneData.bossIntroDialogues,
+        () => {
+          this._spawnEnemies(sceneData.bossSpawns || []);
+          globalEvents.emit('triggerScreenShake', 12);
+        },
+        { isCutscene: true }
+      );
       return;
     }
 
-    // 2. 演武台击败萧宁 -> 突破斗之气九段，解锁 [R]吹火掌
     if (this.currentSceneId === 'xiao_arena' && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY)) {
       this.storyManager.setPhase(StoryPhase.PHASE_6_ARENA_VICTORY, '已正面击垮萧宁！加列家族正洗劫暗牢仓库，请南下围剿加列怒！');
       this._onSceneEventCompleted(sceneData);
       return;
     }
 
-    // 3. 加列暗牢斩杀加列怒 -> 晋升一星斗者，通关结算
     if (this.currentSceneId === 'jialie_dungeon' && this.dungeonWave === 2) {
       this._onSceneEventCompleted(sceneData);
     }
@@ -487,7 +542,7 @@ export class SceneManager {
     };
 
     if (sceneData.onCompleteDialogues) {
-      this.dialogueSystem.start(sceneData.onCompleteDialogues, finalize);
+      this.dialogueSystem.start(sceneData.onCompleteDialogues, finalize, { isCutscene: true });
     } else {
       finalize();
     }

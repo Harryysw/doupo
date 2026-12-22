@@ -2,6 +2,7 @@ import { StoryPhase } from '../../core/StoryManager.js';
 
 /**
  * 场景 0：萧家测验广场 (随剧情阶段动态演进)
+ * 开局过场聚焦中央魔石碑，并点亮金色 [!] 交互标记，让玩家一眼明确目标
  */
 export function getXiaoPlazaScene(storyManager) {
   const phase = storyManager ? storyManager.phase : StoryPhase.PHASE_0_PROLOGUE;
@@ -36,11 +37,13 @@ export function getXiaoPlazaScene(storyManager) {
       x: 0,
       y: -170,
       promptText: '手抚魔石注入斗气',
+      isQuestTarget: true,
       dialogues: [
         {
           speaker: '中年测验员',
           avatar: '考',
           avatarBg: '#57606f',
+          focusPos: { x: 0, y: -170 },
           text: '【看着石碑上闪烁的五个大字，凉飕飕宣布】——“【斗之力，三段！】级别：低级！”',
           shake: 6
         },
@@ -60,7 +63,8 @@ export function getXiaoPlazaScene(storyManager) {
           speaker: '传讯族丁',
           avatar: '丁',
           avatarBg: '#7f8c8d',
-          text: '【匆忙跑来】“三少爷！云岚宗的纳兰小姐带着执事登门了，族长脸色铁青，速去北边迎客正堂！”'
+          focusPos: { x: 0, y: -360 },
+          text: '【匆忙跑来】“三少爷！云岚宗的纳兰小姐带着执事登门了，族长脸色铁青，速穿过北门去【迎客正堂】！”'
         }
       ]
     });
@@ -143,7 +147,6 @@ export function getXiaoPlazaScene(storyManager) {
     }
   }
 
-  // 萧薰儿：台词随阶段演进
   const xunerText =
     phase === StoryPhase.PHASE_0_PROLOGUE
       ? '【一袭紫裙，绝美脱俗】“萧炎哥哥，去测验石碑吧。不管结果如何，在薰儿心中，你永远是那个不可战胜的萧炎哥哥。”'
@@ -191,7 +194,7 @@ export function getXiaoPlazaScene(storyManager) {
         y: -390,
         radius: 32,
         targetScene: 'xiao_hall',
-        targetSpawn: { x: 0, y: 220 },
+        targetSpawn: { x: 0, y: 200 },
         isExitToWorldMap: false,
         requirePhase: StoryPhase.PHASE_1_DIVORCE,
         lockedReason: '年度斗气测验尚未完成，请先至中央【漆黑测验魔石碑】前测试！'
@@ -209,19 +212,23 @@ export function getXiaoPlazaScene(storyManager) {
     ],
     props: [],
     spawns: [],
-    initialDialogues: phase === StoryPhase.PHASE_0_PROLOGUE ? [
-      {
-        speaker: '旁白',
-        avatar: '引',
-        avatarBg: '#2c3e50',
-        text: '“加玛帝国乌坦城，萧家广场。巨大的黑色魔石碑耸立在中央，数百名族人聚集在侧，一年一度的斗气测验正在进行……”'
-      },
-      {
-        speaker: '中年测验员',
-        avatar: '考',
-        avatarBg: '#57606f',
-        text: '“下一位，萧炎！上前手按魔石碑！”'
-      }
-    ] : null
+    onEnterCutscene: phase === StoryPhase.PHASE_0_PROLOGUE ? {
+      dialogues: [
+        {
+          speaker: '旁白',
+          avatar: '引',
+          avatarBg: '#2c3e50',
+          focusPos: { x: 0, y: -170 },
+          text: '“加玛帝国乌坦城，萧家广场。巨大的黑色魔石碑耸立在中央，一年一度的斗气测验正在进行……”'
+        },
+        {
+          speaker: '中年测验员',
+          avatar: '考',
+          avatarBg: '#57606f',
+          focusPos: { x: 0, y: -170 },
+          text: '“下一位，萧炎！走上前来手按【漆黑测验魔石碑】(按 [F] 交互)！”'
+        }
+      ]
+    } : null
   };
 }

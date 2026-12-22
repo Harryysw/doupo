@@ -30,6 +30,7 @@ export function getXiaoArenaScene(storyManager) {
         x: 0,
         y: -250,
         promptText: isVerified ? '查看璀璨金光' : '手抚魔石考核',
+        isQuestTarget: !isVerified && !isDefeated,
         dialogues: isVerified ? [
           {
             speaker: '测验魔石碑',
@@ -42,6 +43,7 @@ export function getXiaoArenaScene(storyManager) {
             speaker: '中年测验员',
             avatar: '考',
             avatarBg: '#57606f',
+            focusPos: { x: 0, y: -250 },
             text: '【手掌剧颤，失声惊叫】“金光……璀璨夺目！【斗之气：七段！】级别：高级！！”',
             shake: 10
           },
@@ -55,6 +57,7 @@ export function getXiaoArenaScene(storyManager) {
             speaker: '萧宁',
             avatar: '宁',
             avatarBg: '#8854d0',
+            focusPos: { x: 0, y: -150 },
             text: '【气急败坏吞下一枚增气丹，周身青光暴涨】“我不信！魔石碑坏了不成？擂台拳脚见真章，萧炎，尝尝我的【木石拳】！”',
             shake: 8
           },
@@ -89,17 +92,19 @@ export function getXiaoArenaScene(storyManager) {
         lockedReason: '请先在魔石碑验明境界，并在演武台上正面击垮萧宁！'
       }
     ],
-    // 未验真时和平入场，验真后立即刷出萧宁开战；若验真后死亡重试则直接开战
     spawns: !isDefeated && isVerified ? arenaBattleSpawns : [],
     arenaBattleSpawns,
-    initialDialogues: !isDefeated && !isVerified ? [
-      {
-        speaker: '大长老',
-        avatar: '老',
-        avatarBg: '#57606f',
-        text: '“族规严明！成人礼考核，先至正北【测验魔石碑】前亮明境界，再登擂台比武决胜！”'
-      }
-    ] : null,
+    onEnterCutscene: !isDefeated && !isVerified ? {
+      dialogues: [
+        {
+          speaker: '大长老',
+          avatar: '老',
+          avatarBg: '#57606f',
+          focusPos: { x: 0, y: -250 },
+          text: '“族规严明！成人礼考核，先至正北【测验魔石碑】前亮明境界(按 [F] 交互)，再登擂台比武决胜！”'
+        }
+      ]
+    } : null,
     onCompleteDialogues: [
       {
         speaker: '萧宁',
@@ -119,6 +124,7 @@ export function getXiaoArenaScene(storyManager) {
         speaker: '药老',
         avatar: '药',
         avatarBg: '#3742fa',
+        focusPos: { x: 0, y: 350 },
         text: '“炎儿，加列家族正派斗师加列怒秘密洗劫萧家坊市暗牢！此战关乎家族存亡，速从南门前往斩除恶徒！”'
       }
     ],

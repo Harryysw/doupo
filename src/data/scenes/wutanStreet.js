@@ -2,6 +2,7 @@ import { StoryPhase } from '../../core/StoryManager.js';
 
 export function getWutanStreetScene(storyManager) {
   const isTraded = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_5_MARKET_TRADED) : false;
+  const streetIntroDone = storyManager ? storyManager.hasFlag('street_intro_done') : false;
 
   return {
     id: 'wutan_street',
@@ -67,13 +68,24 @@ export function getWutanStreetScene(storyManager) {
         y: 400,
         radius: 32,
         targetScene: 'xiao_arena',
-        targetSpawn: { x: 0, y: -280 },
+        targetSpawn: { x: 0, y: 240 },
         isExitToWorldMap: false,
         requirePhase: StoryPhase.PHASE_5_MARKET_TRADED,
-        lockedReason: '家族成人礼大比在即，请先到米特尔拍卖行将灵液换取金币与救命丹药！'
+        lockedReason: '家族成人礼大比在即，请先到东侧米特尔拍卖行将灵液换取金币与救命丹药！'
       }
     ],
     spawns: [],
-    initialDialogues: null
+    onEnterCutscene: !isTraded && !streetIntroDone ? {
+      onCompleteAction: 'markStreetIntro',
+      dialogues: [
+        {
+          speaker: '药老',
+          avatar: '药',
+          avatarBg: '#3742fa',
+          focusPos: { x: 480, y: 0 },
+          text: '“炎儿，裹紧黑袍收敛气息！东边那座大门便是【米特尔拍卖场】，速去将筑基灵液出手换取金币与实战丹药！”'
+        }
+      ]
+    } : null
   };
 }

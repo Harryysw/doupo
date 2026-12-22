@@ -59,27 +59,33 @@ export function getXiaoCaveScene(storyManager) {
     ],
     props: [],
     spawns: [],
-    triggerAlchemy: !isAlchemyDone,
-    initialDialogues: !isAlchemyDone ? [
-      {
-        speaker: '神秘白光',
-        avatar: '戒',
-        avatarBg: '#3742fa',
-        text: '【嗡——！指间的黑色骨戒骤然绽放森白冷火，一位白袍白发、虚幻飘渺的老者缓缓浮现于溶洞半空……】',
-        shake: 8
-      },
-      {
-        speaker: '药老',
-        avatar: '药',
-        avatarBg: '#3742fa',
-        text: '“嘿嘿，小娃娃，三年斗气温养，老夫这具残魂方能复苏。拜我为师，今日便教你用刚采的灵草炼制【筑基灵液】！”'
-      }
-    ] : null,
+    // 一进入溶洞自动触发药老苏醒过场 -> 无缝衔接到控火炼药
+    onEnterCutscene: !isAlchemyDone ? {
+      onCompleteAction: 'startAlchemy',
+      dialogues: [
+        {
+          speaker: '神秘白光',
+          avatar: '戒',
+          avatarBg: '#3742fa',
+          focusPos: { x: 0, y: -110 },
+          shake: 8,
+          text: '【嗡——！指间的黑色骨戒骤然绽放森白冷火，一位白袍白发、虚幻飘渺的老者缓缓浮现于溶洞半空……】'
+        },
+        {
+          speaker: '药老',
+          avatar: '药',
+          avatarBg: '#3742fa',
+          focusPos: { x: 0, y: -110 },
+          text: '“嘿嘿，小娃娃，三年斗气温养，老夫这具残魂方能复苏。拜我为师，今日便教你用刚采的灵草炼制【筑基灵液】！”'
+        }
+      ]
+    } : null,
     onCompleteDialogues: [
       {
         speaker: '药老',
         avatar: '药',
         avatarBg: '#3742fa',
+        focusPos: { x: 0, y: -110 },
         text: '“妙绝！头一遭炼药便将筑基灵液萃取大成！速将灵液倾入木桶沐浴，洗经伐髓，重开郁结经脉！”'
       },
       {

@@ -1,5 +1,10 @@
 import { StoryPhase } from '../../core/StoryManager.js';
 
+/**
+ * 场景 5：米特尔拍卖场 · 鉴宝内厅
+ * 首次携筑基灵液踏入内厅时自动触发【黑袍鉴宝·雅妃交易】过场动画，
+ * 过场结束后自动发放 300 金币与 2 瓶回春散，并开放两侧补给柜台。
+ */
 export function getWutanAuctionScene(storyManager) {
   const isTraded = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_5_MARKET_TRADED) : false;
   const boughtJade = storyManager ? storyManager.hasFlag('bought_jade') : false;
@@ -13,51 +18,18 @@ export function getWutanAuctionScene(storyManager) {
       color: '#e84118',
       x: 0,
       y: -210,
-      promptText: isTraded ? '闲聊叙旧' : '出售筑基灵液',
-      dialogues: isTraded ? [
+      promptText: '闲聊叙旧',
+      dialogues: [
         {
           speaker: '雅妃',
           avatar: '雅',
           avatarBg: '#e84118',
           text: '【红唇微勾，美眸顾盼生辉】“黑袍弟弟，大厅两侧柜台已为您备好【回春散】与【洗骨护心玉】，带着充足补给再去萧家成人礼吧～”'
         }
-      ] : [
-        {
-          speaker: '雅妃',
-          avatar: '雅',
-          avatarBg: '#e84118',
-          text: '【旗袍紧裹，身姿曼妙】“这位黑袍先生，您拿出的这瓶绿色药液，真有加速斗之气凝聚的神效？”'
-        },
-        {
-          speaker: '谷尼大师',
-          avatar: '尼',
-          avatarBg: '#27ae60',
-          text: '【手持银针，满面骇然】“天……药气凝而不散，纯度至少在九成五！能让斗之气加速凝聚……这绝对是至少三品以上炼药大师的手笔！”',
-          shake: 6
-        },
-        {
-          speaker: '萧炎(压低嗓音)',
-          avatar: '炎',
-          avatarBg: '#2f3542',
-          text: '“小丫头，老夫初来乌坦城，换些金币与基础丹药花花，开个价吧。”'
-        },
-        {
-          speaker: '雅妃',
-          avatar: '雅',
-          avatarBg: '#e84118',
-          text: '“先生说笑了！米特尔拍卖行当场以 300 金币高价收购，并奉上两瓶特制【回春散】结个善缘，大厅柜台随时为您开放补给！”'
-        },
-        {
-          speaker: '系统提示',
-          avatar: '★',
-          avatarBg: '#ffa502',
-          text: '【交易达成】获得【300金币】与【2瓶回春散】！按 [1] 键可快捷回血，也可在两侧柜台用金币购买补给！'
-        }
       ]
     }
   ];
 
-  // 交易完成后开放轻量补给柜台，盘活金币经济
   if (isTraded) {
     npcs.push({
       id: 'auction_potion_shop',
@@ -110,6 +82,46 @@ export function getWutanAuctionScene(storyManager) {
     ],
     props: [],
     spawns: [],
-    initialDialogues: null
+    // 首次步入鉴宝厅自动触发黑袍鉴宝过场动画
+    onEnterCutscene: !isTraded ? {
+      onCompleteAction: 'completeAuctionTrade',
+      dialogues: [
+        {
+          speaker: '雅妃',
+          avatar: '雅',
+          avatarBg: '#e84118',
+          focusPos: { x: 0, y: -200 },
+          text: '【一袭大红旗袍迎面走来，笑靥如花】“欢迎光临米特尔拍卖场！这位黑袍先生，您拿出的这瓶碧绿药液，真有加速斗之气凝聚的神效？”'
+        },
+        {
+          speaker: '谷尼大师',
+          avatar: '尼',
+          avatarBg: '#27ae60',
+          focusPos: { x: 0, y: -180 },
+          shake: 6,
+          text: '【手持银针滴液验药，满面骇然】“天……药气凝而不散，纯度至少在九成五！这绝对是三品以上炼药大师的手笔！”'
+        },
+        {
+          speaker: '萧炎(黑袍压低嗓音)',
+          avatar: '炎',
+          avatarBg: '#2f3542',
+          focusPos: { x: -240, y: 0 },
+          text: '“小丫头，老夫初来乌坦城，换些金币与基础丹药花花，开个价吧。”'
+        },
+        {
+          speaker: '雅妃',
+          avatar: '雅',
+          avatarBg: '#e84118',
+          focusPos: { x: 0, y: -200 },
+          text: '“先生说笑了！米特尔拍卖行当场以 300 金币高价收购，并奉上两瓶特制【回春散】结个善缘！大厅两侧柜台还为您备好了丹药与洗骨护心玉！”'
+        },
+        {
+          speaker: '系统提示',
+          avatar: '★',
+          avatarBg: '#ffa502',
+          text: '【交易达成】获得【300金币】与【2瓶回春散】！按 [1] 键可快捷回血，也可先在两侧柜台消费强化，再前往【萧家演武台】！'
+        }
+      ]
+    } : null
   };
 }

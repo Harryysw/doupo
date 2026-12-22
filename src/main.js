@@ -28,7 +28,6 @@ function initGame() {
   const input = new Input(canvas);
   input.setCamera(camera);
 
-  // 窗口缩放时同步摄像机视口，防止鼠标瞄准偏移
   engine.setResizeCallback((w, h) => {
     camera.resize(w, h);
   });
@@ -53,18 +52,15 @@ function initGame() {
   const dialogueSystem = new DialogueSystem();
   const alchemySystem = new AlchemySystem();
 
-  // 场景按需加载与探索调度引擎
   const sceneManager = new SceneManager(dialogueSystem, alchemySystem, mapManager, inventorySystem, storyManager);
   sceneManager.setContext(player, enemies, npcs, props);
 
-  // 乌坦全景生动地理大地图
   const worldMap = new WorldMap(sceneManager, storyManager);
   sceneManager.setWorldMap(worldMap);
 
   const hud = new HUD();
   const damageTexts = new DamageTextManager();
 
-  // 同步初始化玩家初始状态到 HUD
   globalEvents.emit('playerHpChanged', { hp: player.hp, maxHp: player.maxHp });
   globalEvents.emit('douqiTitleChanged', player.douqiTitle);
   globalEvents.emit('playerDouqiChanged', { douqi: player.douqi, maxDouqi: player.maxDouqi });
@@ -76,6 +72,18 @@ function initGame() {
 
   globalEvents.on('triggerScreenShake', (intensity) => {
     camera.shake(intensity);
+  });
+
+  globalEvents.on('cameraFocus', ({ x, y }) => {
+    camera.setFocus(x, y);
+  });
+
+  globalEvents.on('cameraClearFocus', () => {
+    camera.clearFocus();
+  });
+
+  globalEvents.on('cameraSnap', ({ x, y }) => {
+    camera.snapTo(x, y);
   });
 
   globalEvents.on('pauseGame', () => {
@@ -94,6 +102,7 @@ function initGame() {
     combatSystem.clearProjectiles();
     skillSystem.clearEffects();
     vfxSystem.clear();
+    camera.clearFocus();
   });
 
   globalEvents.on('questObjectiveChanged', (text) => {
@@ -127,7 +136,11 @@ function initGame() {
 
   // 4. 注册每帧渲染流程 (Render)
   engine.setRenderCallback((ctx, dt) => {
-    // 暂停态下仍驱动对话打字机与炼药小游戏
+    // 暂停态下仍驱动对话打字机、过场镜头平移/震屏与炼药小游戏
+    if (engine.isPaused) {
+      camera.follow(player);
+      camera.update(dt);
+    }
     dialogueSystem.update(dt);
     alchemySystem.update(dt);
 

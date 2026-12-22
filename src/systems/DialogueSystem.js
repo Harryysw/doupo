@@ -1,8 +1,8 @@
 import { globalEvents } from '../core/EventBus.js';
 
 /**
- * 剧情对话系统
- * 支持打字机节奏、点击/[空格]/[Enter]/[F] 推进、震屏演出以及防按键穿透
+ * 剧情对话与过场演出系统
+ * 支持打字机节奏、点击/[空格]/[Enter]/[F] 推进、过场电影黑边、镜头焦点平移、震屏演出与防按键穿透
  */
 export class DialogueSystem {
   constructor() {
@@ -10,15 +10,18 @@ export class DialogueSystem {
     this.avatarEl = document.getElementById('dialogue-avatar');
     this.nameEl = document.getElementById('dialogue-name');
     this.contentEl = document.getElementById('dialogue-content');
+    this.letterboxTopEl = document.getElementById('cutscene-bar-top');
+    this.letterboxBottomEl = document.getElementById('cutscene-bar-bottom');
 
     this.queue = [];
     this.onCompleteCallback = null;
     this.isActive = false;
+    this.isCutscene = false;
 
     // 打字机状态
     this.fullText = '';
     this.visibleChars = 0;
-    this.typeSpeed = 48; // 每秒字数
+    this.typeSpeed = 52;
     this.isTyping = false;
 
     this._bindEvents();
@@ -42,7 +45,13 @@ export class DialogueSystem {
     });
   }
 
-  start(dialogues, onComplete = null) {
+  /**
+   * 启动对话或过场演出
+   * @param {Array} dialogues 对话数组，支持 speaker, avatar, avatarBg, text, shake, focusPos
+   * @param {Function|null} onComplete 结束回调
+   * @param {Object} options { isCutscene: boolean }
+   */
+  start(dialogues, onComplete = null, options = {}) {
     if (!dialogues || dialogues.length === 0) {
       if (onComplete) onComplete();
       return;
@@ -51,15 +60,23 @@ export class DialogueSystem {
     this.queue = [...dialogues];
     this.onCompleteCallback = onComplete;
     this.isActive = true;
+    this.isCutscene = !!options.isCutscene;
 
     globalEvents.emit('pauseGame');
     globalEvents.emit('resetInput');
 
     if (this.boxEl) {
       this.boxEl.classList.remove('hidden');
+      this.boxEl.classList.toggle('cutscene-mode', this.isCutscene);
     }
+    this._setLetterbox(this.isCutscene);
 
     this._showCurrent();
+  }
+
+  _setLetterbox(visible) {
+    if (this.letterboxTopEl) this.letterboxTopEl.classList.toggle('active', visible);
+    if (this.letterboxBottomEl) this.letterboxBottomEl.classList.toggle('active', visible);
   }
 
   update(dt) {
@@ -92,6 +109,11 @@ export class DialogueSystem {
     this.isTyping = true;
     if (this.contentEl) this.contentEl.innerText = '';
 
+    // 镜头平移聚焦说话人/名场面位置
+    if (item.focusPos) {
+      globalEvents.emit('cameraFocus', item.focusPos);
+    }
+
     // 关键名场面演出震屏
     if (item.shake) {
       globalEvents.emit('triggerScreenShake', item.shake);
@@ -101,7 +123,6 @@ export class DialogueSystem {
   advance() {
     if (!this.isActive) return;
 
-    // 正在打字时，按一次先补全整句；已补全则进入下一句
     if (this.isTyping) {
       this.isTyping = false;
       this.visibleChars = this.fullText.length;
@@ -120,10 +141,16 @@ export class DialogueSystem {
   _finish() {
     this.isActive = false;
     this.isTyping = false;
+    this.isCutscene = false;
+
     if (this.boxEl) {
       this.boxEl.classList.add('hidden');
+      this.boxEl.classList.remove('cutscene-mode');
     }
+    this._setLetterbox(false);
 
+    // 恢复摄像机跟随主角
+    globalEvents.emit('cameraClearFocus');
     globalEvents.emit('resetInput');
     globalEvents.emit('resumeGame');
 
