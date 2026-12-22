@@ -43,13 +43,9 @@ export function getJialieDungeonScene(storyManager) {
         lockedReason: '请先斩杀柳席与加列怒，凝聚气旋晋升一星斗者！'
       }
     ],
-    // 第一波：暗夜突袭 —— 斩杀一品炼药师·柳席与贴身刀弩护卫
+    // 第一波：暗夜一对一刺杀一品炼药师·柳席（贴合原著潜入暗杀，无杂兵混战）
     spawns: isDungeonCleared ? [] : [
-      { type: 'liuxi', x: 0, y: 20 },
-      { type: 'guard', x: -180, y: -40 },
-      { type: 'guard', x: 180, y: -40 },
-      { type: 'archer', x: -340, y: 210 },
-      { type: 'archer', x: 340, y: 210 }
+      { type: 'liuxi', x: 0, y: 20 }
     ],
     // 第二波前重磅名场面：加列毕暴怒合围 -> 薰儿身旁古族【斗皇·凌影】现身震慑！-> 留下一星斗师加列怒决战
     bossIntroDialogues: [
@@ -131,7 +127,7 @@ export function getJialieDungeonScene(storyManager) {
           speaker: '药老',
           avatar: '药',
           avatarBg: '#3742fa',
-          text: '“柳席会抛洒三向毒火药粉，注意侧闪！先用【[Q] 吸掌】把柳席和后排弩手拉到近身，接【[E] 八极崩】与【[R] 吹火掌】速战速决！”'
+          text: '“此刻别院护卫尚未察觉，正是绝佳暗杀机会！柳席的【蚀骨毒粉】有明显三向预警线，闪开攻击后贴身甩出【[Q] 吸掌】接【[E] 八极崩】速杀！”'
         }
       ]
     } : null,

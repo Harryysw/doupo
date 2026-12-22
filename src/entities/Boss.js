@@ -92,7 +92,7 @@ export class Boss extends Enemy {
     globalEvents.emit('spawnDamageText', {
       x: this.x,
       y: this.y - this.radius - 20,
-      text: '裂地震击!',
+      text: this.type === 'ruolin' ? '水幕震波!' : '裂地震击!',
       color: '#ff4757',
       size: 18
     });
@@ -108,7 +108,7 @@ export class Boss extends Enemy {
       x: this.x,
       y: this.y,
       radius: this.smashRadius,
-      color: '#ff3838'
+      color: this.type === 'ruolin' ? '#0984e3' : '#ff3838'
     });
 
     if (player && !player.isDead) {
@@ -197,20 +197,37 @@ export class Boss extends Enemy {
     if (this.isDead) return;
     ctx.save();
 
-    // 1. 蓄力预警红圈
+    // 1. 斗技蓄力预警圈（加列怒红圈 / 若琳导师水蓝圈）
     if (this.isSmashWarning) {
       const total = this.isEnraged ? this.warningDuration * 0.85 : this.warningDuration;
       const progress = Math.min(1, 1 - (this.warningTimer / total));
-      ctx.strokeStyle = 'rgba(255, 56, 56, 0.9)';
+      const isWater = this.type === 'ruolin';
+      ctx.strokeStyle = isWater ? 'rgba(9, 132, 227, 0.95)' : 'rgba(255, 56, 56, 0.9)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(this.x, this.y, this.smashRadius, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255, 56, 56, 0.25)';
+      ctx.fillStyle = isWater ? 'rgba(9, 132, 227, 0.26)' : 'rgba(255, 56, 56, 0.25)';
       ctx.beginPath();
       ctx.arc(this.x, this.y, this.smashRadius * progress, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // 1.5 Boss 普攻扇形前摇预警（接触本身不掉血，仅出招命中才掉血）
+    if (this.isWindingUp && !this.isSmashWarning) {
+      const progress = Math.min(1, 1 - this.windupTimer / Math.max(0.01, this.windupDuration));
+      const coneRange = this.attackRange + 14;
+      const halfArc = Math.PI / 4.2;
+      ctx.fillStyle = `rgba(255, 165, 2, ${0.14 + progress * 0.28})`;
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.arc(this.x, this.y, coneRange, this.aimAngle - halfArc, this.aimAngle + halfArc);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = this.type === 'ruolin' ? '#74b9ff' : '#ff4757';
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
 
     // 2. Boss 本体 (破韧时闪蓝光)

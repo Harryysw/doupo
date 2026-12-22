@@ -4,9 +4,8 @@ export function getXiaoArenaScene(storyManager) {
   const isDefeated = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY) : false;
   const isVerified = storyManager ? storyManager.hasFlag('arena_verified') : false;
 
+  // 原著演武台切磋为一对一单挑：仅萧炎 vs 萧宁（不再塞入小怪）
   const arenaBattleSpawns = [
-    { type: 'student', x: -170, y: -30 },
-    { type: 'student', x: 170, y: -30 },
     { type: 'xiaoning', x: 0, y: -150 }
   ];
 

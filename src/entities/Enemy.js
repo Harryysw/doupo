@@ -186,12 +186,16 @@ export class Enemy extends Entity {
             });
           }
         } else {
-          // 近战挥击结算：若玩家已闪避出范围则挥空
+          // 近战扇形出招结算：仅当玩家留在攻击扇形内才掉血（接触本身绝不扣血）
           const curDist = Math.hypot(player.x - this.x, player.y - this.y);
-          if (curDist <= this.attackRange + player.radius + 10) {
+          const toPlayer = Math.atan2(player.y - this.y, player.x - this.x);
+          let diff = toPlayer - this.aimAngle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const halfArc = Math.PI / 4.2;
+          if (curDist <= this.attackRange + player.radius + 8 && Math.abs(diff) <= halfArc) {
             player.takeDamage(this.damage);
-            const hitAngle = Math.atan2(player.y - this.y, player.x - this.x);
-            player.applyImpulse(Math.cos(hitAngle) * 260, Math.sin(hitAngle) * 260);
+            player.applyImpulse(Math.cos(toPlayer) * 260, Math.sin(toPlayer) * 260);
           }
           globalEvents.emit('spawnEffect', {
             type: 'slash',
@@ -316,24 +320,38 @@ export class Enemy extends Entity {
       ctx.restore();
     }
 
-    // 远程弩手瞄准红线
-    if (this.type === 'archer' && this.isWindingUp) {
-      ctx.strokeStyle = 'rgba(255, 71, 87, 0.65)';
-      ctx.lineWidth = 1.5;
+    // 远程弩手 / 柳席【蚀骨毒粉】瞄准预警线
+    if ((this.type === 'archer' || this.type === 'liuxi') && this.isWindingUp) {
+      const spreads = this.type === 'liuxi' ? [-0.22, 0, 0.22] : [0];
+      const lineColor = this.type === 'liuxi' ? 'rgba(197, 108, 240, 0.85)' : 'rgba(255, 71, 87, 0.65)';
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = this.type === 'liuxi' ? 2.5 : 1.5;
       ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.moveTo(this.x, this.y);
-      ctx.lineTo(this.x + Math.cos(this.aimAngle) * 260, this.y + Math.sin(this.aimAngle) * 260);
-      ctx.stroke();
+      for (const offset of spreads) {
+        const a = this.aimAngle + offset;
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y);
+        ctx.lineTo(this.x + Math.cos(a) * 290, this.y + Math.sin(a) * 290);
+        ctx.stroke();
+      }
       ctx.setLineDash([]);
     }
 
-    // 近战起手前摇警告光环
-    if (this.isWindingUp && this.type !== 'archer') {
-      ctx.strokeStyle = '#ffdd59';
-      ctx.lineWidth = 3;
+    // 近战扇形出招预警区（离开扇形范围即可无伤规避，接触不扣血）
+    if (this.isWindingUp && this.type !== 'archer' && this.type !== 'liuxi') {
+      const progress = Math.min(1, 1 - this.windupTimer / Math.max(0.01, this.windupDuration));
+      const coneRange = this.attackRange + 10;
+      const halfArc = Math.PI / 4.2;
+
+      ctx.fillStyle = `rgba(255, 165, 2, ${0.14 + progress * 0.28})`;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius + 6, 0, Math.PI * 2);
+      ctx.moveTo(this.x, this.y);
+      ctx.arc(this.x, this.y, coneRange, this.aimAngle - halfArc, this.aimAngle + halfArc);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 71, 87, 0.88)';
+      ctx.lineWidth = 2;
       ctx.stroke();
     }
 
