@@ -48,6 +48,8 @@ export class DialogueSystem {
 
     window.addEventListener('keydown', (e) => {
       if (!this.isActive) return;
+      const menuEl = document.getElementById('game-menu-modal');
+      if (menuEl && !menuEl.classList.contains('hidden')) return;
       const interactCode = this.settingsManager ? this.settingsManager.getBind('interact') : 'KeyF';
       if (e.code === 'Space' || e.code === 'Enter' || e.code === interactCode) {
         e.preventDefault();

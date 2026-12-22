@@ -76,10 +76,12 @@ export class WorldMap {
     if (this.modalEl) this.modalEl.classList.remove('hidden');
   }
 
-  close() {
+  close(silent = false) {
     this.isOpen = false;
     globalEvents.emit('resetInput');
-    globalEvents.emit('resumeGame');
+    if (!silent) {
+      globalEvents.emit('resumeGame');
+    }
     if (this.modalEl) this.modalEl.classList.add('hidden');
   }
 

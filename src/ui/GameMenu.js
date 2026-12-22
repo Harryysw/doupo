@@ -119,6 +119,7 @@ export class GameMenu {
 
     // 全局键盘监听：自定义键位录制、菜单开关、快捷子页直达
     window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
       // 1. 若正在录制自定义键位，优先捕获按键
       if (this.listeningAction) {
         e.preventDefault();
@@ -144,11 +145,21 @@ export class GameMenu {
         return;
       }
 
-      // 2. Escape 关闭综合菜单
-      if (e.code === 'Escape' && this.isOpen) {
-        e.preventDefault();
-        this.close();
-        return;
+      // 2. Escape 关闭综合菜单；若当前无其他阻断弹窗，则直接打开系统设置页
+      if (e.code === 'Escape') {
+        if (this.isOpen) {
+          e.preventDefault();
+          this.close();
+          return;
+        }
+        if (this.worldMap && this.worldMap.isOpen) {
+          return; // 交给 WorldMap 自己处理 Escape 关闭
+        }
+        if (this._canOpen()) {
+          e.preventDefault();
+          this.open('settings');
+          return;
+        }
       }
 
       // 3. 自定义综合菜单快捷键 (默认 Tab)
@@ -163,14 +174,17 @@ export class GameMenu {
         return;
       }
 
-      // 4. 直达子页快捷键（若未被玩家改键占用）
+      // 4. 直达子页快捷键（若未被玩家自定义战斗键位占用）
       const shortcutMap = {
         KeyC: 'stats',
+        KeyK: 'skills',
+        KeyL: 'alchemy',
         KeyJ: 'quests',
         KeyB: 'codex'
       };
       const targetTab = shortcutMap[e.code];
       if (targetTab && !this._isCodeUsedByGameplay(e.code)) {
+        e.preventDefault();
         if (this.isOpen) {
           if (this.activeTab === targetTab) {
             this.close();
@@ -196,13 +210,22 @@ export class GameMenu {
   }
 
   _canOpen() {
-    if (this.worldMap && this.worldMap.isOpen) return false;
-    if (this.sceneManager && this.sceneManager.isModalBusy()) return false;
+    // 仅在炼药控火小游戏、死亡/通关结算弹窗激活时禁止打开综合菜单；剧情对话和舆图打开时均可随时呼出！
+    if (this.alchemySystem && this.alchemySystem.isActive) return false;
+    if (this.sceneManager) {
+      if (this.sceneManager.gameOverModalEl && !this.sceneManager.gameOverModalEl.classList.contains('hidden')) return false;
+      if (this.sceneManager.clearModalEl && !this.sceneManager.clearModalEl.classList.contains('hidden')) return false;
+    }
     return true;
   }
 
   open(tab = 'stats') {
     if (!this.isOpen && !this._canOpen()) return;
+    // 若舆图正开着，先无缝切关舆图再打开综合菜单
+    if (this.worldMap && this.worldMap.isOpen) {
+      this.worldMap.close(true);
+    }
+
     this.activeTab = tab || this.activeTab;
     this.isOpen = true;
     this.listeningAction = null;
@@ -220,7 +243,10 @@ export class GameMenu {
     this.listeningAction = null;
     if (this.modalEl) this.modalEl.classList.add('hidden');
     globalEvents.emit('resetInput');
-    globalEvents.emit('resumeGame');
+    // 若背后仍有过场对话或其他模态框，保持暂停态不提前恢复战斗
+    if (!this.sceneManager || !this.sceneManager.isModalBusy()) {
+      globalEvents.emit('resumeGame');
+    }
   }
 
   switchTab(tab) {
