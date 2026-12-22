@@ -30,7 +30,7 @@ export const MainQuestSteps = [
     phase: StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
     title: '瀑布溶洞 · 控火筑基',
     location: '瀑布隐秘溶洞',
-    desc: '在瀑布后的隐秘溶洞内亲手控火炼制【筑基灵液】，浸泡突破斗之气七段并习得【吸掌】【八极崩】。'
+    desc: '旁观药老祭出异火【骨灵冷火】亲手炼制第一瓶【筑基灵液】，浸泡突破斗之气七段并习得【吸掌】【八极崩】。'
   },
   {
     id: 'mq_4',
@@ -128,6 +128,15 @@ export function evaluateSideQuests(storyManager, inventorySystem) {
       progressText: sm.hasFlag('liuxi_slain') ? '已伏诛' : '待潜入加列别院',
       completed: sm.hasFlag('liuxi_slain'),
       rewardText: '缴获 +100 金币并彻底瓦解加列药坊'
+    },
+    {
+      id: 'sq_xiaoyu',
+      title: '欢喜冤家 · 表姐的别扭叮嘱',
+      location: '迦南学院招生点',
+      desc: '在招生校场主动找表姐【萧玉】私下交谈，触发经典的浴桶误会与傲娇告别互动。',
+      progressText: sm.hasFlag('talked_xiaoyu') ? '已触发' : '待前往迦南招生点',
+      completed: sm.hasFlag('talked_xiaoyu'),
+      rewardText: '解锁萧玉专属暧昧互动剧情'
     }
   ];
 }

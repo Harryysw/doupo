@@ -319,7 +319,13 @@ export class SceneManager {
       return;
     }
 
-    // 瀑布溶洞药老现身过场演完 -> 直接进入控火炼药
+    // 瀑布溶洞：药老亲自祭出骨灵冷火炼成第一炉筑基灵液 -> 直接沐浴突破，控火练习留给玩家后续自主体验
+    if (action === 'yaoLaoRefinesLiquid' && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
+      this._onSceneEventCompleted(sceneData);
+      return;
+    }
+
+    // 兼容旧动作：控火炼药小游戏
     if (action === 'startAlchemy' && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
       this._startCaveAlchemy(sceneData);
     }
@@ -436,6 +442,9 @@ export class SceneManager {
       }
       if (npc.id === 'xiaomei_plaza') {
         this.storyManager.addFlag('talked_xiaomei');
+      }
+      if (npc.id === 'xiaoyu_exam') {
+        this.storyManager.addFlag('talked_xiaoyu');
       }
 
       this.dialogueSystem.start(
