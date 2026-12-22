@@ -319,8 +319,8 @@ export class GameMenu {
           <div class="realm-step-nums">
             <span>气血 ${r.maxHp}</span>
             <span>攻击 ×${r.attackMult}</span>
-            <span>移速 ${r.speed}</span>
-            <span>回气 ${r.douqiRegen}/s</span>
+            <span>灵魂 ${r.soulMax}</span>
+            <span>${r.soulTier}</span>
           </div>
         </div>
       `;
@@ -359,20 +359,20 @@ export class GameMenu {
               <span class="stat-value douqi">${Math.floor(p.douqi)} / ${p.maxDouqi}</span>
             </div>
             <div class="stat-item">
+              <span class="stat-label">灵魂力量 (${p.soulTier})</span>
+              <span class="stat-value soul">${Math.floor(p.soul)} / ${p.maxSoul}${p.bonusMaxSoul > 0 ? ` <small>(+${p.bonusMaxSoul})</small>` : ''}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">灵魂洞察暴击</span>
+              <span class="stat-value soul">${Math.round(p.getSoulCritChance() * 100)}% <small>(1.35×伤/1.3×破韧)</small></span>
+            </div>
+            <div class="stat-item">
               <span class="stat-label">斗气攻击倍率</span>
               <span class="stat-value gold">${Math.round(p.attackMult * 100)}%</span>
             </div>
             <div class="stat-item">
-              <span class="stat-label">基础移动速度</span>
-              <span class="stat-value">${p.speed} px/s</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">斗气自然回复</span>
-              <span class="stat-value douqi">+${p.douqiRegen} / 秒</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">已掌握斗技</span>
-              <span class="stat-value">${p.unlockedSkills.size} / 5 门</span>
+              <span class="stat-label">移速 / 斗气回复</span>
+              <span class="stat-value">${p.speed} / +${p.douqiRegen}s</span>
             </div>
             <div class="stat-item">
               <span class="stat-label">随身金币</span>
@@ -515,6 +515,7 @@ export class GameMenu {
             <div class="stock-chip">🌿 紫叶兰草：<b>${inv.herbs.herb_ziye || 0}</b></div>
             <div class="stock-chip">🌸 洗髓花：<b>${inv.herbs.herb_xisui || 0}</b></div>
             <div class="stock-chip">🧪 回春散：<b>${inv.potions}</b></div>
+            <div class="stock-chip soul-chip">🔮 灵魂力：<b>${this.player.maxSoul} (${this.player.soulTier})</b> · 温区 +${this.player.getAlchemyZoneBonus()}%</div>
           </div>
           <div class="alchemy-practice-box">
             <div class="practice-status">
@@ -551,11 +552,12 @@ export class GameMenu {
             if (!this.storyManager.hasFlag('perfect_alchemy')) {
               this.storyManager.addFlag('perfect_alchemy');
               this.inventorySystem.addPotions(1);
+              this.player.addBonusMaxSoul(10);
               globalEvents.emit('spawnDamageText', {
                 x: this.player.x,
                 y: this.player.y - 26,
-                text: '达成极品控火支线! +1 回春散',
-                color: '#2ed573',
+                text: '极品控火! +1 回春散 · 灵魂上限+10',
+                color: '#c56cf0',
                 size: 18
               });
             } else {
@@ -568,7 +570,7 @@ export class GameMenu {
               });
             }
           }
-        });
+        }, { soulPower: this.player.maxSoul, soulTier: this.player.soulTier });
       });
     }
   }

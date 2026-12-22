@@ -27,6 +27,13 @@ export class Player extends Entity {
     this.maxDouqi = 100;
     this.douqi = 100;
 
+    // 灵魂力量 (用于炼药控火加成、战斗灵魂洞察暴击及后续灵魂斗技)
+    this.bonusMaxSoul = 0;
+    this.maxSoul = realm.soulMax || 40;
+    this.soul = this.maxSoul;
+    this.soulRegen = realm.soulRegen || 3;
+    this.soulTier = realm.soulTier || '凡境初窥';
+
     // 斗技解锁状态 (随剧情解锁)
     this.unlockedSkills = new Set(['attack', 'space']);
 
@@ -65,17 +72,25 @@ export class Player extends Entity {
     this.attackMult = realm.attackMult;
     this.speed = realm.speed;
     this.douqiRegen = realm.douqiRegen;
+    this.maxSoul = (realm.soulMax || 40) + this.bonusMaxSoul;
+    this.soulRegen = realm.soulRegen || 3;
+    this.soulTier = realm.soulTier || '凡境初窥';
 
     if (healFull) {
       this.hp = this.maxHp;
       this.douqi = this.maxDouqi;
+      this.soul = this.maxSoul;
     } else {
       this.hp = Math.min(this.hp, this.maxHp);
+      this.soul = Math.min(this.soul, this.maxSoul);
     }
 
     globalEvents.emit('douqiTitleChanged', this.douqiTitle);
+    globalEvents.emit('soulTierChanged', this.soulTier);
     globalEvents.emit('playerHpChanged', { hp: this.hp, maxHp: this.maxHp });
     globalEvents.emit('playerDouqiChanged', { douqi: this.douqi, maxDouqi: this.maxDouqi });
+    globalEvents.emit('playerSoulChanged', { soul: this.soul, maxSoul: this.maxSoul });
+    globalEvents.emit('playerSoulChanged', { soul: this.soul, maxSoul: this.maxSoul });
     globalEvents.emit('spawnEffect', {
       type: 'blast',
       x: this.x,
@@ -90,6 +105,36 @@ export class Player extends Entity {
     this.maxHp += amount;
     this.hp = Math.min(this.maxHp, this.hp + amount);
     globalEvents.emit('playerHpChanged', { hp: this.hp, maxHp: this.maxHp });
+  }
+
+  addBonusMaxSoul(amount) {
+    this.bonusMaxSoul += amount;
+    this.maxSoul += amount;
+    this.soul = Math.min(this.maxSoul, this.soul + amount);
+    globalEvents.emit('playerSoulChanged', { soul: this.soul, maxSoul: this.maxSoul });
+  }
+
+  gainSoul(amount) {
+    if (amount <= 0) return;
+    this.soul = Math.min(this.maxSoul, this.soul + amount);
+    globalEvents.emit('playerSoulChanged', { soul: this.soul, maxSoul: this.maxSoul });
+  }
+
+  consumeSoul(cost) {
+    if (this.soul < cost) return false;
+    this.soul = Math.max(0, this.soul - cost);
+    globalEvents.emit('playerSoulChanged', { soul: this.soul, maxSoul: this.maxSoul });
+    return true;
+  }
+
+  /** 灵魂洞察暴击率：灵魂力越高，看破敌方破绽概率越高 (5% ~ 35%) */
+  getSoulCritChance() {
+    return Math.min(0.35, 0.05 + Math.max(0, this.maxSoul - 40) * 0.0025);
+  }
+
+  /** 炼药控火最佳温区增宽百分比 (0% ~ +14%) */
+  getAlchemyZoneBonus() {
+    return Math.min(14, Math.max(0, Math.floor((this.maxSoul - 40) / 10) * 2));
   }
 
   gainDouqi(amount) {
@@ -117,6 +162,7 @@ export class Player extends Entity {
   revive() {
     this.hp = this.maxHp;
     this.douqi = this.maxDouqi;
+    this.soul = this.maxSoul;
     this.isDead = false;
     this.vx = 0;
     this.vy = 0;
@@ -151,10 +197,14 @@ export class Player extends Entity {
       }
     }
 
-    // 2. 斗气自然回气
+    // 2. 斗气与灵魂力自然回复
     if (this.douqi < this.maxDouqi) {
       this.douqi = Math.min(this.maxDouqi, this.douqi + this.douqiRegen * dt);
       globalEvents.emit('playerDouqiChanged', { douqi: this.douqi, maxDouqi: this.maxDouqi });
+    }
+    if (this.soul < this.maxSoul) {
+      this.soul = Math.min(this.maxSoul, this.soul + this.soulRegen * dt);
+      globalEvents.emit('playerSoulChanged', { soul: this.soul, maxSoul: this.maxSoul });
     }
 
     // 3. CD 倒计时
@@ -259,6 +309,7 @@ export class Player extends Entity {
         this.perfectDodgeTriggered = true;
         const gain = SkillsConfig.space.perfectDodgeDouqiGain || 25;
         this.gainDouqi(gain);
+        this.gainSoul(10);
         globalEvents.emit('triggerHitstop', 2);
         globalEvents.emit('spawnDamageText', {
           x: this.x,

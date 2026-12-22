@@ -11,6 +11,10 @@ export class HUD {
     this.hpTextEl = document.getElementById('player-hp-text');
     this.douqiBarEl = document.getElementById('player-douqi-bar');
     this.douqiTextEl = document.getElementById('player-douqi-text');
+    this.soulBarEl = document.getElementById('player-soul-bar');
+    this.soulTextEl = document.getElementById('player-soul-text');
+    this.realmBadgeEl = document.getElementById('player-realm-badge');
+    this.soulTierEl = document.getElementById('player-soul-tier');
     this.interactKeyTagEl = document.querySelector('#interaction-prompt .key-tag');
 
     // Boss HUD
@@ -47,13 +51,25 @@ export class HUD {
       const pct = Math.max(0, Math.min(100, (douqi / maxDouqi) * 100));
       if (this.douqiBarEl) this.douqiBarEl.style.width = `${pct}%`;
       if (this.douqiTextEl) {
-        this.douqiTextEl.innerText = `${this.currentDouqiTitle} (${Math.floor(douqi)}/${maxDouqi})`;
+        this.douqiTextEl.innerText = `${Math.floor(douqi)} / ${maxDouqi}`;
+      }
+    });
+
+    globalEvents.on('playerSoulChanged', ({ soul, maxSoul }) => {
+      const pct = Math.max(0, Math.min(100, (soul / maxSoul) * 100));
+      if (this.soulBarEl) this.soulBarEl.style.width = `${pct}%`;
+      if (this.soulTextEl) {
+        this.soulTextEl.innerText = `${Math.floor(soul)} / ${maxSoul}`;
       }
     });
 
     globalEvents.on('douqiTitleChanged', (title) => {
       this.currentDouqiTitle = title;
-      if (this.douqiTextEl) this.douqiTextEl.innerText = title;
+      if (this.realmBadgeEl) this.realmBadgeEl.innerText = title;
+    });
+
+    globalEvents.on('soulTierChanged', (tier) => {
+      if (this.soulTierEl) this.soulTierEl.innerText = tier;
     });
 
     globalEvents.on('skillUnlocked', (skillId) => {

@@ -27,19 +27,45 @@
       <span id="interaction-text">交互</span>
     </div>
 
-    <!-- 主角战斗状态 HUD (左上角) -->
+    <!-- 主角战斗状态 HUD (左上角：独立境界等级栏 + 气血/斗气/灵魂三槽) -->
     <div id="player-hud">
       <div class="hud-character">
-        <div class="avatar">炎</div>
-        <div class="bars">
-          <div class="bar-container hp-container">
-            <div id="player-hp-bar" class="bar-fill" style="width: 100%;"></div>
-            <span id="player-hp-text" class="bar-text">100 / 100</span>
+        <div class="avatar-col">
+          <div class="avatar">炎</div>
+        </div>
+        <div class="hud-right-col">
+          <div class="hud-identity-row">
+            <span class="hud-hero-name">萧炎</span>
+            <span id="player-realm-badge" class="realm-badge">斗之气：三段</span>
+            <span id="player-soul-tier" class="soul-tier-badge">凡境初窥</span>
           </div>
-          <div class="bar-container douqi-container">
-            <div id="player-douqi-bar" class="bar-fill" style="width: 100%;"></div>
-            <span id="player-douqi-text" class="bar-text">斗之气：三段</span>
+
+          <div class="bars">
+            <div class="hud-bar-row">
+              <span class="bar-label hp">气血</span>
+              <div class="bar-container hp-container">
+                <div id="player-hp-bar" class="bar-fill" style="width: 100%;"></div>
+                <span id="player-hp-text" class="bar-text">100 / 100</span>
+              </div>
+            </div>
+
+            <div class="hud-bar-row">
+              <span class="bar-label douqi">斗气</span>
+              <div class="bar-container douqi-container">
+                <div id="player-douqi-bar" class="bar-fill" style="width: 100%;"></div>
+                <span id="player-douqi-text" class="bar-text">100 / 100</span>
+              </div>
+            </div>
+
+            <div class="hud-bar-row">
+              <span class="bar-label soul">灵魂</span>
+              <div class="bar-container soul-container">
+                <div id="player-soul-bar" class="bar-fill" style="width: 100%;"></div>
+                <span id="player-soul-text" class="bar-text">40 / 40</span>
+              </div>
+            </div>
           </div>
+
           <div class="hud-sub-info">
             <span class="gold-badge">🪙 <span id="hud-coin-count">50</span></span>
             <span id="hud-location-tag" class="location-badge">📍 萧家广场</span>
@@ -233,6 +259,7 @@
       <div class="alchemy-card">
         <h2 class="alchemy-title">药鼎炼化 · 筑基灵液</h2>
         <p class="alchemy-desc">药老：“稳住心神！按住【鼠标左键】或【空格键】催动斗气升温，松开降温，将火焰稳在绿色最佳温区！”</p>
+        <div id="alchemy-soul-bonus" class="alchemy-soul-bonus">✨ 灵魂力 40 (凡境初窥) · 最佳温区 +0% · 提纯加速 +0%</div>
         
         <div class="cauldron-visual">
           <div id="flame-glow" class="flame-glow"></div>

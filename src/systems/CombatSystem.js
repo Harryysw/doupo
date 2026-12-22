@@ -62,7 +62,20 @@ export class CombatSystem {
       if (dist <= stepConfig.range + enemy.radius && Math.abs(angleDiff) <= stepConfig.angleArc / 2) {
         hitAny = true;
         hitEnemyCount++;
-        enemy.takeDamage(finalDamage, true, null, stepConfig.poiseDamage || 10);
+        const critChance = this.player ? this.player.getSoulCritChance() : 0.05;
+        const isSoulCrit = Math.random() < critChance;
+        const dealtDmg = isSoulCrit ? Math.round(finalDamage * 1.35) : finalDamage;
+        const dealtPoise = isSoulCrit ? Math.round((stepConfig.poiseDamage || 10) * 1.3) : (stepConfig.poiseDamage || 10);
+        enemy.takeDamage(dealtDmg, true, isSoulCrit ? '#c56cf0' : null, dealtPoise);
+        if (isSoulCrit) {
+          globalEvents.emit('spawnDamageText', {
+            x: enemy.x,
+            y: enemy.y - 34,
+            text: '灵魂洞察!',
+            color: '#c56cf0',
+            size: 13
+          });
+        }
 
         if (!enemy.isBoss || enemy.isPoiseBroken) {
           enemy.applyImpulse(

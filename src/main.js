@@ -85,7 +85,9 @@ function initGame() {
 
   globalEvents.emit('playerHpChanged', { hp: player.hp, maxHp: player.maxHp });
   globalEvents.emit('douqiTitleChanged', player.douqiTitle);
+  globalEvents.emit('soulTierChanged', player.soulTier);
   globalEvents.emit('playerDouqiChanged', { douqi: player.douqi, maxDouqi: player.maxDouqi });
+  globalEvents.emit('playerSoulChanged', { soul: player.soul, maxSoul: player.maxSoul });
 
   // 2. 桥接全局底层事件
   globalEvents.on('triggerHitstop', (frames) => {

@@ -13,6 +13,8 @@ export class AlchemySystem {
     this.progressFillEl = document.getElementById('alchemy-progress');
     this.flameGlowEl = document.getElementById('flame-glow');
     this.statusEl = document.getElementById('alchemy-status');
+    this.idealZoneEl = document.querySelector('#alchemy-modal .ideal-zone');
+    this.soulBonusEl = document.getElementById('alchemy-soul-bonus');
 
     this.isActive = false;
     this.isLocked = false;
@@ -50,7 +52,23 @@ export class AlchemySystem {
     });
   }
 
-  start(onComplete) {
+  start(onComplete, options = {}) {
+    const soulPower = options.soulPower || 40;
+    const soulTier = options.soulTier || '凡境初窥';
+    const zoneBonus = Math.min(14, Math.max(0, Math.floor((soulPower - 40) / 10) * 2));
+    this.targetMin = Math.max(36, 45 - zoneBonus / 2);
+    this.targetMax = Math.min(79, 70 + zoneBonus / 2);
+    this.extractRate = 24 * (1 + Math.max(0, soulPower - 40) * 0.0025);
+    this.scorchRate = 42 * Math.max(0.72, 1 - Math.max(0, soulPower - 40) * 0.0025);
+
+    if (this.idealZoneEl) {
+      this.idealZoneEl.style.left = `${this.targetMin}%`;
+      this.idealZoneEl.style.width = `${this.targetMax - this.targetMin}%`;
+    }
+    if (this.soulBonusEl) {
+      this.soulBonusEl.innerText = `✨ 灵魂力 ${soulPower} (${soulTier}) · 最佳温区 +${zoneBonus}% · 提纯加速 +${Math.round((this.extractRate / 24 - 1) * 100)}%`;
+    }
+
     this.isActive = true;
     this.isLocked = false;
     this.onCompleteCallback = onComplete;
@@ -89,7 +107,7 @@ export class AlchemySystem {
     const inIdealZone = this.temperature >= this.targetMin && this.temperature <= this.targetMax;
 
     if (inIdealZone) {
-      this.progress += 24 * dt; // 约 4.2 秒完成提纯
+      this.progress += (this.extractRate || 24) * dt;
       this.scorch = Math.max(0, this.scorch - 18 * dt);
       if (this.statusEl) {
         this.statusEl.innerText = `🔥 火候绝佳！药力精华迅速提纯 (${Math.floor(this.progress)}%)`;
@@ -104,7 +122,7 @@ export class AlchemySystem {
     } else {
       // 过热：累积焦糊风险并略微损耗提纯进度
       const overheatFactor = 1 + (this.temperature - this.targetMax) / 25;
-      this.scorch += 42 * overheatFactor * dt;
+      this.scorch += (this.scorchRate || 42) * overheatFactor * dt;
       this.maxScorch = Math.max(this.maxScorch, this.scorch);
       this.progress = Math.max(0, this.progress - 6 * dt);
       if (this.statusEl) {

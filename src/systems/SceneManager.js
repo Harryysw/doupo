@@ -305,13 +305,22 @@ export class SceneManager {
   }
 
   _startCaveAlchemy(sceneData) {
-    this.alchemySystem.start((result) => {
-      if (result && result.quality === 'perfect') {
-        this.storyManager.addFlag('perfect_alchemy');
-        if (this.inventorySystem) this.inventorySystem.addPotions(1);
+    this.alchemySystem.start(
+      (result) => {
+        if (result && result.quality === 'perfect') {
+          if (!this.storyManager.hasFlag('perfect_alchemy') && this.player) {
+            this.player.addBonusMaxSoul(10);
+          }
+          this.storyManager.addFlag('perfect_alchemy');
+          if (this.inventorySystem) this.inventorySystem.addPotions(1);
+        }
+        this._onSceneEventCompleted(sceneData);
+      },
+      {
+        soulPower: this.player ? this.player.maxSoul : 40,
+        soulTier: this.player ? this.player.soulTier : '凡境初窥'
       }
-      this._onSceneEventCompleted(sceneData);
-    });
+    );
   }
 
   _spawnEnemies(spawns) {

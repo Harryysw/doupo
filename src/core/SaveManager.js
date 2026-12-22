@@ -50,8 +50,10 @@ export class SaveManager {
         realmId: player.realmId,
         douqiTitle: player.douqiTitle,
         bonusMaxHp: player.bonusMaxHp,
+        bonusMaxSoul: player.bonusMaxSoul || 0,
         hp: Math.round(player.hp),
         douqi: Math.round(player.douqi),
+        soul: Math.round(player.soul ?? player.maxSoul),
         unlockedSkills: Array.from(player.unlockedSkills)
       },
       story: {
@@ -90,15 +92,19 @@ export class SaveManager {
 
     // 2. 恢复玩家境界、属性与已解锁斗技
     player.bonusMaxHp = snap.player.bonusMaxHp || 0;
+    player.bonusMaxSoul = snap.player.bonusMaxSoul || 0;
     player.setRealm(snap.player.realmId || 'qi_3', false);
     player.hp = Math.min(player.maxHp, Math.max(1, snap.player.hp || player.maxHp));
     player.douqi = Math.min(player.maxDouqi, snap.player.douqi ?? player.maxDouqi);
+    player.soul = Math.min(player.maxSoul, snap.player.soul ?? player.maxSoul);
     player.isDead = false;
     player.unlockedSkills = new Set(snap.player.unlockedSkills || ['attack', 'space']);
 
     globalEvents.emit('playerHpChanged', { hp: player.hp, maxHp: player.maxHp });
     globalEvents.emit('playerDouqiChanged', { douqi: player.douqi, maxDouqi: player.maxDouqi });
+    globalEvents.emit('playerSoulChanged', { soul: player.soul, maxSoul: player.maxSoul });
     globalEvents.emit('douqiTitleChanged', player.douqiTitle);
+    globalEvents.emit('soulTierChanged', player.soulTier);
     globalEvents.emit('syncUnlockedSkills', Array.from(player.unlockedSkills));
 
     // 3. 恢复背包与金币

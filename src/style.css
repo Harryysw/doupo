@@ -2022,3 +2022,126 @@ body {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+
+/* ==================== 左上角 HUD 升级（独立境界徽章 + 气血/斗气/灵魂三槽） ==================== */
+.hud-character {
+  align-items: center;
+  gap: 12px;
+  padding: 11px 15px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 165, 2, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.avatar-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-character .avatar {
+  width: 50px;
+  height: 50px;
+  font-size: 22px;
+  border: 2px solid #ffa502;
+  box-shadow: 0 0 14px rgba(255, 71, 87, 0.55);
+}
+
+.hud-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 244px;
+}
+
+.hud-identity-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: nowrap;
+}
+
+.hud-hero-name {
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffffff;
+  letter-spacing: 1px;
+}
+
+.realm-badge {
+  font-size: 11px;
+  font-weight: bold;
+  color: #121316;
+  background: linear-gradient(135deg, #ffa502, #ffbe76);
+  padding: 2px 8px;
+  border-radius: 999px;
+  box-shadow: 0 0 10px rgba(255, 165, 2, 0.35);
+  white-space: nowrap;
+}
+
+.soul-tier-badge {
+  font-size: 10px;
+  font-weight: bold;
+  color: #e0b3ff;
+  background: rgba(140, 122, 230, 0.25);
+  border: 1px solid rgba(197, 108, 240, 0.55);
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.hud-character .bars {
+  width: 100%;
+  gap: 4px;
+}
+
+.hud-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.bar-label {
+  font-size: 10px;
+  font-weight: bold;
+  width: 24px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.bar-label.hp { color: #ff6b81; }
+.bar-label.douqi { color: #7bed9f; }
+.bar-label.soul { color: #c56cf0; }
+
+.hud-bar-row .bar-container {
+  flex: 1;
+  height: 13px;
+}
+
+.soul-container .bar-fill {
+  background: linear-gradient(90deg, #8c7ae6, #c56cf0);
+}
+
+.stat-value.soul {
+  color: #c56cf0;
+}
+
+.soul-chip {
+  border-color: rgba(197, 108, 240, 0.45);
+}
+
+.soul-chip b {
+  color: #c56cf0;
+}
+
+.alchemy-soul-bonus {
+  font-size: 12px;
+  color: #e0b3ff;
+  background: rgba(140, 122, 230, 0.18);
+  border: 1px solid rgba(197, 108, 240, 0.45);
+  border-radius: 8px;
+  padding: 5px 10px;
+  margin-bottom: 14px;
+  font-weight: bold;
+}
