@@ -59,7 +59,7 @@ export const CharactersConfig = {
     color: '#3867d6',
     accent: '#74b9ff',
     avatar: '嫣',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/nalan.jpg',
     unlockPhase: 1,
     bio: '纳兰家族大小姐，天资卓绝且心高气傲。不愿嫁给沦为废柴的萧炎，携云岚宗威势登门强行退婚，最终与萧炎立下三年之约。'
   },
@@ -74,7 +74,7 @@ export const CharactersConfig = {
     color: '#57606f',
     accent: '#a4b0be',
     avatar: '葛',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/geye.jpg',
     unlockPhase: 1,
     bio: '随行护送纳兰嫣然前往萧家退婚的云岚宗执事，胸佩云剑三叶徽章，以古河所炼聚气散作为退婚筹码施压萧家。'
   },
@@ -89,7 +89,7 @@ export const CharactersConfig = {
     color: '#eb4d4b',
     accent: '#ff7979',
     avatar: '战',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/xiaozhan.jpg',
     unlockPhase: 1,
     bio: '萧炎之父，性格刚烈护短。面对云岚宗以聚气散逼迫退婚，宁折不弯，力排众长老议论，全力维护儿子的尊严。'
   },
@@ -104,7 +104,7 @@ export const CharactersConfig = {
     color: '#e84393',
     accent: '#fd79a8',
     avatar: '媚',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/xiaomei.jpg',
     unlockPhase: 0,
     bio: '萧炎表妹，曾崇拜天才时期的萧炎；在萧炎斗气倒退后态度骤冷，后见萧炎在正堂血书休婚又心生复杂波澜。'
   },
@@ -134,7 +134,7 @@ export const CharactersConfig = {
     color: '#27ae60',
     accent: '#55efc4',
     avatar: '尼',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/guni.jpg',
     unlockPhase: 4,
     bio: '乌坦城屈指可数的二品炼药师，持银针鉴定出萧炎所炼筑基灵液纯度高达九成五以上，惊为天人。'
   },
@@ -164,7 +164,7 @@ export const CharactersConfig = {
     color: '#c0392b',
     accent: '#e74c3c',
     avatar: '毕',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/jialiebi.jpg',
     unlockPhase: 4,
     bio: '乌坦城三大家族之一加列家族的掌权者，老谋深算、心狠手辣。重金礼聘一品炼药师柳席量产回春散打压萧家坊市，企图独霸乌坦城。'
   },
@@ -179,7 +179,7 @@ export const CharactersConfig = {
     color: '#d35400',
     accent: '#f39c12',
     avatar: '奥',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/jialieao.jpg',
     unlockPhase: 4,
     bio: '加列毕之子，生性纨绔跋扈。仗着柳席撑腰在乌坦坊市横行霸道，屡次挑衅萧家子弟并觊觎萧薰儿。'
   },
@@ -209,7 +209,7 @@ export const CharactersConfig = {
     color: '#1e272e',
     accent: '#00d2d3',
     avatar: '影',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/lingying.jpg',
     unlockPhase: 6,
     bio: '萧薰儿身旁深藏不露的古族贴身护卫，实力高达斗皇！常年隐匿于暗影之中，在加列别院之夜现身以斗皇威压震慑加列毕，暗中认可萧炎的胆识。'
   },
@@ -239,7 +239,7 @@ export const CharactersConfig = {
     color: '#e17055',
     accent: '#fab1a0',
     avatar: '玉',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/xiaoyu.jpg',
     unlockPhase: 7,
     bio: '性格火辣直爽的萧家表姐，早年进入迦南学院修行。起初对昔日废柴表弟颇多成见，却在招生校场上被萧炎的惊人蜕变震撼得哑口无言。'
   },
@@ -254,7 +254,7 @@ export const CharactersConfig = {
     color: '#fc5c65',
     accent: '#ff4757',
     avatar: '怒',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/jialienu.jpg',
     unlockPhase: 6,
     bio: '加列家族核心斗师，受命暗中洗劫萧家坊市仓库。身披斗气霸体护甲，擅长裂地震击，最终被萧炎越阶破韧斩杀。'
   }

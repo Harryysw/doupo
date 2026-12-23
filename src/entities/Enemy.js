@@ -508,7 +508,9 @@ export class Enemy extends Entity {
       const robeDark = this.type === 'liuxi' ? '#251030' : (this.type === 'xiaoning' ? '#261645' : '#1e272e');
       const trimColor = this.type === 'liuxi' ? '#c56cf0' : (isEnragedXN ? '#ff4757' : '#d1d8e0');
       const eWeapon = this.type === 'xiaoning' ? 'fists_wood' : (this.type === 'liuxi' ? 'poison_censer' : null);
+      const eSpriteKey = this.type === 'xiaoning' ? 'xiaoning' : (this.type === 'liuxi' ? 'liuxi' : null);
       drawCharacterModel(ctx, {
+        spriteKey: eSpriteKey,
         x: this.x,
         y: this.y,
         facingAngle: this.aimAngle || 0,
@@ -532,7 +534,7 @@ export class Enemy extends Entity {
       const barW = this.radius * 2.2;
       const barH = 4;
       const barX = this.x - barW / 2;
-      const barY = this.y - this.radius - 26;
+      const barY = (this.type === 'xiaoning' || this.type === 'liuxi') ? (this.y - 78) : (this.y - this.radius - 26);
 
       ctx.fillStyle = '#2f3542';
       ctx.fillRect(barX, barY, barW, barH);

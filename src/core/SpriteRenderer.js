@@ -4,7 +4,244 @@
  * 并实时驱动：站立呼吸、迈步疾跑、三段连招挥砍、长按蓄力高举、右键横尺格挡/弹反、闪避前扑残影、盘膝打坐结印等动作！
  */
 
+
+// =========================================================================
+// 高精度透明底国风玄幻全身立绘精灵管理器 (支持主角三态切换与全动态2.5D特效)
+// =========================================================================
+const SPRITE_META = {
+  xiaoyan:          { src: '/assets/sprites/xiaoyan.png',          naturalDir: 1,  baseHeight: 84 },
+  xiaoyan_attack:   { src: '/assets/sprites/xiaoyan_attack.png',   naturalDir: 1,  baseHeight: 88 },
+  xiaoyan_meditate: { src: '/assets/sprites/xiaoyan_meditate.png', naturalDir: 1,  baseHeight: 74 },
+  xuner:            { src: '/assets/sprites/xuner.png',            naturalDir: 1,  baseHeight: 82 },
+  xiaoyu:           { src: '/assets/sprites/xiaoyu.png',           naturalDir: 1,  baseHeight: 84 },
+  yafei:            { src: '/assets/sprites/yafei.png',            naturalDir: 1,  baseHeight: 84 },
+  yaolao:           { src: '/assets/sprites/yaolao.png',           naturalDir: 1,  baseHeight: 90 },
+  ruolin:           { src: '/assets/sprites/ruolin.png',           naturalDir: 1,  baseHeight: 90 },
+  xiaoning:         { src: '/assets/sprites/xiaoning.png',         naturalDir: -1, baseHeight: 84 },
+  liuxi:            { src: '/assets/sprites/liuxi.png',            naturalDir: -1, baseHeight: 84 },
+};
+
+const _spriteCache = new Map();
+
+function getLoadedSprite(key) {
+  if (!key || !SPRITE_META[key] || typeof Image === 'undefined') return null;
+  let entry = _spriteCache.get(key);
+  if (!entry) {
+    const img = new Image();
+    entry = { img, loaded: false, meta: SPRITE_META[key] };
+    img.onload = () => { entry.loaded = true; };
+    img.src = SPRITE_META[key].src;
+    _spriteCache.set(key, entry);
+  }
+  return entry.loaded && entry.img.naturalWidth > 0 ? entry : null;
+}
+
+// 浏览器环境启动时预加载全部角色精灵，避免切场景闪烁
+if (typeof window !== 'undefined' && typeof Image !== 'undefined') {
+  Object.keys(SPRITE_META).forEach((k) => getLoadedSprite(k));
+}
+
+function drawIllustratedSprite(ctx, entry, opts) {
+  const {
+    x, y, facingAngle = 0, scale = 1.0,
+    isMoving = false, isSprinting = false, isSpirit = false, isBoss = false, isHitFlash = false,
+    pose = 'idle', poseProgress = 0, comboStep = 0, auraColor = null, alpha = 1, isGhost = false
+  } = opts;
+
+  const t = performance.now() / 1000;
+  const dir = Math.cos(facingAngle) >= -0.05 ? 1 : -1;
+  const s = scale * (isBoss ? 1.12 : 1.0);
+  const { img, meta } = entry;
+  const drawH = meta.baseHeight * s;
+  const drawW = drawH * (img.naturalWidth / Math.max(1, img.naturalHeight));
+
+  const walkSpeed = isSprinting ? 17 : 11.5;
+  const walkSin = isMoving ? Math.sin(t * walkSpeed) : 0;
+  const walkAbs = isMoving ? Math.abs(Math.cos(t * walkSpeed)) : 0;
+  const breath = Math.sin(t * 3.0);
+  const floatY = isSpirit ? Math.sin(t * 2.6) * 5 - 7 : (pose === 'meditate' ? Math.sin(t * 2.4) * 3.5 - 3 : 0);
+
+  let offsetX = 0;
+  let offsetY = floatY;
+  let rot = 0;
+  let sx = 1;
+  let sy = 1;
+
+  if (pose === 'meditate') {
+    sx = 1 + breath * 0.015;
+    sy = 1 - breath * 0.015;
+  } else if (pose === 'attack') {
+    const lunge = Math.sin(poseProgress * Math.PI);
+    offsetX = Math.cos(facingAngle) * lunge * 11 * s;
+    offsetY += Math.sin(facingAngle) * lunge * 4 * s - lunge * 3;
+    const stepTilt = comboStep === 0 ? 0.14 : (comboStep === 1 ? -0.10 : 0.22);
+    rot = dir * stepTilt * lunge;
+    sx = 1 + lunge * 0.09;
+    sy = 1 - lunge * 0.05;
+  } else if (pose === 'charge') {
+    const p = Math.min(1, poseProgress);
+    const tremor = Math.sin(t * 42) * 1.4 * p;
+    offsetX = tremor;
+    rot = -dir * 0.08 * p;
+    sx = 1 + 0.07 * p;
+    sy = 1 - 0.07 * p;
+  } else if (pose === 'block') {
+    rot = -dir * 0.05;
+    sx = 1.04;
+    sy = 0.96;
+  } else if (pose === 'parry') {
+    const burst = Math.sin(poseProgress * Math.PI);
+    rot = dir * 0.12 * burst;
+    sx = 1 + burst * 0.12;
+    sy = 1 + burst * 0.06;
+  } else if (pose === 'dash') {
+    rot = dir * 0.22;
+    sx = 1.12;
+    sy = 0.92;
+  } else if (pose === 'windup') {
+    rot = -dir * 0.12 * Math.min(1, poseProgress);
+    sx = 1.05;
+    sy = 0.94;
+  } else if (pose === 'stun') {
+    rot = Math.sin(t * 22) * 0.16;
+    sy = 0.95;
+  } else if (isMoving) {
+    offsetY -= walkAbs * (isSprinting ? 6.5 : 4.0) * s;
+    rot = dir * (isSprinting ? 0.11 : 0.055) + walkSin * 0.035;
+    sx = 1 + walkAbs * 0.035;
+    sy = 1 - walkAbs * 0.035;
+  } else {
+    sx = 1 - breath * 0.015;
+    sy = 1 + breath * 0.022;
+  }
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+
+  // 1. 地面接触阴影
+  if (!isGhost) {
+    ctx.save();
+    ctx.fillStyle = isSpirit ? 'rgba(116, 185, 255, 0.28)' : 'rgba(0, 0, 0, 0.44)';
+    ctx.beginPath();
+    ctx.ellipse(0, 11 * s, 21 * s, 8 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 2. 打坐修炼地面灵阵 / 蓄力与反击光环
+  if (pose === 'meditate' && !isGhost) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 195, 18, 0.55)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(0, 10 * s, 28 * s, 11 * s, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 107, 107, 0.45)';
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.ellipse(0, 10 * s, 34 * s, 13.5 * s, 0, t * 1.4, t * 1.4 + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  } else if (auraColor && !isGhost) {
+    ctx.save();
+    const p = 0.65 + 0.35 * Math.sin(t * 7);
+    ctx.strokeStyle = auraColor;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 10 * s, (25 + p * 4) * s, (9.5 + p * 1.8) * s, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 3. 角色精灵本体（脚底锚定于 y + 12*s）
+  ctx.save();
+  ctx.translate(offsetX, 12 * s + offsetY);
+  ctx.rotate(rot);
+  const flipX = (dir === meta.naturalDir) ? 1 : -1;
+  ctx.scale(flipX * sx, sy);
+
+  if (isGhost && 'filter' in ctx) {
+    ctx.filter = 'hue-rotate(175deg) brightness(1.45) saturate(1.8)';
+  } else if (isHitFlash && 'filter' in ctx) {
+    ctx.filter = 'brightness(2.2) contrast(1.1)';
+  } else if (pose === 'windup' && 'filter' in ctx) {
+    ctx.filter = 'drop-shadow(0 0 8px rgba(255, 71, 87, 0.85))';
+  }
+
+  ctx.drawImage(img, -drawW * 0.5, -drawH, drawW, drawH);
+  if ('filter' in ctx) ctx.filter = 'none';
+  ctx.restore();
+
+  // 4. 攻击火焰尺芒弧光特效（配合挥尺攻击姿态）
+  if (pose === 'attack' && !isGhost) {
+    const arcAlpha = Math.sin(poseProgress * Math.PI);
+    const arcRadius = (36 + comboStep * 6) * s;
+    const sweepStart = facingAngle - (comboStep === 1 ? -0.9 : 1.05);
+    const sweepEnd = facingAngle + (comboStep === 1 ? -0.9 : 1.05);
+    ctx.save();
+    ctx.translate(0, -16 * s);
+    ctx.strokeStyle = comboStep === 2
+      ? `rgba(255, 71, 87, ${0.85 * arcAlpha})`
+      : `rgba(255, 195, 18, ${0.82 * arcAlpha})`;
+    ctx.lineWidth = (5.5 + comboStep * 2) * arcAlpha;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, 0, arcRadius, Math.min(sweepStart, sweepEnd), Math.max(sweepStart, sweepEnd));
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255, 255, 255, ${0.7 * arcAlpha})`;
+    ctx.lineWidth = 2.2 * arcAlpha;
+    ctx.beginPath();
+    ctx.arc(0, 0, arcRadius - 3, Math.min(sweepStart, sweepEnd) + 0.15, Math.max(sweepStart, sweepEnd) - 0.15);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 5. 格挡/弹反前方斗气盾弧
+  if ((pose === 'block' || pose === 'parry') && !isGhost) {
+    ctx.save();
+    ctx.translate(0, -18 * s);
+    const isParry = pose === 'parry';
+    ctx.strokeStyle = isParry ? 'rgba(255, 211, 42, 0.95)' : 'rgba(0, 229, 255, 0.85)';
+    ctx.lineWidth = isParry ? 5 : 3.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, (isParry ? 38 : 30) * s, facingAngle - 0.72, facingAngle + 0.72);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 6. 眩晕头顶旋转星光
+  if (pose === 'stun' && !isGhost) {
+    ctx.save();
+    ctx.fillStyle = '#ffd32a';
+    for (let i = 0; i < 3; i++) {
+      const a = t * 6 + i * (Math.PI * 2 / 3);
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 14 * s, -drawH + 2 + Math.sin(a) * 4 * s, 2.6 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
 export function drawCharacterModel(ctx, opts) {
+  // 优先使用高精度透明底国风全身角色精灵（主角支持待机/挥尺攻击/盘膝打坐三态切换）
+  if (opts.spriteKey) {
+    let resolvedKey = opts.spriteKey;
+    if (resolvedKey === 'xiaoyan') {
+      if (opts.pose === 'meditate') resolvedKey = 'xiaoyan_meditate';
+      else if (opts.pose === 'attack' || opts.pose === 'charge' || opts.pose === 'parry') resolvedKey = 'xiaoyan_attack';
+    }
+    const entry = getLoadedSprite(resolvedKey) || getLoadedSprite(opts.spriteKey);
+    if (entry) {
+      drawIllustratedSprite(ctx, entry, opts);
+      return;
+    }
+  }
+
   const {
     x,
     y,

@@ -69,14 +69,18 @@ export class NPC extends Entity {
       let nDark = isSpirit ? '#b2bec3' : '#1e272e';
       let nTrim = this.isQuestTarget ? '#ffd32a' : (isSpirit ? '#74b9ff' : '#f5f6fa');
       let nWeapon = null;
-      if (idLower.includes('xuner')) { nRobe = '#8c7ae6'; nDark = '#5f4bb6'; nTrim = '#f5cd79'; }
-      else if (idLower.includes('xiaoyu')) { nRobe = '#e17055'; nDark = '#b34730'; nTrim = '#ffeaa7'; }
-      else if (idLower.includes('yafei')) { nRobe = '#c0392b'; nDark = '#781f17'; nTrim = '#f1c40f'; }
-      else if (idLower.includes('ruolin')) { nRobe = '#1b6ca8'; nDark = '#12466e'; nTrim = '#81ecec'; nWeapon = 'water_ribbon'; }
-      else if (idLower.includes('xiaoning')) { nRobe = '#3c2468'; nDark = '#261645'; nTrim = '#d1d8e0'; nWeapon = 'fists_wood'; }
-      else if (idLower.includes('liuxi')) { nRobe = '#3a1b4a'; nDark = '#251030'; nTrim = '#c56cf0'; nWeapon = 'poison_censer'; }
+      let spriteKey = null;
+      if (isSpirit) { spriteKey = 'yaolao'; }
+      else if (idLower.includes('xuner') || (this.name || '').includes('薰儿')) { nRobe = '#8c7ae6'; nDark = '#5f4bb6'; nTrim = '#f5cd79'; spriteKey = 'xuner'; }
+      else if (idLower.includes('xiaoyu') || (this.name || '').includes('萧玉')) { nRobe = '#e17055'; nDark = '#b34730'; nTrim = '#ffeaa7'; spriteKey = 'xiaoyu'; }
+      else if (idLower.includes('yafei') || (this.name || '').includes('雅妃')) { nRobe = '#c0392b'; nDark = '#781f17'; nTrim = '#f1c40f'; spriteKey = 'yafei'; }
+      else if (idLower.includes('ruolin') || (this.name || '').includes('若琳')) { nRobe = '#1b6ca8'; nDark = '#12466e'; nTrim = '#81ecec'; nWeapon = 'water_ribbon'; spriteKey = 'ruolin'; }
+      else if (idLower.includes('xiaoning') || (this.name || '').includes('萧宁')) { nRobe = '#3c2468'; nDark = '#261645'; nTrim = '#d1d8e0'; nWeapon = 'fists_wood'; spriteKey = 'xiaoning'; }
+      else if (idLower.includes('liuxi') || (this.name || '').includes('柳席')) { nRobe = '#3a1b4a'; nDark = '#251030'; nTrim = '#c56cf0'; nWeapon = 'poison_censer'; spriteKey = 'liuxi'; }
+      this._hasSprite = Boolean(spriteKey);
 
       drawCharacterModel(ctx, {
+        spriteKey,
         x: this.x,
         y: this.y,
         facingAngle: Math.PI / 2,
@@ -97,7 +101,8 @@ export class NPC extends Entity {
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
     ctx.shadowBlur = 4;
-    ctx.fillText(this.name, this.x, this.y - this.radius - 28);
+    const labelOffset = this._hasSprite ? 78 : (this.radius + 28);
+    ctx.fillText(this.name, this.x, this.y - labelOffset);
 
     // 动态风评议论气泡（路过自动浮现，营造活着的乌坦城）
     if (this.showAmbient && !this.isNearby) {
@@ -106,7 +111,7 @@ export class NPC extends Entity {
       const text = this.ambientBubble;
       const w = Math.min(220, ctx.measureText(text).width + 18);
       const bx = this.x - w / 2;
-      const by = this.y - this.radius - 68;
+      const by = this.y - labelOffset - 36;
       ctx.fillStyle = 'rgba(15, 20, 32, 0.84)';
       ctx.strokeStyle = 'rgba(255, 195, 18, 0.48)';
       ctx.lineWidth = 1;
@@ -122,22 +127,22 @@ export class NPC extends Entity {
     if (this.isNearby) {
       ctx.fillStyle = '#2ed573';
       ctx.beginPath();
-      ctx.arc(this.x, this.y - this.radius - 45, 8, 0, Math.PI * 2);
+      ctx.arc(this.x, this.y - labelOffset - 17, 8, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#121316';
       ctx.font = 'bold 10px sans-serif';
-      ctx.fillText('F', this.x, this.y - this.radius - 41.5);
+      ctx.fillText('F', this.x, this.y - labelOffset - 13.5);
     } else if (this.isQuestTarget) {
       const bob = Math.sin(t * 5) * 3.5;
       ctx.fillStyle = '#ffa502';
       ctx.beginPath();
-      ctx.arc(this.x, this.y - this.radius - 47 + bob, 9, 0, Math.PI * 2);
+      ctx.arc(this.x, this.y - labelOffset - 19 + bob, 9, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#121316';
       ctx.font = 'bold 12px sans-serif';
-      ctx.fillText('!', this.x, this.y - this.radius - 43 + bob);
+      ctx.fillText('!', this.x, this.y - labelOffset - 15 + bob);
     }
 
     ctx.restore();

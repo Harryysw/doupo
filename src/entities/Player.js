@@ -979,6 +979,8 @@ export class Player extends Entity {
       : null;
     for (const ghost of this.dashAfterimages) {
       drawCharacterModel(ctx, {
+        spriteKey: 'xiaoyan',
+        isGhost: true,
         x: ghost.x,
         y: ghost.y,
         facingAngle: ghost.angle,
@@ -1019,7 +1021,26 @@ export class Player extends Entity {
       pose = 'walk';
     }
 
+    // 脚底地面微弱金色朝向标（贴地绘制于脚下，绝不遮挡人物本体）
+    if (!this.isMeditating) {
+      const footY = this.y + 11;
+      const tipX = this.x + Math.cos(this.aimAngle) * 28;
+      const tipY = footY + Math.sin(this.aimAngle) * 11;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 205, 86, 0.52)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(this.x, footY, 22, 8.5, 0, this.aimAngle - 0.55, this.aimAngle + 0.55);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 211, 42, 0.72)';
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     drawCharacterModel(ctx, {
+      spriteKey: 'xiaoyan',
       x: this.x,
       y: this.y,
       facingAngle: this.aimAngle,
@@ -1040,15 +1061,7 @@ export class Player extends Entity {
         : (this.isCharging && this.chargeTimer >= 0.42 ? 'rgba(255, 159, 26, 0.9)' : null)
     });
 
-    // 瞄准方向指针
-    if (!this.isMeditating && !(this.hasHeavyRuler && this.heavyRulerMode === 'wield')) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(this.x, this.y);
-      ctx.lineTo(this.x + Math.cos(this.aimAngle) * (this.radius + 13), this.y + Math.sin(this.aimAngle) * (this.radius + 13));
-      ctx.stroke();
-    }
+    // 已移除旧版穿身白线，朝向改由脚底贴地金色弧标指示
 
     ctx.restore();
   }

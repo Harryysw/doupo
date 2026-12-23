@@ -297,6 +297,7 @@ export class Boss extends Enemy {
     const bMoving = Math.hypot(this.vx || 0, this.vy || 0) > 10;
     const bPose = this.isPoiseBroken ? 'stun' : (this.isSmashWarning || this.isWindingUp ? 'windup' : (bMoving ? 'walk' : 'idle'));
     drawCharacterModel(ctx, {
+      spriteKey: isRuolin ? 'ruolin' : null,
       x: this.x,
       y: this.y,
       facingAngle: this.aimAngle || Math.PI / 2,
