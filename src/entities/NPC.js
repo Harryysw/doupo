@@ -1,8 +1,8 @@
 import { Entity } from './Entity.js';
 
 /**
- * 场景可交互 NPC / 物件 (例如：萧薰儿、测验魔石碑、药鼎)
- * 支持主线目标金色感叹号与脉冲光圈指引，让玩家一眼识别必交互目标
+ * 场景可交互 NPC / 物件 (例如：萧薰儿、测验魔石碑、药鼎、地摊)
+ * 支持主线目标金色感叹号、脉冲光圈指引，以及随剧情演变的头顶动态风评气泡 (ambientBubble)
  */
 export class NPC extends Entity {
   constructor(x, y, {
@@ -14,7 +14,8 @@ export class NPC extends Entity {
     radius = 18,
     promptText = '对话',
     dialogues = [],
-    isQuestTarget = false
+    isQuestTarget = false,
+    ambientBubble = ''
   }) {
     super(x, y, radius);
     this.id = id;
@@ -25,14 +26,17 @@ export class NPC extends Entity {
     this.promptText = promptText;
     this.dialogues = dialogues;
     this.isQuestTarget = isQuestTarget;
+    this.ambientBubble = ambientBubble;
     this.interactRadius = 82;
     this.isNearby = false;
+    this.showAmbient = false;
   }
 
   update(dt, player) {
     if (!player) return;
     const dist = Math.hypot(player.x - this.x, player.y - this.y);
     this.isNearby = dist <= this.interactRadius;
+    this.showAmbient = !!this.ambientBubble && dist <= 300;
   }
 
   draw(ctx) {
@@ -49,7 +53,7 @@ export class NPC extends Entity {
       ctx.stroke();
     }
 
-    // NPC 身体 (柔和光环圆形)
+    // NPC 身体
     ctx.fillStyle = this.color;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
@@ -66,6 +70,25 @@ export class NPC extends Entity {
     ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
     ctx.shadowBlur = 4;
     ctx.fillText(this.name, this.x, this.y - this.radius - 9);
+
+    // 动态风评议论气泡（路过自动浮现，营造活着的乌坦城）
+    if (this.showAmbient && !this.isNearby) {
+      ctx.shadowBlur = 0;
+      ctx.font = '11px "Microsoft YaHei", sans-serif';
+      const text = this.ambientBubble;
+      const w = Math.min(220, ctx.measureText(text).width + 18);
+      const bx = this.x - w / 2;
+      const by = this.y - this.radius - 50;
+      ctx.fillStyle = 'rgba(15, 20, 32, 0.84)';
+      ctx.strokeStyle = 'rgba(255, 195, 18, 0.48)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, w, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f1f2f6';
+      ctx.fillText(text, this.x, by + 15);
+    }
 
     // 玩家靠近显示 [F] 交互气泡；否则若是主线目标则显示跳动金色 [!]
     if (this.isNearby) {

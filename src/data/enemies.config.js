@@ -45,7 +45,7 @@ export const EnemiesConfig = {
     windupDuration: 0.4
   },
 
-  // 精英：萧宁（服用增气丹，具备带预警线的木石拳冲锋）
+  // 精英：萧宁（服用增气散，具备带预警线的木石拳冲锋）
   xiaoning: {
     type: 'xiaoning',
     name: '萧家天骄·萧宁',

@@ -2328,3 +2328,144 @@ body {
   font-size: 11.5px;
   color: #ced6e0;
 }
+
+/* ==================== 对话互动分支选项 (Dialogue Choices) ==================== */
+.dialogue-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.dialogue-choice-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 14px;
+  background: rgba(30, 36, 50, 0.92);
+  border: 1px solid rgba(255, 165, 2, 0.45);
+  border-radius: 10px;
+  color: #f1f2f6;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.dialogue-choice-btn:hover {
+  background: rgba(255, 165, 2, 0.2);
+  border-color: #ffa502;
+  transform: translateX(4px);
+}
+
+.choice-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(255, 165, 2, 0.22);
+  border: 1px solid #ffa502;
+  color: #ffa502;
+  font-size: 12px;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.choice-label {
+  flex: 1;
+  line-height: 1.4;
+}
+
+.choice-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(46, 213, 115, 0.16);
+  border: 1px solid rgba(46, 213, 115, 0.45);
+  color: #7bed9f;
+  white-space: nowrap;
+}
+
+/* ==================== 功法 / 玄重尺 / 人物羁绊区块 ==================== */
+.gongfa-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(20, 24, 34, 0.85);
+  border: 1px solid rgba(255, 165, 2, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gongfa-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #dfe4ea;
+}
+
+.gongfa-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: bold;
+  background: rgba(255, 107, 129, 0.18);
+  border: 1px solid rgba(255, 107, 129, 0.5);
+  color: #ff6b81;
+}
+
+.ruler-toggle-btn {
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid #ffa502;
+  background: rgba(255, 165, 2, 0.16);
+  color: #ffa502;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ruler-toggle-btn:hover {
+  background: #ffa502;
+  color: #121316;
+}
+
+.bond-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.bond-chip {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: rgba(112, 161, 255, 0.12);
+  border: 1px solid rgba(112, 161, 255, 0.32);
+  color: #ced6e0;
+}
+
+.bond-chip b {
+  color: #70a1ff;
+}
+
+.alchemy-action-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.alchemy-action-row .menu-primary-btn {
+  flex: 1;
+  min-width: 200px;
+}

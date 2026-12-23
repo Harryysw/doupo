@@ -1,9 +1,20 @@
 import { StoryPhase } from '../../core/StoryManager.js';
 
+/**
+ * 场景 4：乌坦城坊市街道
+ * 新增：
+ * - 地摊 20 金币淘【神秘黑铁片】领悟玄阶低级【吸掌】+ 药老亲授【吹火掌】（吸吐对冲组合技）
+ * - 萧家坊市药铺管事：交付【凝血散】引爆乌坦商战，瓦解加列药坊
+ * - 动态路人风评气泡：随剧情阶段完整呈现全城态度反转
+ */
 export function getWutanStreetScene(storyManager) {
   const isTraded = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_5_MARKET_TRADED) : false;
+  const isArenaWon = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY) : false;
   const isDungeonCleared = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_7_DUNGEON_CLEARED) : false;
   const streetIntroDone = storyManager ? storyManager.hasFlag('street_intro_done') : false;
+  const boughtIronPlate = storyManager ? storyManager.hasFlag('bought_iron_plate') : false;
+  const ningxueDelivered = storyManager ? storyManager.hasFlag('ningxue_delivered') : false;
+  const isDouZhe = storyManager ? storyManager.hasFlag('douzhe_breakthrough_done') : false;
 
   const npcs = [
     {
@@ -12,9 +23,16 @@ export function getWutanStreetScene(storyManager) {
       avatar: '茶',
       avatarBg: '#7f8c8d',
       color: '#bdc3c7',
-      x: -150,
+      x: -170,
       y: -150,
       promptText: '打听消息',
+      ambientBubble: isDungeonCleared
+        ? '柳席暴毙、加列家彻底垮台喽！'
+        : ningxueDelivered
+          ? '萧家【凝血散】神效无双，抢爆了！'
+          : isArenaWon
+            ? '萧家三少爷大比惊艳全城啊！'
+            : '加列家回春散把萧家逼到绝路啦…',
       dialogues: [
         {
           speaker: '茶摊老伯',
@@ -22,11 +40,43 @@ export function getWutanStreetScene(storyManager) {
           avatarBg: '#7f8c8d',
           text: isDungeonCleared
             ? '“哎哟客官，听说昨夜加列别院火光冲天，那位不可一世的柳席大师竟离奇毙命，加列家族的药坊一夜之间全垮喽！”'
-            : isTraded
-              ? '“听说萧家成人礼大比在南边演武台正式开始了，不过加列家族靠着柳席炼的回春散，快把萧家坊市逼上绝路啦！”'
-              : '“米特尔拍卖场就在街道东侧，首席拍卖师雅妃小姐亲自坐镇。街心那帮趾高气扬的就是加列奥和柳席大师，客官可别惹他们！”'
+            : ningxueDelivered
+              ? '“全乌坦城都在夸萧家坊市新出的【凝血散】！比加列家的回春散便宜又管用，加列家铺子如今连个鬼影都没有！”'
+              : isTraded
+                ? '“听说萧家成人礼大比在南边演武台正式开始了，不过加列家族靠着柳席炼的回春散，快把萧家坊市逼上绝路啦！”'
+                : '“米特尔拍卖场就在街道东侧，首席拍卖师雅妃小姐亲自坐镇。街角那个破旧地摊偶尔能淘到稀罕铁片，客官不妨去瞧瞧！”'
         }
       ]
+    },
+    {
+      id: 'stall_iron_plate',
+      name: boughtIronPlate ? '古玩地摊老汉 (已售罄)' : '古玩地摊 · 神秘黑铁片 (20🪙)',
+      avatar: '摊',
+      avatarBg: '#d35400',
+      color: '#ffa502',
+      x: -320,
+      y: 20,
+      promptText: boughtIronPlate ? '闲聊两句' : '花 20 金币淘下神秘黑铁片',
+      isQuestTarget: !boughtIronPlate,
+      ambientBubble: boughtIronPlate ? '那块黑铁片真值钱？' : '祖传生锈黑铁片，20金币甩卖咯！',
+      dialogues: []
+    },
+    {
+      id: 'xiao_shop_manager',
+      name: ningxueDelivered ? '萧家药铺管事 (凝血散热销)' : '萧家坊市药铺管事',
+      avatar: '管',
+      avatarBg: '#27ae60',
+      color: '#2ed573',
+      x: -240,
+      y: 230,
+      promptText: ningxueDelivered ? '查看商战捷报' : '交付【凝血散】反击加列家',
+      isQuestTarget: isDouZhe && !ningxueDelivered,
+      ambientBubble: ningxueDelivered
+        ? '凝血散供不应求，萧家大胜！'
+        : isDouZhe
+          ? '急需一份【凝血散】反击加列家！'
+          : '唉，加列家压价，铺子快撑不住了…',
+      dialogues: []
     }
   ];
 
@@ -42,12 +92,15 @@ export function getWutanStreetScene(storyManager) {
         x: 60,
         y: 20,
         promptText: '暗中观察',
+        ambientBubble: ningxueDelivered ? '可恶！萧家哪来的凝血散？！' : '回春散半价！萧家等着关门吧！',
         dialogues: [
           {
             speaker: '加列奥',
             avatar: '奥',
             avatarBg: '#d35400',
-            text: '“哈哈哈！有柳席大师亲手炼制的【回春散】，萧家坊市不出半月便得关门大吉！等萧家垮了，那位萧薰儿小姐还不是乖乖落进本少爷手里？”'
+            text: ningxueDelivered
+              ? '“该死！萧家是从哪请来的高阶炼药师，竟弄出比回春散更强的【凝血散】？！父亲已经气急败坏去请柳席大师商议对策了！”'
+              : '“哈哈哈！有柳席大师亲手炼制的【回春散】，萧家坊市不出半月便得关门大吉！等萧家垮了，那位萧薰儿小姐还不是乖乖落进本少爷手里？”'
           },
           {
             speaker: '萧炎(黑袍压低嗓音)',
@@ -66,6 +119,7 @@ export function getWutanStreetScene(storyManager) {
         x: 135,
         y: 20,
         promptText: '打量炼药师',
+        ambientBubble: ningxueDelivered ? '哼，何方鼠辈敢坏我药坊！' : '萧家小美人，迟早归本大师…',
         dialogues: [
           {
             speaker: '柳席',
@@ -77,7 +131,7 @@ export function getWutanStreetScene(storyManager) {
             speaker: '药老',
             avatar: '药',
             avatarBg: '#3742fa',
-            text: '“哼，区区一个靠低劣手法勉强入品的一品炼药师，也敢如此狂妄！炎儿，先去拍卖场办正事，待成人礼后，今夜便去加列别院收拾这厮！”'
+            text: '“哼，区区一个靠低劣手法勉强入品的一品炼药师，也敢如此狂妄！炎儿，先去拍卖场办正事、成人礼扬名并突破斗者，今夜便去加列别院收拾这厮！”'
           }
         ]
       }
@@ -163,8 +217,8 @@ export function getWutanStreetScene(storyManager) {
           speaker: '药老',
           avatar: '药',
           avatarBg: '#3742fa',
-          focusPos: { x: 480, y: 0 },
-          text: '“炎儿，沉住气，光天化日莫要暴露身份！先去东侧【米特尔拍卖场】将筑基灵液出手换足筹码，这笔账，我们夜里再去加列别院连本带利讨回来！”'
+          focusPos: { x: -320, y: 20 },
+          text: '“咦？炎儿且慢——左侧那个古玩地摊上，有块生锈黑铁片透着古怪斗技波动！先花 20 金币淘下来，再去东侧【米特尔拍卖场】寄拍筑基灵液！”'
         }
       ]
     } : null

@@ -24,21 +24,21 @@ const SKILL_META = {
   },
   q: {
     actionKey: 'skillQ',
-    grade: '黄阶高级斗技',
-    unlockHint: '主线：瀑布溶洞药老授业后解锁',
-    desc: '掌心催生强劲吸力，将前方扇形范围内的敌人强行拉扯至身前并造成短暂僵直，极克制后排远程弩手与游走目标。'
+    grade: '玄阶低级斗技',
+    unlockHint: '主线：乌坦坊市地摊 20 金币淘得【神秘黑铁片】领悟',
+    desc: '掌心催生强劲吸力，将前方敌人拉扯至身前并可打断敌方施法蓄力；2.2 秒内衔接【吹火掌】将触发【吸吐对冲】组合爆发！'
   },
   e: {
     actionKey: 'skillE',
     grade: '玄阶高级斗技',
-    unlockHint: '主线：瀑布溶洞药老授业后解锁',
+    unlockHint: '主线：晋升一星斗者并抉择《焚诀》后由药老亲传',
     desc: '贴身爆发近战寸劲，造成巨额初始伤害与强力破韧，随后在敌人体内引爆八重暗劲连跳，是击碎斗师霸体护甲的核心杀招。'
   },
   r: {
     actionKey: 'skillR',
-    grade: '玄阶中级斗技',
-    unlockHint: '主线：成人大比击败萧宁后解锁',
-    desc: '催动火属性斗气轰出扇形烈焰风暴，震飞前方所有敌人并附加持续 3 秒的真实灼烧伤害，清场与补刀皆宜。'
+    grade: '玄阶低级斗技',
+    unlockHint: '主线：领悟吸掌后由药老亲授配对，组成吸吐对冲绝学',
+    desc: '与吸掌相生相克！掌心喷薄灼热狂风震退敌人并附加持续灼烧；若在【吸掌】牵引后 2.2 秒内施放，触发【吸吐对冲】造成 ×1.45 伤害与 +35 额外破韧！'
   }
 };
 
@@ -404,6 +404,23 @@ export class GameMenu {
             </div>
             ${!breakCheck.ok && nextCfg ? `<div style="margin-top:6px;font-size:12px;color:#a4b0be;">提示：${breakCheck.reason}</div>` : ''}
           </div>
+
+          <div class="gongfa-box">
+            <div class="gongfa-row">
+              <span>📜 主修功法：<b>${(p.gongfa && p.gongfa.id === 'fenjue') ? '《焚诀》' : '未转修（突破斗者后择定）'}</b></span>
+              <span class="gongfa-badge">${(p.gongfa && p.gongfa.id === 'fenjue') ? '黄阶低级 · 可吞异火进化' : '待择功法'}</span>
+            </div>
+            <div class="gongfa-row">
+              <span>🗡️ 玄重尺：<b>${p.hasHeavyRuler ? (p.heavyRulerMode === 'wield' ? '持握重斩 (范围+22 / 伤×1.22 / 破韧×1.8)' : '背负淬体 (移速-10% / 吐纳+25% / 熟练+30%)') : '尚未获赠（突破一星斗者后由药老赠予）'}</b></span>
+              ${p.hasHeavyRuler ? `<button id="btn-toggle-ruler" class="ruler-toggle-btn">切换形态 [X]</button>` : ''}
+            </div>
+            <div class="bond-row">
+              <span class="bond-chip">💚 萧薰儿 <b>${p.bonds?.xuner ?? 50}</b></span>
+              <span class="bond-chip">🔮 药老 <b>${p.bonds?.yaolao ?? 30}</b></span>
+              <span class="bond-chip">❤️ 雅妃 <b>${p.bonds?.yafei ?? 10}</b></span>
+              <span class="bond-chip">🧡 萧玉 <b>${p.bonds?.xiaoyu ?? 10}</b></span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -421,6 +438,15 @@ export class GameMenu {
         if (res.ok && this.sceneManager) {
           this.sceneManager.onPlayerBreakthrough(res.newRealmId);
         }
+        this.render();
+      });
+    }
+
+    const rulerBtn = document.getElementById('btn-toggle-ruler');
+    if (rulerBtn) {
+      rulerBtn.addEventListener('click', () => {
+        const res = this.player.toggleHeavyRulerMode();
+        if (res && res.message) this.showToast(res.message);
         this.render();
       });
     }
@@ -594,18 +620,24 @@ export class GameMenu {
   _renderAlchemyTab() {
     const sm = this.storyManager;
     const inv = this.inventorySystem;
-    const canPractice = sm.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS);
+    const isDouZhe = this.player.isRealmAtLeast('douzhe_1');
+    const canPractice = isDouZhe;
     const hasPerfect = sm.hasFlag('perfect_alchemy');
+    const hasNingxueMats = inv.hasItem('herb_ziye', 1) && inv.hasItem('herb_xisui', 1);
+    const hasLiquidMats = inv.hasItem('herb_ziye', 2) && inv.hasItem('herb_xisui', 1) && inv.hasItem('wood_core_1', 1);
 
-    const flamesHtml = FlamesConfig.map((f) => `
-      <div class="flame-card ${f.unlocked ? 'unlocked' : 'locked'}">
+    const flamesHtml = FlamesConfig.map((f) => {
+      const unlocked = f.requireRealm === 'douzhe_1' ? isDouZhe : Boolean(f.unlocked);
+      return `
+      <div class="flame-card ${unlocked ? 'unlocked' : 'locked'}">
         <div class="flame-dot" style="background: ${f.color}; box-shadow: 0 0 12px ${f.color};"></div>
         <div class="flame-info">
-          <div class="flame-name">${f.name} <span class="flame-stage">${f.stage}</span></div>
+          <div class="flame-name">${f.name} <span class="flame-stage">${unlocked ? '已觉醒' : f.stage}</span></div>
           <div class="flame-desc">${f.desc}</div>
         </div>
       </div>
-    `).join('');
+    `;
+    }).join('');
 
     const recipesHtml = AlchemyRecipesConfig.map((r) => {
       const unlocked = sm.isPhaseAtLeast(r.unlockPhase);
@@ -632,22 +664,28 @@ export class GameMenu {
             <div class="stock-chip">🌸 洗髓花：<b>${inv.getCount('herb_xisui')}</b></div>
             <div class="stock-chip">🟢 一阶木系魔核：<b>${inv.getCount('wood_core_1')}</b></div>
             <div class="stock-chip">⚗️ 筑基灵液：<b>${inv.getCount('foundation_liquid')}</b></div>
+            <div class="stock-chip">🩸 凝血散：<b>${inv.getCount('blood_clot_powder')}</b></div>
             <div class="stock-chip">🧪 回春散：<b>${inv.potions}</b></div>
             <div class="stock-chip soul-chip">🔮 灵魂力：<b>${this.player.maxSoul} (${this.player.soulTier})</b> · 温区 +${this.player.getAlchemyZoneBonus()}%</div>
           </div>
           <div class="alchemy-practice-box">
             <div class="practice-status">
-              ${hasPerfect
-                ? '🏆 已达成【极品九成九】控火成就'
-                : canPractice
-                  ? '💡 可随时开启药鼎控火练习，零焦糊炼出极品可完成支线并获赠回春散！'
-                  : '🔒 推进主线至【瀑布隐秘溶洞】拜药老为师后解锁随时控火练习'}
+              ${!canPractice
+                ? '🔒 原著设定：需先晋升【一星斗者】并转修《焚诀》催生斗气凡火，方可亲自控火炼药（斗之气阶段由药老代炼）'
+                : hasPerfect
+                  ? '🏆 已觉醒【斗气凡火】并达成【极品九成九】控火成就！可随时开炉炼制凝血散或筑基灵液'
+                  : '🔥 已觉醒【斗气凡火】！可亲手炼制【凝血散】交予萧家坊市反击加列家，零焦糊极品更可获灵魂上限+10！'}
             </div>
-            <button id="btn-alchemy-practice" class="menu-primary-btn" ${canPractice ? '' : 'disabled'}>
-              ${inv.hasItem('herb_ziye', 2) && inv.hasItem('herb_xisui', 1) && inv.hasItem('wood_core_1', 1)
-                ? '⚗️ 消耗灵材 · 亲手炼制筑基灵液'
-                : '🔥 药鼎控火练习（集齐灵材可出成品筑基灵液）'}
-            </button>
+            <div class="alchemy-action-row">
+              <button id="btn-craft-ningxue" class="menu-primary-btn" ${canPractice && hasNingxueMats ? '' : 'disabled'}>
+                🩸 炼制【凝血散】(紫叶×1 洗髓×1)
+              </button>
+              <button id="btn-alchemy-practice" class="menu-primary-btn" ${canPractice ? '' : 'disabled'}>
+                ${hasLiquidMats
+                  ? '⚗️ 炼制【筑基灵液】(紫叶×2 洗髓×1 魔核×1)'
+                  : '🔥 斗气凡火 · 控火练习'}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -662,6 +700,31 @@ export class GameMenu {
         <div class="recipes-grid">${recipesHtml}</div>
       </div>
     `;
+
+    const ningxueBtn = document.getElementById('btn-craft-ningxue');
+    if (ningxueBtn && canPractice && hasNingxueMats) {
+      ningxueBtn.addEventListener('click', () => {
+        this.close();
+        this.alchemySystem.start((result) => {
+          this.inventorySystem.removeItem('herb_ziye', 1);
+          this.inventorySystem.removeItem('herb_xisui', 1);
+          const qty = result && result.quality === 'perfect' ? 2 : 1;
+          this.inventorySystem.addItem('blood_clot_powder', qty, true, this.player.x, this.player.y - 10);
+          if (result && result.quality === 'perfect' && !this.storyManager.hasFlag('perfect_alchemy')) {
+            this.storyManager.addFlag('perfect_alchemy');
+            this.inventorySystem.addPotions(1);
+            this.player.addBonusMaxSoul(10);
+          }
+          globalEvents.emit('spawnDamageText', {
+            x: this.player.x,
+            y: this.player.y - 30,
+            text: `炼成【凝血散】×${qty}！可送往乌坦坊市萧家药铺反击加列家`,
+            color: '#2ed573',
+            size: 16
+          });
+        }, { soulPower: this.player.maxSoul, soulTier: this.player.soulTier });
+      });
+    }
 
     const practiceBtn = document.getElementById('btn-alchemy-practice');
     if (practiceBtn && canPractice) {

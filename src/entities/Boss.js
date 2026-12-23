@@ -19,6 +19,7 @@ export class Boss extends Enemy {
 
     // 二阶段狂暴标记 (50% HP 触发)
     this.isEnraged = false;
+    this.poiseBreakCount = 0;
 
     // Boss 技能蓄力预警
     this.smashCooldown = cfg.smashCooldown || 4.8;
@@ -157,6 +158,7 @@ export class Boss extends Enemy {
       this.poise = Math.max(0, this.poise - pDmg);
       if (this.poise <= 0) {
         this.isPoiseBroken = true;
+        this.poiseBreakCount++;
         this.stunTimer = 3.0; // 破韧大瘫痪 3 秒
         this.poiseRecoveryTimer = 4.2;
         this.isSmashWarning = false;
@@ -174,6 +176,23 @@ export class Boss extends Enemy {
     }
 
     globalEvents.emit('bossHpChanged', { hp: this.hp, maxHp: this.maxHp });
+
+    // 若琳导师专属原著考校机制：击破 2 次水幕护盾或血量降至 50% 即收手判通过，绝非生死搏杀！
+    if (this.type === 'ruolin' && !this.isDead && (this.hp <= this.maxHp * 0.5 || this.poiseBreakCount >= 2)) {
+      this.isDead = true;
+      this.isSmashWarning = false;
+      this.isWindingUp = false;
+      globalEvents.emit('spawnDamageText', {
+        x: this.x,
+        y: this.y - this.radius - 26,
+        text: '水幕已破 · 考校通过!',
+        color: '#2ed573',
+        size: 20
+      });
+      globalEvents.emit('bossDied', this);
+      globalEvents.emit('enemyDied', this);
+      return;
+    }
     globalEvents.emit('bossPoiseChanged', { poise: this.poise, maxPoise: this.maxPoise });
 
     const textX = this.x + (Math.random() * 30 - 15);

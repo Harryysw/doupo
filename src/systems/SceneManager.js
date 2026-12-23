@@ -8,7 +8,7 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 场景按需加载与探索调度引擎 (SceneManager)
- * 驱动层级地图流转、入场自动过场演出(Cutscene)、两段式演武台/两波次暗牢Boss战与境界成长
+ * 驱动层级地图流转、入场自动过场演出(Cutscene)、互动选项回调、功法抉择与境界成长闭环
  */
 export class SceneManager {
   constructor(dialogueSystem, alchemySystem, mapManager, inventorySystem, storyManager) {
@@ -64,16 +64,188 @@ export class SceneManager {
   }
 
   onPlayerBreakthrough(newRealmId) {
-    if (newRealmId === 'douzhe_1' && this.storyManager.isPhase(StoryPhase.PHASE_7_DUNGEON_CLEARED)) {
+    if (newRealmId === 'douzhe_1') {
       this.storyManager.addFlag('douzhe_breakthrough_done');
-      this.storyManager.setObjective('已凝聚气旋晋升【一星斗者】！前往【迦南学院招生点】接受考核与导师切磋');
+      if (!this.storyManager.hasFlag('fenjue_chosen')) {
+        // 原著核心名场面：晋升一星斗者后，药老摆出功法供萧炎抉择《焚诀》
+        this._startFenJueChoiceCutscene();
+      } else if (this.storyManager.isPhase(StoryPhase.PHASE_7_DUNGEON_CLEARED)) {
+        this.storyManager.setObjective('已凝聚气旋晋升【一星斗者】！前往【迦南学院招生点】接受若琳导师破水幕考校');
+      }
       this._autoSave();
     } else if (newRealmId === 'qi_7' && this.storyManager.isPhase(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
-      this.storyManager.setObjective('已破境【斗之气：七段】！前往乌坦坊市与米特尔拍卖场鉴宝采购，备战成人大比');
+      this.storyManager.setObjective('已破境【斗之气：七段】！前往乌坦坊市淘黑铁片悟【吸掌】，并赴米特尔拍卖场寄拍灵液');
       this._autoSave();
     } else if (newRealmId === 'qi_9' && this.storyManager.isPhase(StoryPhase.PHASE_6_ARENA_VICTORY)) {
-      this.storyManager.setObjective('已破境【斗之气：九段】！趁夜潜入【加列别院仓库】暗杀柳席、决战加列怒');
+      this.storyManager.setObjective('已破境【斗之气：九段】！前往【瀑布隐秘溶洞】请药老亲炼四品【聚气散】，冲击一星斗者！');
       this._autoSave();
+    }
+  }
+
+  _grantFenJueAndRuler() {
+    if (!this.player) return;
+    this.storyManager.addFlag('fenjue_chosen');
+    this.player.setGongfa('fenjue');
+    this.player.grantHeavyRuler();
+    this.player.unlockSkill('e');
+    this.player.addBond('yaolao', 20);
+
+    if (this.inventorySystem) {
+      if (!this.inventorySystem.hasItem('heavy_ruler', 1)) {
+        this.inventorySystem.addItem('heavy_ruler', 1, false);
+      }
+      // 赠予炼制凝血散的基础药材，方便玩家即刻体验斗气凡火控火炼药
+      if (!this.inventorySystem.hasItem('herb_ziye', 1)) {
+        this.inventorySystem.addItem('herb_ziye', 2, false);
+      }
+      if (!this.inventorySystem.hasItem('herb_xisui', 1)) {
+        this.inventorySystem.addItem('herb_xisui', 2, false);
+      }
+    }
+
+    if (this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_7_DUNGEON_CLEARED)) {
+      this.storyManager.setObjective('已转修《焚诀》并获赠【玄重尺】与【八极崩】！前往【迦南学院招生点】接受若琳导师考校');
+    } else {
+      this.storyManager.setObjective('已觉醒【斗气凡火】！打开炼药炉 [L] 亲手炼制【凝血散】交予乌坦坊市萧家药铺，再夜袭加列别院斩柳席！');
+    }
+
+    globalEvents.emit('spawnDamageText', {
+      x: this.player.x,
+      y: this.player.y - 34,
+      text: '习得《焚诀》· 获赠【玄重尺】· 解锁【[E]八极崩】· 觉醒【斗气凡火】!',
+      color: '#ffa502',
+      size: 17
+    });
+    this._refreshCurrentScene();
+    this._autoSave();
+  }
+
+  _startFenJueChoiceCutscene() {
+    if (!this.dialogueSystem) {
+      this._grantFenJueAndRuler();
+      return;
+    }
+
+    const fenJueDialogues = [
+      {
+        speaker: '萧炎',
+        avatar: '炎',
+        avatarBg: '#ff4757',
+        shake: 10,
+        text: '【嗡——！丹田之内雾气尽数坍缩，化作一枚滴溜溜旋转的淡青晶体气旋！】“凝气成旋……我终于踏入【一星斗者】了！”'
+      },
+      {
+        speaker: '药老',
+        avatar: '药',
+        avatarBg: '#3742fa',
+        text: '“好小子，总算真正迈进修炼门槛！踏入斗者便须转修主功法——为师这里有两门选择：其一是现成的地阶低级火属性功法，按部就班可助你稳步冲击斗王；其二，是一门看似仅【黄阶低级】、却诡异无比的《焚诀》……”'
+      },
+      {
+        speaker: '药老',
+        avatar: '药',
+        avatarBg: '#3742fa',
+        text: '“《焚诀》初期威力远不如地阶功法，但每吞噬一种天地异火，便能进化一次品阶，直至超越天阶！不过吞噬异火九死一生——炎儿，你选哪一条路？”',
+        choices: [
+          {
+            label: '稳妥起见，先选地阶低级功法（试探）',
+            tag: '地阶低级',
+            repeatPrompt: true,
+            nextDialogues: [
+              {
+                speaker: '药老',
+                avatar: '药',
+                avatarBg: '#3742fa',
+                text: '【药老捋须摇头轻笑】“地阶功法虽稳，可你别忘了三年后云岚宗山巅站着的是何等庞然大物……以寻常路径按部就班，三年之约你拿什么去赢？再好好想想吧，小家伙！”'
+              }
+            ]
+          },
+          {
+            label: '我选《焚诀》！纵然九死一生，也要搏一个直冲天阶的未来！',
+            tag: '原著正统 · 可吞异火进化',
+            action: 'chooseFenJue',
+            nextDialogues: [
+              {
+                speaker: '药老',
+                avatar: '药',
+                avatarBg: '#3742fa',
+                shake: 8,
+                text: '【白袍虚影大笑抚掌，目光满是欣慰】“哈哈哈哈！不愧是我药尘的弟子！既已转修《焚诀》，体内斗气凡火便已初成，从今日起你可以亲自打开【炼药炉 [L]】控火炼制【凝血散】了！”'
+              },
+              {
+                speaker: '药老',
+                avatar: '药',
+                avatarBg: '#3742fa',
+                text: '“再赠你两样护身重宝——这柄由焰陨玄铁铸就的【玄重尺】（按 [X] 切换背负淬体/持握重斩），以及玄阶高级近战杀招【[E] 八极崩】！先去炼制【凝血散】帮萧家坊市反击加列家，再趁夜除掉柳席！”'
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // 若当前已有对话在播，延后一帧避免覆盖
+    if (this.dialogueSystem.isActive) {
+      setTimeout(() => {
+        if (!this.storyManager.hasFlag('fenjue_chosen')) {
+          this.dialogueSystem.start(fenJueDialogues, null, { isCutscene: true });
+        }
+      }, 200);
+    } else {
+      this.dialogueSystem.start(fenJueDialogues, null, { isCutscene: true });
+    }
+  }
+
+  _handleDialogueChoice(action) {
+    if (!action || !this.player) return;
+
+    if (action === 'moodCalm') {
+      this.player.addBond('yaolao', 5);
+      globalEvents.emit('spawnDamageText', {
+        x: this.player.x,
+        y: this.player.y - 26,
+        text: '心境沉稳 · 药老好感 +5',
+        color: '#70a1ff',
+        size: 15
+      });
+    } else if (action === 'moodSharp') {
+      this.player.gainExp(25, '雪耻战意');
+    } else if (action === 'borrowIou' || action === 'borrowPromise') {
+      if (!this.storyManager.hasFlag('borrowed_from_xuner')) {
+        this.storyManager.addFlag('borrowed_from_xuner');
+        if (this.inventorySystem) {
+          this.inventorySystem.addCoins(100);
+        }
+        const bondDelta = action === 'borrowPromise' ? 15 : 8;
+        this.player.addBond('xuner', bondDelta);
+        globalEvents.emit('spawnDamageText', {
+          x: this.player.x,
+          y: this.player.y - 28,
+          text: `向薰儿借得 +100 金币 · 薰儿羁绊 +${bondDelta}`,
+          color: '#2ed573',
+          size: 16
+        });
+        this._autoSave();
+      }
+    } else if (action === 'chooseFenJue') {
+      this._grantFenJueAndRuler();
+    } else if (action === 'xiaoyuApologize') {
+      this.player.addBond('xiaoyu', 8);
+      globalEvents.emit('spawnDamageText', {
+        x: this.player.x,
+        y: this.player.y - 26,
+        text: '诚恳致歉 · 萧玉羁绊 +8',
+        color: '#fab1a0',
+        size: 15
+      });
+    } else if (action === 'xiaoyuTease') {
+      this.player.addBond('xiaoyu', 15);
+      globalEvents.emit('spawnDamageText', {
+        x: this.player.x,
+        y: this.player.y - 26,
+        text: '反客为主 · 萧玉羁绊 +15',
+        color: '#ff6b81',
+        size: 15
+      });
     }
   }
 
@@ -121,9 +293,13 @@ export class SceneManager {
   }
 
   _bindEvents() {
+    globalEvents.on('dialogueChoiceSelected', ({ action }) => {
+      this._handleDialogueChoice(action);
+    });
+
     globalEvents.on('enemyDied', (enemy) => {
       if (enemy && enemy.type !== 'dummy' && this.player) {
-        const expMap = { xiaoning: 150, liuxi: 130, jialienu: 180, ruolin: 140 };
+        const expMap = { xiaoning: 150, liuxi: 160, ruolin: 150 };
         const expGain = expMap[enemy.type] || 45;
         this.player.gainExp(expGain, `击败${enemy.name}`);
       }
@@ -170,7 +346,7 @@ export class SceneManager {
       } else {
         const loss = Math.min(30, Math.floor((this.inventorySystem ? this.inventorySystem.coins : 0) * 0.1));
         if (titleEl) titleEl.innerText = '经脉重创 · 药老护脉';
-        if (descEl) descEl.innerText = `你在生死搏杀中重伤倒地，药老燃动一丝灵魂力强行护脉突围（疗伤耗费 ${loss} 金币，附带【经脉暗伤】攻-10%，打坐吐纳或服回春散可愈，且本场强敌血量重置）。`;
+        if (descEl) descEl.innerText = `你在生死搏杀中重伤倒地，药老燃动一丝灵魂力强行护脉突围（疗伤耗费 ${loss} 金币，附带【经脉暗伤】攻-10%，打坐吐纳或服回春散/凝血散可愈，且本场强敌血量重置）。`;
         if (btnReviveEl) btnReviveEl.innerText = '药老护脉 · 退回安全点';
         if (btnRetryEl) btnRetryEl.innerText = '稳住心神 · 重战本幕';
       }
@@ -313,10 +489,9 @@ export class SceneManager {
 
     if (isSilentRefresh) return;
 
-    // 切换场景自动存档（首次启动不覆盖旧自动档）
     this._autoSave();
 
-    // 7. 入场自动过场演出 (Cutscene) —— 玩家踏入场景即自动播放，无需四处寻找触发点
+    // 7. 入场自动过场演出 (Cutscene)
     if (sceneData.onEnterCutscene && sceneData.onEnterCutscene.dialogues) {
       const cutscene = sceneData.onEnterCutscene;
       this.dialogueSystem.start(
@@ -329,7 +504,6 @@ export class SceneManager {
       return;
     }
 
-    // 兼容常规入场引导对白
     if (sceneData.initialDialogues) {
       this.dialogueSystem.start(
         sceneData.initialDialogues,
@@ -346,18 +520,16 @@ export class SceneManager {
   _handleCutsceneAction(action, sceneData) {
     if (!action) return;
 
-    // 后山初遇药老并拜师过场演完 -> 推进剧情解锁瀑布溶洞
     if (action === 'meetYaoLaoInMountain' && this.storyManager.isPhase(StoryPhase.PHASE_2_POST_DIVORCE)) {
       this.storyManager.setPhase(
         StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
-        '已拜药老为师！请前往南侧瀑布进入【隐秘溶洞】控火炼制筑基灵液'
+        '已拜药老为师！可先找薰儿筹措第一副药材资金，再前往南侧瀑布进入【隐秘溶洞】'
       );
       this._refreshCurrentScene();
       this._autoSave();
       return;
     }
 
-    // 正堂退婚过场演完 -> 自动推进退婚落幕，纳兰与葛叶离场
     if (action === 'completeDivorce' && this.storyManager.isPhase(StoryPhase.PHASE_1_DIVORCE)) {
       if (this.inventorySystem && !this.inventorySystem.hasItem('divorce_scroll', 1)) {
         this.inventorySystem.addItem('divorce_scroll', 1);
@@ -371,12 +543,12 @@ export class SceneManager {
       return;
     }
 
-    // 米特尔拍卖场黑袍鉴宝过场演完 -> 自动发放300金币+2回春散，开放补给柜台与演武台
     if (action === 'completeAuctionTrade' && this.storyManager.isPhase(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
       this.storyManager.addFlag('has_vip_card');
+      this.player.addBond('yafei', 15);
       this.storyManager.setPhase(
         StoryPhase.PHASE_5_MARKET_TRADED,
-        '获 300 金币与米特尔贵宾卡(8折)！可在两侧柜台采购药材，再前往【萧家演武台】'
+        '拍卖大赚 300 金币并获米特尔贵宾卡(8折)！采购药材并确保领悟【吸掌/吹火掌】后，前往【萧家演武台】'
       );
       if (this.inventorySystem) {
         this.inventorySystem.addCoins(300);
@@ -391,19 +563,16 @@ export class SceneManager {
       return;
     }
 
-    // 乌坦坊市首次进场传音完成
     if (action === 'markStreetIntro') {
       this.storyManager.addFlag('street_intro_done');
       return;
     }
 
-    // 瀑布溶洞：药老亲自祭出骨灵冷火炼成第一炉筑基灵液 -> 直接沐浴突破，控火练习留给玩家后续自主体验
     if (action === 'yaoLaoRefinesLiquid' && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
       this._onSceneEventCompleted(sceneData);
       return;
     }
 
-    // 兼容旧动作：控火炼药小游戏
     if (action === 'startAlchemy' && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS)) {
       this._startCaveAlchemy(sceneData);
     }
@@ -438,7 +607,7 @@ export class SceneManager {
   }
 
   update(dt, input) {
-    // 安全区按 [G] 盘膝打坐吐纳（治愈经脉暗伤、回血回气、稳定增长斗气修为）
+    // 安全区按 [G] 盘膝打坐吐纳
     if (input.isActionJustPressed('meditate') && this.player && !this.player.isDead && !this.isModalBusy()) {
       if (this.hasActiveHostiles()) {
         globalEvents.emit('spawnDamageText', {
@@ -453,6 +622,11 @@ export class SceneManager {
       } else {
         this.player.startMeditating();
       }
+    }
+
+    // 按 [X] 切换玄重尺形态（背负淬体 ↔ 持握重斩）
+    if (input.isActionJustPressed('toggleRuler') && this.player && !this.player.isDead && !this.isModalBusy()) {
+      this.player.toggleHeavyRulerMode();
     }
 
     let activeInteract = null;
@@ -504,6 +678,196 @@ export class SceneManager {
     if (interact.type === 'npc') {
       const npc = interact.target;
 
+      // 1. 乌坦坊市地摊：20 金币淘【神秘黑铁片】领悟玄阶低级【吸掌】+ 药老顺势亲授【吹火掌】组成【吸吐对冲】
+      if (npc.id === 'stall_iron_plate') {
+        if (this.storyManager.hasFlag('bought_iron_plate')) {
+          this.dialogueSystem.start([
+            {
+              speaker: '地摊老汉',
+              avatar: '摊',
+              avatarBg: '#7f8c8d',
+              text: '“小伙子，那块生锈黑铁片你都买走喽，老汉这里只剩些寻常破烂啦！”'
+            }
+          ]);
+          return;
+        }
+        if (!this.inventorySystem.spendCoins(20)) {
+          globalEvents.emit('spawnDamageText', {
+            x: this.player.x,
+            y: this.player.y - 26,
+            text: '金币不足（需要 20 金币淘下神秘黑铁片）',
+            color: '#ff4757',
+            size: 15
+          });
+          return;
+        }
+        this.storyManager.addFlag('bought_iron_plate');
+        this.inventorySystem.addItem('iron_plate_q', 1, false);
+        this.player.unlockSkill('q');
+        this.player.unlockSkill('r');
+        this.dialogueSystem.start(
+          [
+            {
+              speaker: '药老',
+              avatar: '药',
+              avatarBg: '#3742fa',
+              shake: 6,
+              text: '【戒指中传来压抑不住的惊喜传音】“嘿嘿，赚大发了！抹去铁锈再看——这黑铁片内里竟藏着一卷【玄阶低级斗技 · 吸掌】！”'
+            },
+            {
+              speaker: '萧炎',
+              avatar: '炎',
+              avatarBg: '#ff4757',
+              text: '“20 金币捡漏一部玄阶低级斗技？！难怪老师方才让我务必买下它！”'
+            },
+            {
+              speaker: '药老',
+              avatar: '药',
+              avatarBg: '#3742fa',
+              text: '“光有吸力还不够过瘾——为师再把相生相克的另一部玄阶低级斗技【吹火掌】一并传你！实战中先用【[Q] 吸掌】拉拽破招，2.2 秒内衔接【[R] 吹火掌】轰出，即可触发【吸吐对冲】连环暗劲！”'
+            },
+            {
+              speaker: '系统提示',
+              avatar: '★',
+              avatarBg: '#2ed573',
+              text: '【捡漏奇遇】获得【神秘黑铁片】！解锁玄阶低级斗技：【[Q] 吸掌】与【[R] 吹火掌】（Q→R 触发吸吐对冲 ×1.45 伤害 +35 破韧）！'
+            }
+          ],
+          () => {
+            this._refreshCurrentScene();
+            this._autoSave();
+          },
+          { isCutscene: true }
+        );
+        return;
+      }
+
+      // 2. 萧家坊市药铺管事：交付【凝血散】引爆乌坦商战，彻底击垮加列药坊
+      if (npc.id === 'xiao_shop_manager') {
+        if (this.storyManager.hasFlag('ningxue_delivered')) {
+          this.dialogueSystem.start([
+            {
+              speaker: '萧家药铺管事',
+              avatar: '管',
+              avatarBg: '#27ae60',
+              text: '“三少爷，咱们的【凝血散】如今在乌坦城卖脱销了！加列家的回春散彻底无人问津，听说加列毕气得把别院茶盏全摔碎了！”'
+            }
+          ]);
+          return;
+        }
+        if (this.inventorySystem.hasItem('blood_clot_powder', 1)) {
+          this.inventorySystem.removeItem('blood_clot_powder', 1);
+          this.storyManager.addFlag('ningxue_delivered');
+          this.inventorySystem.addCoins(120);
+          this.dialogueSystem.start(
+            [
+              {
+                speaker: '萧家药铺管事',
+                avatar: '管',
+                avatarBg: '#27ae60',
+                shake: 6,
+                text: '【捧起瓷瓶闻了闻浓郁药香，激动得双手直颤】“这、这【凝血散】的止血疗伤药效竟比加列家的回春散强出一倍有余，成本还更低！黑袍大师果然神通广大！”'
+              },
+              {
+                speaker: '萧炎(黑袍压低嗓音)',
+                avatar: '炎',
+                avatarBg: '#ff4757',
+                text: '“即刻降价三成铺满萧家所有坊市柜台。三日之内，我要让加列家的药坊门可罗雀。”'
+              },
+              {
+                speaker: '药老',
+                avatar: '药',
+                avatarBg: '#3742fa',
+                text: '“干得漂亮！商路一断，加列毕与那柳席狗急跳墙必然另有阴谋——趁今夜夜深，前往【加列别院仓库】彻底解决柳席吧！”'
+              },
+              {
+                speaker: '系统提示',
+                avatar: '★',
+                avatarBg: '#ffa502',
+                text: '【乌坦商战大捷】交付【凝血散】获分成 +120 金币，萧家坊市起死回生！街巷风评彻底逆转！'
+              }
+            ],
+            () => {
+              this.storyManager.setObjective('萧家凝血散已击垮加列药坊！趁夜潜入【加列别院仓库】1v1 暗杀一品炼药师柳席！');
+              this._refreshCurrentScene();
+              this._autoSave();
+            },
+            { isCutscene: true }
+          );
+          return;
+        }
+        // 尚未炼制凝血散时的提示
+        this.dialogueSystem.start([
+          {
+            speaker: '萧家药铺管事',
+            avatar: '管',
+            avatarBg: '#27ae60',
+            text: this.player.isRealmAtLeast('douzhe_1')
+              ? '“三少爷，加列家靠柳席的回春散抢光了咱们的客源！您若已能亲自控火，请按 [L] 打开炼药炉用【紫叶兰草×1 + 洗髓花×1】炼出一份【凝血散】交给我，必能一举反杀加列药坊！”'
+              : '“唉，加列家仗着一品炼药师柳席的回春散压价倾销，咱们萧家坊市快撑不住了……若咱们萧家也能炼出更强疗伤药粉就好了。”'
+          }
+        ]);
+        return;
+      }
+
+      // 3. 瀑布溶洞药老：斗之气九段时亲炼四品【聚气散】，替代原非原著“缴获聚气散”
+      if (npc.id === 'yaolao_cave' && this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY) && !this.player.isRealmAtLeast('douzhe_1')) {
+        if (this.inventorySystem.hasItem('qi_pill', 1)) {
+          this.dialogueSystem.start([
+            {
+              speaker: '药老',
+              avatar: '药',
+              avatarBg: '#3742fa',
+              text: '“四品【聚气散】已在你纳戒之中！快按 [I] 打开纳戒（或 [C] 人物页）服下它，凝气成旋踏入【一星斗者】！”'
+            }
+          ]);
+          return;
+        }
+        if (this.player.isRealmAtLeast('qi_9')) {
+          this.inventorySystem.addItem('qi_pill', 1, false);
+          this.dialogueSystem.start(
+            [
+              {
+                speaker: '药老',
+                avatar: '药',
+                avatarBg: '#3742fa',
+                shake: 10,
+                text: '【森白骨灵冷火再度席卷药鼎，药香瞬间弥漫整座溶洞，一枚通体翠绿圆润的丹药破鼎而出！】“好徒儿，你既已臻至斗之气九段巅峰，这枚为师亲手炼制的四品奇丹【聚气散】便归你了！”'
+              },
+              {
+                speaker: '萧炎',
+                avatar: '炎',
+                avatarBg: '#ff4757',
+                text: '【双手接过温热的四品聚气散，眼眶微热】“四品丹药……多谢老师！”'
+              },
+              {
+                speaker: '药老',
+                avatar: '药',
+                avatarBg: '#3742fa',
+                text: '“服下它即可百分百凝气成旋晋升【一星斗者】！打开纳戒 [I] 或人物页 [C] 服用破境，随后为师便让你挑选真正的主修功法！”'
+              }
+            ],
+            () => {
+              this.storyManager.setObjective('药老已亲炼四品【聚气散】！打开纳戒 [I] 或人物页 [C] 服用破境晋升【一星斗者】！');
+              this._refreshCurrentScene();
+              this._autoSave();
+            },
+            { isCutscene: true }
+          );
+          return;
+        } else {
+          this.dialogueSystem.start([
+            {
+              speaker: '药老',
+              avatar: '药',
+              avatarBg: '#3742fa',
+              text: '“炎儿，炼制四品【聚气散】的药材为师早已备妥，但你如今尚未达到【斗之气：九段】。就在这清静溶洞按 [G] 盘膝吐纳（或服一瓶筑基灵液），待突破九段再来找我开炉！”'
+            }
+          ]);
+          return;
+        }
+      }
+
       if (npc.id === 'auction_herb_pack') {
         const price = this.inventorySystem.getDiscountedPrice(60);
         if (this.inventorySystem.spendCoins(price)) {
@@ -548,16 +912,14 @@ export class SceneManager {
       this.dialogueSystem.start(
         npc.dialogues,
         () => {
-          // 1. 魔石碑测验完毕 -> 开启正堂退婚
           if (npc.id === 'test_stone_prologue' && this.storyManager.isPhase(StoryPhase.PHASE_0_PROLOGUE)) {
             this.storyManager.setPhase(StoryPhase.PHASE_1_DIVORCE, '测验完毕，云岚宗登门！请穿过北门进入【萧家迎客厅】');
             this._refreshCurrentScene();
             this._autoSave();
           }
-          // 2. 演武台魔石碑验真 -> 震惊全族后正式开战刷出萧宁！
           if (npc.id === 'test_stone_arena' && this.storyManager.isPhase(StoryPhase.PHASE_5_MARKET_TRADED) && !this.storyManager.hasFlag('arena_verified')) {
             this.storyManager.addFlag('arena_verified');
-            this.storyManager.setObjective('成人礼擂台战：1v1 正面击溃服用增气丹的萧宁！');
+            this.storyManager.setObjective('成人礼擂台战：1v1 击败服用【增气散】的萧宁（注意他狂暴 6 秒后的反噬虚弱破绽）！');
             npc.isQuestTarget = false;
             if (this.currentSceneData && this.currentSceneData.arenaBattleSpawns) {
               this._spawnEnemies(this.currentSceneData.arenaBattleSpawns);
@@ -629,37 +991,6 @@ export class SceneManager {
         StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
         '灵草已齐、赤尾狼已除！指间黑戒异动，请前往南侧瀑布进入【隐秘溶洞】'
       );
-      this.dialogueSystem.start(
-        [
-          {
-            speaker: '神秘白光',
-            avatar: '戒',
-            avatarBg: '#3742fa',
-            text: '【嗡——！就在你收起最后一株灵草的刹那，指间那枚母亲遗留的黑色古戒骤然滚烫，一道苍老而戏谑的笑声竟直接炸响在脑海深处！】“嘿嘿……小娃娃，这三年来你的斗气味道，倒是不错啊……”',
-            shake: 8
-          },
-          {
-            speaker: '萧炎',
-            avatar: '炎',
-            avatarBg: '#ff4757',
-            text: '“谁？！谁在装神弄鬼？！”【你猛然环顾四周，林间空无一人，唯有指间古戒隐隐泛着森白微光！】'
-          },
-          {
-            speaker: '神秘白光',
-            avatar: '戒',
-            avatarBg: '#3742fa',
-            text: '“别大呼小叫了，外面耳目众多。若想知道你这三年斗气凭空消失的真相，便独自走进南侧瀑布后的【隐秘溶洞】吧……”'
-          },
-          {
-            speaker: '萧炎',
-            avatar: '炎',
-            avatarBg: '#ff4757',
-            text: '“三年斗气消失的真相……难道就在这枚戒指里？！好，我倒要看看你究竟是何方神圣！”'
-          }
-        ],
-        null,
-        { isCutscene: true }
-      );
     } else {
       this.storyManager.setObjective(this.storyManager.getMountainTrialObjective());
     }
@@ -678,29 +1009,17 @@ export class SceneManager {
 
     const sceneData = this.currentSceneData;
 
-    if (this.currentSceneId === 'jialie_dungeon' && this.dungeonWave === 1) {
-      this.dungeonWave = 2;
-      this.storyManager.setObjective('关底决战：用 [E]八极崩 击碎加列怒的蓝色霸体，斩杀一星斗师！');
-      this.dialogueSystem.start(
-        sceneData.bossIntroDialogues,
-        () => {
-          this._spawnEnemies(sceneData.bossSpawns || []);
-          globalEvents.emit('triggerScreenShake', 12);
-        },
-        { isCutscene: true }
-      );
-      return;
-    }
-
     if (this.currentSceneId === 'xiao_arena' && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY)) {
-      this.storyManager.setPhase(StoryPhase.PHASE_6_ARENA_VICTORY, '已正面击垮萧宁！加列家族正洗劫暗牢仓库，请南下围剿加列怒！');
       this._onSceneEventCompleted(sceneData);
       return;
     }
 
-    if (this.currentSceneId === 'jialie_dungeon' && this.dungeonWave === 2) {
+    // 严格遵循原著：加列别院 1v1 暗杀柳席后，直接触发加列毕合围 → 古族斗皇凌影现身震慑收尾（不再强塞非原著加列怒二波）
+    if (this.currentSceneId === 'jialie_dungeon' && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_7_DUNGEON_CLEARED)) {
       this._onSceneEventCompleted(sceneData);
+      return;
     }
+
     if (this.currentSceneId === 'canaan_exam' && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_8_ACADEMY_GRADUATED)) {
       this._onSceneEventCompleted(sceneData);
     }
@@ -727,12 +1046,14 @@ export class SceneManager {
         if (this.inventorySystem) {
           this.inventorySystem.addItem('foundation_liquid', 2, false);
         }
-        // 药老首炼筑基灵液后不瞬间跳过全部修炼：先赋予基础破境至五段并赠 2 瓶筑基灵液，让玩家可亲自浸泡/打坐冲击七段并练功！
         if (!this.player.isRealmAtLeast('qi_5')) {
           this.player.setRealm('qi_5', true);
         }
         this.player.gainExp(80, '初次灵液淬体');
-        this.storyManager.setPhase(StoryPhase.PHASE_4_ALCHEMY_SUCCESS, '获【筑基灵液×2】并初窥吸掌与八极崩！可在纳戒[I]浸泡灵液、后山打坐[G]或练桩冲击七段，再赴乌坦坊市与米特尔拍卖场');
+        this.storyManager.setPhase(
+          StoryPhase.PHASE_4_ALCHEMY_SUCCESS,
+          '获药老亲炼【筑基灵液×2】！可先浸泡/打坐冲击七段，再赴乌坦坊市地摊淘【神秘黑铁片】并去米特尔拍卖场寄拍！'
+        );
         this._refreshCurrentScene();
       }
 
@@ -744,18 +1065,20 @@ export class SceneManager {
           this.player.setRealm('qi_8', true);
         }
         this.player.gainExp(120, '演武大比感悟');
-        this.storyManager.setPhase(StoryPhase.PHASE_6_ARENA_VICTORY, '击溃萧宁晋升八段并习得【吹火掌】！可先回后山打坐/浸泡灵液冲刺九段，再夜探【加列别院仓库】暗杀柳席！');
+        this.storyManager.setPhase(
+          StoryPhase.PHASE_6_ARENA_VICTORY,
+          '演武大比震动全族！回瀑布溶洞苦修冲刺九段、请药老亲炼【聚气散】突破斗者并择定《焚诀》，再炼【凝血散】夜袭加列别院！'
+        );
+        this._refreshCurrentScene();
       }
 
       if (sceneData.id === 'jialie_dungeon') {
-        if (this.inventorySystem && !this.inventorySystem.hasItem('qi_pill', 1)) {
-          this.inventorySystem.addItem('qi_pill', 1, false);
-        }
-        if (!this.player.isRealmAtLeast('qi_9')) {
-          this.player.setRealm('qi_9', true);
-        }
-        this.player.gainExp(260, '斩杀斗师感悟');
-        this.storyManager.setPhase(StoryPhase.PHASE_7_DUNGEON_CLEARED, '缴获四品奇丹【聚气散】！请在纳戒[I]或人物页[C]服用聚气散凝气成旋晋升【一星斗者】，再赴【迦南学院招生点】！');
+        this.storyManager.setPhase(
+          StoryPhase.PHASE_7_DUNGEON_CLEARED,
+          this.player.isRealmAtLeast('douzhe_1')
+            ? '柳席伏诛、古族斗皇凌影震慑加列毕！前往【迦南学院招生点】接受若琳导师破水幕考校！'
+            : '柳席伏诛、加列家溃败！快回【瀑布隐秘溶洞】请药老亲炼【聚气散】突破一星斗者，再赴【迦南学院招生点】！'
+        );
         this._refreshCurrentScene();
       }
 

@@ -1,11 +1,12 @@
 import { StoryPhase } from '../../core/StoryManager.js';
 
 /**
- * 场景 0：萧家测验广场 (随剧情阶段动态演进)
- * 开局过场聚焦中央魔石碑，并点亮金色 [!] 交互标记，让玩家一眼明确目标
+ * 场景 0：萧家测验广场 (随剧情阶段动态演进 + 动态头顶风评气泡 + 萧媚冷落互动选项)
  */
 export function getXiaoPlazaScene(storyManager) {
   const phase = storyManager ? storyManager.phase : StoryPhase.PHASE_0_PROLOGUE;
+  const arenaWon = phase >= StoryPhase.PHASE_6_ARENA_VICTORY;
+  const ningxueDelivered = storyManager ? storyManager.hasFlag('ningxue_delivered') : false;
 
   const npcs = [];
 
@@ -19,6 +20,7 @@ export function getXiaoPlazaScene(storyManager) {
       x: -75,
       y: -170,
       promptText: '接受测验',
+      ambientBubble: '下一个，萧炎！别磨蹭！',
       dialogues: [
         {
           speaker: '中年测验员',
@@ -57,7 +59,7 @@ export function getXiaoPlazaScene(storyManager) {
           speaker: '萧炎',
           avatar: '炎',
           avatarBg: '#ff4757',
-          text: '【指甲深陷掌心，神色平静得可怕】“三段……又是三段！人情冷暖，不过如此。”'
+          text: '【指甲深陷掌心，神色平静得可怕】“斗之力，三段……人情冷暖，不过如此。”'
         },
         {
           speaker: '传讯族丁',
@@ -77,12 +79,41 @@ export function getXiaoPlazaScene(storyManager) {
       x: -240,
       y: -80,
       promptText: '打招呼',
+      ambientBubble: '七段啦，离那废物远点…',
       dialogues: [
         {
           speaker: '萧媚',
           avatar: '媚',
           avatarBg: '#e84393',
-          text: '【眼神漠然微抬着下巴】“萧炎表哥……我已经突破到斗之气七段了。往后，咱们还是少来往些吧。”'
+          text: '【眼神漠然微抬着下巴】“萧炎表哥……我已经突破到斗之气七段了。往后，咱们还是少来往些吧。”',
+          choices: [
+            {
+              label: '淡然颔首：“恭喜表妹，往后各走各的路便是。”',
+              tag: '心境沉稳 · 药老好感+5',
+              action: 'moodCalm',
+              nextDialogues: [
+                {
+                  speaker: '萧媚',
+                  avatar: '媚',
+                  avatarBg: '#e84393',
+                  text: '【微微一怔，似未料到你如此平静，旋即轻轻别过头去】“……表哥明白就好。”'
+                }
+              ]
+            },
+            {
+              label: '冷笑回击：“今日你对我爱答不理，来年可别后悔。”',
+              tag: '战意炽盛 · 修为+25',
+              action: 'moodSharp',
+              nextDialogues: [
+                {
+                  speaker: '萧媚',
+                  avatar: '媚',
+                  avatarBg: '#e84393',
+                  text: '【蹙眉冷哼一声】“表哥还是先顾好眼前的三段斗之气吧！”'
+                }
+              ]
+            }
+          ]
         }
       ]
     });
@@ -101,7 +132,9 @@ export function getXiaoPlazaScene(storyManager) {
           speaker: '石碑冷光',
           avatar: '碑',
           avatarBg: '#f39c12',
-          text: '【黑石静默如铁】三段斗之气的耻辱刻骨铭心。终有一日，这里会记住真正的萧炎。'
+          text: arenaWon
+            ? '【黑石静默如铁】昔日“斗之力，三段”的耻辱已成云烟，如今全族都在传诵你的名字。'
+            : '【黑石静默如铁】“斗之力，三段”的耻辱刻骨铭心。终有一日，这里会记住真正的萧炎。'
         }
       ]
     });
@@ -114,14 +147,17 @@ export function getXiaoPlazaScene(storyManager) {
       x: -240,
       y: -80,
       promptText: '交谈',
+      ambientBubble: arenaWon ? '萧炎表哥竟如此惊艳…早知当初…' : '云岚宗的人可不好惹啊…',
       dialogues: [
         {
           speaker: '萧媚',
           avatar: '媚',
           avatarBg: '#e84393',
-          text: phase >= StoryPhase.PHASE_2_POST_DIVORCE
-            ? '【神色复杂避开萧炎目光】“听……听说你在迎客厅当众把纳兰小姐休了？表哥，你当真不怕云岚宗震怒么……”'
-            : '【淡淡瞥了一眼】“云岚宗的大人物正在正堂里等着呢，表哥还是快过去吧。”'
+          text: arenaWon
+            ? '【俏脸微红，满眼懊悔与仰慕】“萧炎表哥……成人礼那日你大放异彩，连萧宁都不是你的对手。当初是我有眼无珠，表哥能原谅我么？”'
+            : phase >= StoryPhase.PHASE_2_POST_DIVORCE
+              ? '【神色复杂避开萧炎目光】“听……听说你在迎客厅当众把纳兰小姐休了？表哥，你当真不怕云岚宗震怒么……”'
+              : '【淡淡瞥了一眼】“云岚宗的大人物正在正堂里等着呢，表哥还是快过去吧。”'
         }
       ]
     });
@@ -134,13 +170,22 @@ export function getXiaoPlazaScene(storyManager) {
         color: '#a29bfe',
         x: 180,
         y: 60,
-        promptText: '偷听议论',
+        promptText: '听听议论',
+        ambientBubble: ningxueDelivered
+          ? '萧家凝血散卖疯了！多亏三少爷！'
+          : arenaWon
+            ? '一年连跳四段，三少爷简直是妖孽！'
+            : '听说了吗？萧炎把纳兰小姐给休了！',
         dialogues: [
           {
             speaker: '萧克',
             avatar: '克',
             avatarBg: '#6c5ce7',
-            text: '“听说纳兰小姐刚才带着执事满面铁青地冲出萧家大门，萧炎这小子疯了不成？！”'
+            text: ningxueDelivered
+              ? '“三少爷！如今整座乌坦城都在疯抢咱们萧家坊市的【凝血散】，加列家彻底抬不起头来啦！”'
+              : arenaWon
+                ? '“三少爷神威！昔日谁敢信一年前斗之力三段的你，如今竟一战震动全族！”'
+                : '“听说纳兰小姐刚才带着执事满面铁青地冲出萧家大门，萧炎这小子疯了不成？！”'
           }
         ]
       });
@@ -152,7 +197,9 @@ export function getXiaoPlazaScene(storyManager) {
       ? '【一袭紫裙，绝美脱俗】“萧炎哥哥，去测验石碑吧。不管结果如何，在薰儿心中，你永远是那个不可战胜的萧炎哥哥。”'
       : phase === StoryPhase.PHASE_1_DIVORCE
         ? '“迎客正堂气氛很不对劲，云岚宗的纳兰嫣然来者不善，萧炎哥哥快穿过北门去陪着萧叔叔吧！”'
-        : '“三十年河东，三十年河西……萧炎哥哥今天的傲骨，薰儿看在眼里。去后山静静心吧，薰儿随后也去寻你。”';
+        : arenaWon
+          ? '【眸光盈盈含笑】“萧炎哥哥如今风华绝代，广场上那些曾经冷眼相待的族人，如今连直视你的勇气都没有了呢。”'
+          : '“三十年河东，三十年河西……萧炎哥哥今天的傲骨，薰儿看在眼里。去后山静静心吧，薰儿随后也去寻你。”';
 
   npcs.push({
     id: 'xuner_plaza',
@@ -163,6 +210,7 @@ export function getXiaoPlazaScene(storyManager) {
     x: 240,
     y: -100,
     promptText: '温情对话',
+    ambientBubble: phase === StoryPhase.PHASE_0_PROLOGUE ? '萧炎哥哥，薰儿一直相信你。' : '三十年河东，三十年河西…',
     dialogues: [
       {
         speaker: '萧薰儿',

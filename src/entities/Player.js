@@ -46,6 +46,21 @@ export class Player extends Entity {
     this.soulRegen = realm.soulRegen || 3;
     this.soulTier = realm.soulTier || '凡境初期';
 
+    // 主修功法（晋升一星斗者后抉择《焚诀》）
+    this.gongfa = null;
+
+    // 标志兵器：玄重尺（carry 背负修炼加成 / wield 持尺重劈）
+    this.hasHeavyRuler = false;
+    this.heavyRulerMode = 'carry';
+
+    // 核心人物好感/羁绊值
+    this.bonds = {
+      xuner: 10,
+      xiaoyu: 0,
+      yafei: 0,
+      yaolao: 10
+    };
+
     // 斗技解锁状态与四阶熟练度
     this.unlockedSkills = new Set(['attack', 'space']);
     this.skillProficiency = {
@@ -88,7 +103,50 @@ export class Player extends Entity {
 
   /** 有效攻击倍率（含经脉暗伤 -10% 影响） */
   getEffectiveAttackMult() {
-    return this.attackMult * (this.meridianInjury ? 0.9 : 1.0);
+    const injuryScale = this.meridianInjury ? 0.9 : 1.0;
+    const rulerScale = (this.hasHeavyRuler && this.heavyRulerMode === 'wield') ? 1.22 : 1.0;
+    return this.attackMult * injuryScale * rulerScale;
+  }
+
+  setGongfa(gongfaId) {
+    if (gongfaId === 'fenjue') {
+      this.gongfa = {
+        id: 'fenjue',
+        name: '《焚诀》',
+        grade: '黄阶低级（可吞噬异火无限进化）',
+        stageDesc: '当前未吞噬异火；魔兽山脉获紫火、塔戈尔吞青莲地心火后将一路进阶！'
+      };
+      globalEvents.emit('gongfaChanged', this.gongfa);
+      globalEvents.emit('spawnEffect', { type: 'blast', x: this.x, y: this.y, radius: 140, color: '#ff6b81' });
+    }
+  }
+
+  grantHeavyRuler() {
+    this.hasHeavyRuler = true;
+    this.heavyRulerMode = 'carry';
+    globalEvents.emit('rulerChanged', { hasHeavyRuler: true, mode: this.heavyRulerMode });
+  }
+
+  toggleHeavyRulerMode() {
+    if (!this.hasHeavyRuler) return false;
+    this.heavyRulerMode = this.heavyRulerMode === 'carry' ? 'wield' : 'carry';
+    globalEvents.emit('rulerChanged', { hasHeavyRuler: true, mode: this.heavyRulerMode });
+    globalEvents.emit('spawnDamageText', {
+      x: this.x,
+      y: this.y - 32,
+      text: this.heavyRulerMode === 'wield'
+        ? '拔出玄重尺! 攻+22% · 范围+22 · 削韧×1.8'
+        : '背负玄重尺! 负重修行 · 打坐+25% / 练功+30%',
+      color: '#ffa502',
+      size: 15
+    });
+    return true;
+  }
+
+  addBond(charId, delta = 10) {
+    if (this.bonds[charId] === undefined) this.bonds[charId] = 0;
+    this.bonds[charId] = Math.min(100, Math.max(0, this.bonds[charId] + delta));
+    globalEvents.emit('bondChanged', { charId, value: this.bonds[charId] });
   }
 
   isRealmAtLeast(targetRealmId) {
@@ -279,7 +337,8 @@ export class Player extends Entity {
   gainSkillProficiency(skillId, amount) {
     if (this.skillProficiency[skillId] === undefined || amount <= 0) return;
     const prevTier = this.getSkillMastery(skillId).tier;
-    this.skillProficiency[skillId] = Math.min(300, this.skillProficiency[skillId] + amount);
+    const rulerBonus = (this.hasHeavyRuler && this.heavyRulerMode === 'carry') ? 1.3 : 1.0;
+    this.skillProficiency[skillId] = Math.min(300, this.skillProficiency[skillId] + Math.round(amount * rulerBonus));
     const nextInfo = this.getSkillMastery(skillId);
     globalEvents.emit('skillProficiencyChanged', { skillId, mastery: nextInfo });
 
@@ -487,7 +546,8 @@ export class Player extends Entity {
           }
           this.gainDouqi(18);
           this.gainSoul(10);
-          const expRate = this.liquidBuffTimer > 0 ? 24 : 12;
+          const baseRate = this.liquidBuffTimer > 0 ? 24 : 12;
+          const expRate = (this.hasHeavyRuler && this.heavyRulerMode === 'carry') ? Math.round(baseRate * 1.25) : baseRate;
           this.gainExp(expRate, this.liquidBuffTimer > 0 ? '灵液吐纳' : '吐纳');
         }
         this.vx = 0;
@@ -512,7 +572,8 @@ export class Player extends Entity {
 
     // 8. 常规平滑移动（支持按住 Shift 奔跑疾行）
     this.isSprinting = isMoving && input.isActionDown('sprint') && !this.isStunned();
-    const moveSpeed = this.isSprinting ? this.speed * this.sprintMultiplier : this.speed;
+    const weightMult = (this.hasHeavyRuler && this.heavyRulerMode === 'carry') ? 0.90 : 1.0;
+    const moveSpeed = (this.isSprinting ? this.speed * this.sprintMultiplier : this.speed) * weightMult;
     if (!this.isStunned()) {
       if (isMoving) {
         this.vx += (dx * moveSpeed - this.vx) * 14 * dt;
@@ -668,8 +729,30 @@ export class Player extends Entity {
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fill();
 
+    // 玄重尺视觉表现（背负：背后玄黑厚尺；持握：朝向瞄准方向的阔面巨尺）
+    if (this.hasHeavyRuler && !this.isMeditating) {
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      if (this.heavyRulerMode === 'wield') {
+        ctx.rotate(this.aimAngle);
+        ctx.fillStyle = '#1e272e';
+        ctx.strokeStyle = '#ffa502';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(8, -5, 32, 10);
+        ctx.strokeRect(8, -5, 32, 10);
+      } else {
+        ctx.rotate(this.aimAngle + Math.PI);
+        ctx.fillStyle = '#1e272e';
+        ctx.strokeStyle = 'rgba(255, 165, 2, 0.7)';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(4, -4, 22, 8);
+        ctx.strokeRect(4, -4, 22, 8);
+      }
+      ctx.restore();
+    }
+
     // 瞄准方向指针
-    if (!this.isMeditating) {
+    if (!this.isMeditating && !(this.hasHeavyRuler && this.heavyRulerMode === 'wield')) {
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
       ctx.lineWidth = 3;
       ctx.beginPath();

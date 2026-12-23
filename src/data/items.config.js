@@ -1,6 +1,6 @@
 /**
  * 统一物品与纳戒道具配置表
- * 分类：consumable(丹药灵液) | material(炼药灵材) | key(关键信物) | scroll(斗技卷轴) | currency(货币)
+ * 分类：consumable(丹药灵液) | material(炼药灵材) | key(关键信物/兵器) | scroll(斗技卷轴) | currency(货币)
  */
 export const ItemsConfig = {
   // === 消耗品 / 丹药灵液 ===
@@ -14,6 +14,16 @@ export const ItemsConfig = {
     cooldown: 8.0,
     buyPrice: 20,
     sellPrice: 10
+  },
+  blood_clot_powder: {
+    id: 'blood_clot_powder',
+    name: '凝血散',
+    category: 'consumable',
+    desc: '萧炎成为斗者后亲手炼制的一品强效疗伤药！恢复 70 点气血并治愈暗伤，更是乌坦城坊市反杀加列家【回春散】的王牌！',
+    icon: '🩸',
+    healAmount: 70,
+    buyPrice: 0,
+    sellPrice: 45
   },
   soul_dew: {
     id: 'soul_dew',
@@ -39,7 +49,7 @@ export const ItemsConfig = {
     id: 'qi_pill',
     name: '聚气散',
     category: 'consumable',
-    desc: '四品奇丹，斗之气九段巅峰凝聚斗之气旋、晋升【一星斗者】的必备突破丹药。',
+    desc: '四品奇丹（药老凑齐墨叶莲、蛇涎果、聚灵草亲炼），斗之气九段巅峰凝聚斗之气旋、晋升【一星斗者】的必备突破丹药。',
     icon: '🔮',
     breakthroughTarget: 'douzhe_1',
     sellPrice: 0
@@ -50,7 +60,7 @@ export const ItemsConfig = {
     id: 'herb_ziye',
     name: '紫叶兰草',
     category: 'material',
-    desc: '温润经脉的初级药草，炼制筑基灵液的核心主药之一。',
+    desc: '温润经脉的初级药草，炼制筑基灵液与凝血散的核心主药。',
     icon: '🌿',
     buyPrice: 18,
     sellPrice: 8
@@ -59,7 +69,7 @@ export const ItemsConfig = {
     id: 'herb_xisui',
     name: '洗髓花',
     category: 'material',
-    desc: '能洗练骨髓与郁结经脉的珍贵灵花，筑基灵液必备辅药。',
+    desc: '能洗练骨髓与郁结经脉的珍贵灵花，筑基灵液与凝血散必备辅药。',
     icon: '🌸',
     buyPrice: 24,
     sellPrice: 11
@@ -74,13 +84,21 @@ export const ItemsConfig = {
     sellPrice: 20
   },
 
-  // === 斗技卷轴 ===
+  // === 斗技卷轴 / 坊市捡漏 ===
+  iron_plate_q: {
+    id: 'iron_plate_q',
+    name: '神秘黑铁片（吸掌）',
+    category: 'scroll',
+    skillId: 'q',
+    desc: '在乌坦城坊市地摊捡漏淘得的漆黑铁片，内藏玄阶低级斗技【吸掌】！在纳戒中点击研习即可领悟。',
+    icon: '🖤'
+  },
   scroll_q: {
     id: 'scroll_q',
     name: '【吸掌】卷轴',
     category: 'scroll',
     skillId: 'q',
-    desc: '黄阶高级斗技卷轴。在纳戒中点击【研习】即可领悟吸掌，将远敌强行拉至身前。',
+    desc: '玄阶低级斗技卷轴。在纳戒中点击【研习】即可领悟吸掌，将远敌强行拉至身前。',
     icon: '📜'
   },
   scroll_e: {
@@ -96,11 +114,18 @@ export const ItemsConfig = {
     name: '【吹火掌】卷轴',
     category: 'scroll',
     skillId: 'r',
-    desc: '玄阶中级火属性斗技卷轴。研习后可轰出扇形烈焰冲击波并附带真实灼烧。',
+    desc: '玄阶低级斗技卷轴。与【吸掌】一吸一吐配合可触发【吸吐对冲】，威能堪比玄阶高级！',
     icon: '☄️'
   },
 
-  // === 关键信物 ===
+  // === 关键信物与兵器 ===
+  heavy_ruler: {
+    id: 'heavy_ruler',
+    name: '玄重尺',
+    category: 'key',
+    desc: '焰陨玄铁所铸漆黑重尺，药老于萧炎晋升斗者后亲赠。按 [X] 切换姿态：背负时压制移速但打坐修为+25%/练桩熟练度+30%；持尺时重劈范围+22、攻击+22%、削韧×1.8！',
+    icon: '🗡️'
+  },
   divorce_scroll: {
     id: 'divorce_scroll',
     name: '血指休书',
@@ -137,5 +162,5 @@ export const ITEM_CATEGORY_LABELS = {
   consumable: '丹药灵液',
   material: '炼药灵材',
   scroll: '斗技卷轴',
-  key: '关键信物'
+  key: '信物与兵器'
 };

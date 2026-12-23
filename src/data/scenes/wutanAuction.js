@@ -2,8 +2,10 @@ import { StoryPhase } from '../../core/StoryManager.js';
 
 /**
  * 场景 5：米特尔拍卖场 · 鉴宝内厅
- * 还原原著：黑袍萧炎委托谷尼大师鉴定筑基灵液后，雅妃奉上金币与米特尔贵宾卡结交；
- * 随后开放两侧药材采购柜台，供萧炎批量采买【紫叶兰草 / 洗髓花】等炼药辅材，而非虚构法宝。
+ * 还原原著三大名场面：
+ * 1) 谷尼大师验药震骇，雅妃奉上米特尔贵宾卡
+ * 2) 拍卖大厅：萧战四万金币拍下儿子寄拍的筑基灵液、并抬价坑加列毕高价拍下《风卷决》
+ * 3) 薰儿亮出黑金卡替萧炎撑腰，气煞大长老与加列毕
  */
 export function getWutanAuctionScene(storyManager) {
   const isTraded = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_5_MARKET_TRADED) : false;
@@ -19,13 +21,14 @@ export function getWutanAuctionScene(storyManager) {
       x: 0,
       y: -210,
       promptText: '闲聊叙旧',
+      ambientBubble: isTraded ? '先生贵宾卡全场八折哦～' : '欢迎光临米特尔拍卖场～',
       dialogues: [
         {
           speaker: '雅妃',
           avatar: '雅',
           avatarBg: '#e84118',
           text: isTraded
-            ? '【红唇微勾，美眸顾盼生辉】“先生持我米特尔贵宾卡，大厅两侧药材柜台随时为您留着上等【紫叶兰草】【洗髓花】与炼药辅材，尽管挑选便是～”'
+            ? '【红唇微勾，美眸顾盼生辉】“方才大厅里萧战族长花四万金币拍下筑基灵液、又把加列毕坑得脸色铁青，真是精彩呢～先生持我米特尔贵宾卡，两侧药材柜台随时八折为您留货！”'
             : '“先生若是身揣珍稀药液，不妨先请谷尼大师掌眼鉴定。”'
         }
       ]
@@ -41,19 +44,19 @@ export function getWutanAuctionScene(storyManager) {
       color: '#2ed573',
       x: -240,
       y: 120,
-      promptText: '花费60金币采购炼制筑基灵液药材',
+      promptText: '采购紫叶兰草、洗髓花与一阶木系魔核',
       dialogues: []
     });
 
     npcs.push({
       id: 'auction_medicine_pack',
-      name: '辅药与散剂柜台 (80🪙购回春散与辅药)',
+      name: '辅药与散剂柜台 (80🪙购回春散与凝神露)',
       avatar: '药',
       avatarBg: '#ffa502',
       color: '#ffa502',
       x: 240,
       y: 120,
-      promptText: '花费80金币购入回春散及疗伤辅药',
+      promptText: '购入回春散×2 与 凝神露×1',
       dialogues: []
     });
   }
@@ -84,7 +87,6 @@ export function getWutanAuctionScene(storyManager) {
     ],
     props: [],
     spawns: [],
-    // 首次步入鉴宝厅自动触发黑袍鉴宝过场动画
     onEnterCutscene: !isTraded ? {
       onCompleteAction: 'completeAuctionTrade',
       dialogues: [
@@ -93,7 +95,7 @@ export function getWutanAuctionScene(storyManager) {
           avatar: '雅',
           avatarBg: '#e84118',
           focusPos: { x: 0, y: -200 },
-          text: '【一袭大红旗袍迎面走来，笑靥如花】“欢迎光临米特尔拍卖场！这位黑袍先生，您拿出的这瓶碧绿药液，真有加快斗之气凝聚的神效？”'
+          text: '【一袭大红旗袍迎面走来，笑靥如花】“欢迎光临米特尔拍卖场！这位黑袍先生，您寄拍的碧绿药液，真有加快斗之气凝聚的神效？”'
         },
         {
           speaker: '谷尼大师',
@@ -104,24 +106,43 @@ export function getWutanAuctionScene(storyManager) {
           text: '【手持银针滴液验药，满面骇然】“天……药气凝而不散，纯度极高，竟无半分杂质！这绝非乌坦城寻常一品炼药师所能炼出！”'
         },
         {
+          speaker: '旁白',
+          avatar: '引',
+          avatarBg: '#2c3e50',
+          text: '【半个时辰后，前厅拍卖场座无虚席。当那瓶碧绿的【筑基灵液】亮相高台，萧家与加列家瞬间展开惨烈竞价！】'
+        },
+        {
+          speaker: '萧战',
+          avatar: '战',
+          avatarBg: '#eb4d4b',
+          shake: 6,
+          text: '【咬牙举牌，声音铿锵】“四万金币！这瓶筑基灵液我萧家要定了——不管花多少钱，我都要替炎儿买回来！”【紧接着在下一件玄阶功法《风卷决》竞拍时，萧战故意层层抬价，硬生生坑得加列毕以天价买单、肉痛得脸色发黑！】'
+        },
+        {
+          speaker: '萧薰儿',
+          avatar: '薰',
+          avatarBg: '#2ed573',
+          text: '【见大长老在旁冷言讥讽萧战偏袒废物，薰儿从容亮出一枚流光金卡，声音清冷】“若家族账房手头紧，这笔金币由薰儿出便是——萧炎哥哥配得上最好的修炼资源。”'
+        },
+        {
           speaker: '萧炎(黑袍压低嗓音)',
           avatar: '炎',
           avatarBg: '#2f3542',
           focusPos: { x: -240, y: 0 },
-          text: '“老夫路过乌坦城，想寄拍换些金币，再顺带采买大批【紫叶兰草】【洗髓花】与炼药辅材。姑娘若能办妥，以后少不了照顾你们生意。”'
+          text: '【隔着屏风望见父亲的白发与薰儿的维护，黑袍下的拳头微微发烫】“父亲，薰儿……我绝不会辜负你们这份心意！”'
         },
         {
           speaker: '雅妃',
           avatar: '雅',
           avatarBg: '#e84118',
           focusPos: { x: 0, y: -200 },
-          text: '“先生爽快！谷尼大师已估定药液价值，我米特尔拍卖行先预付【300金币】并赠您一张【贵宾卡】结个善缘。大厅两侧柜台已备好成批灵草与回春散辅药，先生随时可扫货带走！”'
+          text: '“先生好手笔！拍卖大获成功，扣除手续费后先为您结算随身盘缠【300金币】并奉上【米特尔贵宾卡(8折)】。两侧柜台备齐了灵草与丹药，先生随时可扫货带走！”'
         },
         {
           speaker: '系统提示',
           avatar: '★',
           avatarBg: '#ffa502',
-          text: '【交易达成】获得【300金币】【米特尔贵宾卡】与【2瓶回春散】！可在两侧柜台大量采购药材后，前往【萧家演武台】！'
+          text: '【拍卖大捷】获得【300金币】【米特尔贵宾卡(8折)】【2瓶回春散】【1瓶凝神露】！可在两侧柜台采购药材，再去街道淘黑铁片悟【吸掌/吹火掌】，备战成人大比！'
         }
       ]
     } : null

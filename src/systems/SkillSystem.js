@@ -101,12 +101,26 @@ export class SkillSystem {
       if (dist <= range + e.radius && Math.abs(angleDiff) <= cfg.angleArc / 2) {
         hitAny = true;
         if (e.type === 'dummy') hitDummy = true;
+        e.vacuumPullTimer = 2.2; // 2.2秒内接【吹火掌】触发原著【吸吐对冲】组合技
+        if (e.type === 'liuxi' && e.isWindingUp) {
+          e.isWindingUp = false;
+          e.windupTimer = 0;
+          e.stunTimer = Math.max(e.stunTimer, 1.4);
+          globalEvents.emit('spawnDamageText', {
+            x: e.x,
+            y: e.y - 38,
+            text: '吸掌打断毒术施法!',
+            color: '#00f0ff',
+            size: 16
+          });
+        }
         if (!e.isBoss || e.isPoiseBroken) {
           e.vx = -Math.cos(angle) * cfg.pullForce;
           e.vy = -Math.sin(angle) * cfg.pullForce;
           e.stunTimer = Math.max(e.stunTimer, stunDuration);
         }
-        e.takeDamage(Math.round(cfg.damage * mult), false, '#00f0ff', cfg.poiseDamage || 12);
+        const qDmg = Math.round(cfg.damage * mult * (e.weakenedTimer > 0 ? 1.5 : 1.0));
+        e.takeDamage(qDmg, false, '#00f0ff', cfg.poiseDamage || 12);
       }
     }
 
@@ -221,7 +235,28 @@ export class SkillSystem {
       if (dist <= range + e.radius && Math.abs(angleDiff) <= cfg.angleArc / 2) {
         hitAny = true;
         if (e.type === 'dummy') hitDummy = true;
-        e.takeDamage(Math.round(cfg.damage * mult * dmgScale), true, '#ff9f1a', cfg.poiseDamage || 22);
+        let rDmg = Math.round(cfg.damage * mult * dmgScale * (e.weakenedTimer > 0 ? 1.5 : 1.0));
+        let rPoise = cfg.poiseDamage || 22;
+        if (e.vacuumPullTimer > 0) {
+          e.vacuumPullTimer = 0;
+          rDmg = Math.round(rDmg * 1.45);
+          rPoise += 35;
+          globalEvents.emit('spawnDamageText', {
+            x: e.x,
+            y: e.y - 42,
+            text: '吸吐对冲!! 威能暴涨',
+            color: '#ffd32a',
+            size: 19
+          });
+          globalEvents.emit('spawnEffect', {
+            type: 'blast',
+            x: e.x,
+            y: e.y,
+            radius: 105,
+            color: '#00f0ff'
+          });
+        }
+        e.takeDamage(rDmg, true, '#ff9f1a', rPoise);
         if (!e.isBoss || e.isPoiseBroken) {
           e.applyImpulse(Math.cos(angle) * knockback, Math.sin(angle) * knockback);
         }

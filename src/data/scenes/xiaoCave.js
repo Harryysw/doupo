@@ -1,13 +1,17 @@
 import { StoryPhase } from '../../core/StoryManager.js';
 
 /**
- * 场景 3：瀑布隐秘溶洞 · 药老亲手炼制筑基灵液
- * 严格贴合原著：第一瓶【筑基灵液】由药老亲自祭出异火【骨灵冷火】出手炼制，
- * 萧炎旁观震撼并浸泡突破【斗之气：七段】、获传【吸掌】【八极崩】；
- * 控火炼药小游戏改为后续拜师学艺时的「控火入门练习」（随时可在炼药炉页体验）。
+ * 场景 3：瀑布隐秘溶洞 · 药老亲炼筑基灵液 & 九段亲炼四品聚气散
+ * 严格遵循原著：
+ * 1) 去掉旧版跳过修炼的 upgradeRealmId: 'qi_7' 和提前解锁斗技的 unlockSkills
+ * 2) 斗之气阶段由药老亲炼【筑基灵液】；斗之气九段时回溶洞由药老亲炼四品【聚气散】
  */
 export function getXiaoCaveScene(storyManager) {
   const isAlchemyDone = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS) : false;
+  const isArenaWon = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY) : false;
+  const isDouZhe = storyManager ? storyManager.hasFlag('douzhe_breakthrough_done') : false;
+
+  const needQiPill = isArenaWon && !isDouZhe;
 
   return {
     id: 'xiao_cave',
@@ -28,15 +32,23 @@ export function getXiaoCaveScene(storyManager) {
         color: '#70a1ff',
         x: 0,
         y: -110,
-        promptText: '请教控火',
+        promptText: needQiPill ? '请老师亲炼四品【聚气散】' : '请教修炼要诀',
+        isQuestTarget: needQiPill,
+        ambientBubble: needQiPill
+          ? '达到九段便来找为师炼【聚气散】！'
+          : isAlchemyDone
+            ? '多去坊市地摊转转，或许有好东西～'
+            : '看好了，为师亲手开炉炼液！',
         dialogues: [
           {
             speaker: '药老',
             avatar: '药',
             avatarBg: '#3742fa',
-            text: isAlchemyDone
-              ? '“炎儿，筑基灵液已助你突破斗之气七段！披上黑袍去米特尔拍卖场寄拍剩余灵液、批量采购后续药材吧；若想提前演练控火手法，也可随时打开【炼药炉】页练习。”'
-              : '“退后几步看仔细了，为师今日便让你见识见识何为炼药术！”'
+            text: isDouZhe
+              ? '“已转修《焚诀》并觉醒【斗气凡火】，从今往后你便可以按 [L] 打开炼药炉亲手炼制【凝血散】了！按 [X] 还可随时切换玄重尺的背负淬体与持握重斩形态！”'
+              : isAlchemyDone
+                ? '“炎儿，纳戒里备好了两瓶【筑基灵液】，先浸泡淬体并按 [G] 打坐冲击斗之气七段！等进了乌坦坊市，别光顾着去拍卖场——多留意路边古玩地摊，顺便再去米特尔拍卖场寄拍灵液！”'
+                : '“退后几步看仔细了，为师今日便让你见识见识何为炼药术！”'
           }
         ]
       }
@@ -65,7 +77,6 @@ export function getXiaoCaveScene(storyManager) {
     ],
     props: [],
     spawns: [],
-    // 严格还原原著：首次炼制筑基灵液由药老亲自祭出异火【骨灵冷火】出手炼成
     onEnterCutscene: !isAlchemyDone ? {
       onCompleteAction: 'yaoLaoRefinesLiquid',
       dialogues: [
@@ -74,7 +85,7 @@ export function getXiaoCaveScene(storyManager) {
           avatar: '药',
           avatarBg: '#3742fa',
           focusPos: { x: 0, y: -110 },
-          text: '“不错，这瀑布后的溶洞清静隐蔽。紫叶兰草、洗髓花与一阶木系魔核都已备妥——你如今尚无炼药根基，第一炉便由为师亲自出手，你且瞪大眼睛看好了！”'
+          text: '“不错，这瀑布后的溶洞清静隐蔽。紫叶兰草、洗髓花与一阶木系魔核都已备妥——你如今尚未成为斗者、无法催生斗气火焰，第一炉【筑基灵液】便由为师亲自出手，你且瞪大眼睛看好了！”'
         },
         {
           speaker: '药老',
@@ -96,7 +107,7 @@ export function getXiaoCaveScene(storyManager) {
           avatar: '药',
           avatarBg: '#3742fa',
           focusPos: { x: 0, y: -110 },
-          text: '“嘿嘿，眼红了吧？以后等你的灵魂力量再强些，为师再手把手教你亲自控火成丹！眼下先把这瓶【筑基灵液】倾入石池沐浴，重开这三年亏空的经脉！”'
+          text: '“嘿嘿，眼红了吧？等你日后凝聚气旋踏入【一星斗者】、唤醒体内斗气凡火，为师再手把手教你亲自控火成丹！眼下先把这炉【筑基灵液】收入纳戒，初次沐浴重开三年亏空的经脉！”'
         }
       ]
     } : null,
@@ -107,31 +118,22 @@ export function getXiaoCaveScene(storyManager) {
         avatarBg: '#ff4757',
         focusPos: { x: 0, y: -220 },
         shake: 8,
-        text: '【炽热药力顺着周身毛孔汹涌灌入，枯竭三年的经脉寸寸复苏，体内斗之气节节攀升，一举冲破瓶颈！】“这种久违的力量感……我终于回来了！”'
+        text: '【炽热药力顺着周身毛孔汹涌灌入，枯竭三年的经脉寸寸复苏，斗之气瞬间冲至五段！】“这种久违的力量感……我终于回来了！”'
       },
       {
         speaker: '药老',
         avatar: '药',
         avatarBg: '#3742fa',
         focusPos: { x: 0, y: -110 },
-        text: '“境界回来了，手里也得有拿得出手的杀招！今日先传你黄阶高级【吸掌】与玄阶高级【八极崩】——前者远程拉扯聚敌，后者贴身暗劲叠加八重爆发，专破斗师霸体护甲！”'
-      },
-      {
-        speaker: '药老',
-        avatar: '药',
-        avatarBg: '#3742fa',
-        focusPos: { x: 0, y: -110 },
-        text: '“剩下的筑基灵液别浪费了。披上黑袍遮住面容，去乌坦城【米特尔拍卖场】寄拍换些金币，再顺带批量采买后续修炼药材！”'
+        text: '“剩下两瓶筑基灵液放在你纳戒 [I] 里了，浸泡后按 [G] 盘膝吐纳效率翻倍，很快便能一路冲破六段、七段！等你气息稳固，披上黑袍去乌坦城坊市逛逛——顺路去【米特尔拍卖场】寄拍灵液换金币！”'
       },
       {
         speaker: '系统提示',
         avatar: '★',
         avatarBg: '#2ed573',
-        text: '【境界质变】晋升【斗之气：七段】！气血上限 150、灵魂上限 70、攻击倍率 125%！解锁斗技：[Q] 吸掌、[E] 八极崩！（控火练习已在【炼药炉】页开放）',
-        shake: 10
+        text: '【经脉重铸】重回【斗之气：五段】并获【筑基灵液×2】！打开纳戒 [I] 浸泡灵液、按 [G] 吐纳冲击七段，再赴乌坦坊市寻宝与拍卖！',
+        shake: 8
       }
-    ],
-    unlockSkills: ['q', 'e'],
-    upgradeRealmId: 'qi_7'
+    ]
   };
 }

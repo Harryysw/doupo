@@ -210,16 +210,26 @@ export class InventorySystem {
       return { ok: false, message: '纳戒中缺少该物品' };
     }
 
-    if (itemId === 'potion_hp') {
+    if (itemId === 'potion_hp' || itemId === 'blood_clot_powder') {
       if (player.hp >= player.maxHp && !player.meridianInjury) {
-        return { ok: false, message: '气血已满且无经脉暗伤，无需服用回春散' };
+        return { ok: false, message: `气血已满且无经脉暗伤，无需服用${cfg.name}` };
       }
-      this.removeItem('potion_hp', 1);
+      this.removeItem(itemId, 1);
       player.hp = Math.min(player.maxHp, player.hp + cfg.healAmount);
       const cleared = player.meridianInjury;
       if (cleared) player.clearInjury();
       globalEvents.emit('playerHpChanged', { hp: player.hp, maxHp: player.maxHp });
-      return { ok: true, message: cleared ? `恢复 ${cfg.healAmount} 气血并彻底治愈【经脉暗伤】` : `恢复 ${cfg.healAmount} 气血` };
+      return { ok: true, message: cleared ? `服用${cfg.name}：恢复 ${cfg.healAmount} 气血并治愈【经脉暗伤】` : `服用${cfg.name}：恢复 ${cfg.healAmount} 气血` };
+    }
+
+    if (itemId === 'heavy_ruler') {
+      player.toggleHeavyRulerMode();
+      return {
+        ok: true,
+        message: player.heavyRulerMode === 'wield'
+          ? '已拔出【玄重尺】进入持尺重劈姿态！'
+          : '已背负【玄重尺】进入负重修炼姿态（打坐+25%/练功+30%）！'
+      };
     }
 
     if (itemId === 'soul_dew') {

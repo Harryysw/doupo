@@ -2,9 +2,8 @@ import { StoryPhase } from '../../core/StoryManager.js';
 
 /**
  * 场景 8：迦南学院 · 乌坦城招生点（第一章终局）
- * 还原原著：晋升一星斗者后，迦南学院导师【若琳】与学姐【萧玉】在乌坦城招生；
- * 萧炎通过实力考核并与若琳导师切磋过招，赢得【一年假期】与【录取玉牌】，
- * 辞别薰儿与萧战后背负玄重尺走出乌坦城门，踏向魔兽山脉！
+ * - 萧玉经典浴桶误会互动选项（影响萧玉羁绊）
+ * - 若琳导师【破水幕考校】机制：压制实力切磋，将气血削至 50% 或击破 2 次水幕霸体即算过关！
  */
 export function getCanaanExamScene(storyManager) {
   const isGraduated = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_8_ACADEMY_GRADUATED) : false;
@@ -30,24 +29,41 @@ export function getCanaanExamScene(storyManager) {
         y: -220,
         promptText: '与表姐私下聊聊',
         isQuestTarget: !isGraduated,
+        ambientBubble: '浴桶那件事敢说出去打断你的腿！',
         dialogues: [
           {
             speaker: '萧玉',
             avatar: '玉',
             avatarBg: '#e17055',
-            text: '【一双修长笔直的大长腿微微交叠，俏脸忽然一红，压低声音咬牙道】“萧炎，我警告你！前些天你闯错后院浴桶那件事，敢说出去半个字，我打断你的腿！”'
-          },
-          {
-            speaker: '萧炎',
-            avatar: '炎',
-            avatarBg: '#ff4757',
-            text: '【嘴角忍不住勾起一抹坏笑，目光不经意扫过那双惹眼的长腿】“表姐放心，我这人嘴最严了。只是没想到昔日暴躁如火的表姐，脸红起来倒是挺好看的……”'
-          },
-          {
-            speaker: '萧玉',
-            avatar: '玉',
-            avatarBg: '#e17055',
-            text: '【耳根瞬间通红，气得跺脚却又拿这昔日弟弟没辙】“你、你这个小混蛋！少油嘴滑舌！……算你小子争气，一年后在迦南学院，可不许给本学姐丢人！”'
+            text: '【一双修长笔直的大长腿微微交叠，俏脸忽然一红，压低声音咬牙道】“萧炎，我警告你！前些天你闯错后院浴桶那件事，敢说出去半个字，我打断你的腿！”',
+            choices: [
+              {
+                label: '诚恳抱拳致歉：“当日纯属误闯，表姐放心，我绝口不提！”',
+                tag: '诚恳致歉 · 萧玉羁绊+8',
+                action: 'xiaoyuApologize',
+                nextDialogues: [
+                  {
+                    speaker: '萧玉',
+                    avatar: '玉',
+                    avatarBg: '#e17055',
+                    text: '【俏脸红晕稍褪，轻哼一声别过脸】“算你小子识相！……不过你倒也争气，一年后在迦南学院，可不许给本学姐丢人！”'
+                  }
+                ]
+              },
+              {
+                label: '坏笑反客为主：“表姐放心，只是没想到昔日暴躁表姐脸红起来这么好看……”',
+                tag: '暧昧调侃 · 萧玉羁绊+15',
+                action: 'xiaoyuTease',
+                nextDialogues: [
+                  {
+                    speaker: '萧玉',
+                    avatar: '玉',
+                    avatarBg: '#e17055',
+                    text: '【耳根瞬间通红，气得跺脚却又拿这昔日弟弟没辙】“你、你这个小混蛋！少油嘴滑舌！一年后进了迦南学院，看我怎么收拾你！”'
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -60,6 +76,7 @@ export function getCanaanExamScene(storyManager) {
         x: 220,
         y: -220,
         promptText: '临行叮嘱',
+        ambientBubble: isGraduated ? '一年后，在迦南学院等你哦。' : '萧炎哥哥加油破开水幕！',
         dialogues: [
           {
             speaker: '萧薰儿',
@@ -67,7 +84,7 @@ export function getCanaanExamScene(storyManager) {
             avatarBg: '#2ed573',
             text: isGraduated
               ? '“萧炎哥哥，我在迦南学院等你。外出历练千万小心，莫要太拼命了。”'
-              : '“萧炎哥哥放心去与若琳导师切磋吧，薰儿就在台下看着你呢。”'
+              : '“萧炎哥哥放心去与若琳导师切磋吧！若琳导师说点到为止，只要击破她的水幕护体两次或压制至半血便算过关，薰儿就在台下看着你呢。”'
           }
         ]
       }
@@ -87,7 +104,6 @@ export function getCanaanExamScene(storyManager) {
       { type: 'ruolin', x: 0, y: -120 }
     ],
     isFinalBossZone: true,
-    // 一进入招生点即自动触发【迦南招生考核 + 萧玉震惊 + 若琳导师切磋之约】过场
     onEnterCutscene: !isGraduated ? {
       dialogues: [
         {
@@ -118,7 +134,7 @@ export function getCanaanExamScene(storyManager) {
           avatarBg: '#e17055',
           focusPos: { x: -220, y: -220 },
           shake: 6,
-          text: '“十、十六岁不到的斗者？！你这小混蛋一年前不才斗之气三段吗？怎么可能……”'
+          text: '“十、十六岁不到的斗者？！你这小混蛋一年前不才斗之力三段吗？怎么可能……”'
         },
         {
           speaker: '若琳导师',
@@ -139,7 +155,7 @@ export function getCanaanExamScene(storyManager) {
           avatar: '琳',
           avatarBg: '#0984e3',
           focusPos: { x: 0, y: -120 },
-          text: '“好一个有魄力的少年！我将实力压制至斗师水准与你切磋——若你能击破我的水幕斗气，这一年假期我便亲自为你签批！”'
+          text: '“好一个有魄力的少年！我将实力压制至斗师水准与你切磋——切磋点到为止，只要你能【击破我的水幕护体两次】或【将我压至半血以下】，这一年假期我便亲自为你签批！（提示：按 [X] 持握玄重尺重斩或用 [E] 八极崩破韧效率极高！）”'
         }
       ]
     } : null,
@@ -149,7 +165,7 @@ export function getCanaanExamScene(storyManager) {
         avatar: '琳',
         avatarBg: '#0984e3',
         focusPos: { x: 0, y: -120 },
-        text: '【抬手抚去衣襟微尘，眼中惊艳之色毫不掩饰】“好一记【八极崩】与【吹火掌】！小小年纪实战意识竟如此老辣。这枚【迦南学院录取玉牌】归你了，一年假期我准了！”'
+        text: '【水幕碎裂，抬手抚去衣襟微尘，眼中惊艳之色毫不掩饰】“好一记【八极崩】与【玄重尺】重斩！小小年纪实战意识竟如此老辣。这枚【迦南学院录取玉牌】归你了，一年假期我准了！”'
       },
       {
         speaker: '萧玉',

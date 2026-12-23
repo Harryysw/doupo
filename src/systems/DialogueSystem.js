@@ -3,7 +3,8 @@ import { resolveCharacterBySpeaker } from '../data/characters.config.js';
 
 /**
  * 剧情对话与过场演出系统
- * 支持人物立绘占位展示(左/右双位切换)、电影黑边、镜头焦点平移、打字机速度自定义与防按键穿透
+ * 支持人物立绘占位展示(左/右双位切换)、电影黑边、镜头焦点平移、打字机速度自定义、
+ * 以及高代入感互动分支选项 (choices，支持点击与数字键 1/2/3 选择)
  */
 export class DialogueSystem {
   constructor(settingsManager = null) {
@@ -13,8 +14,22 @@ export class DialogueSystem {
     this.avatarEl = document.getElementById('dialogue-avatar');
     this.nameEl = document.getElementById('dialogue-name');
     this.contentEl = document.getElementById('dialogue-content');
+    this.promptEl = this.boxEl ? this.boxEl.querySelector('.dialogue-prompt') : null;
     this.letterboxTopEl = document.getElementById('cutscene-bar-top');
     this.letterboxBottomEl = document.getElementById('cutscene-bar-bottom');
+
+    // 动态创建对话选项容器
+    this.choicesEl = document.getElementById('dialogue-choices');
+    if (!this.choicesEl && this.boxEl) {
+      this.choicesEl = document.createElement('div');
+      this.choicesEl.id = 'dialogue-choices';
+      this.choicesEl.className = 'dialogue-choices hidden';
+      if (this.promptEl) {
+        this.boxEl.insertBefore(this.choicesEl, this.promptEl);
+      } else {
+        this.boxEl.appendChild(this.choicesEl);
+      }
+    }
 
     // 人物立绘占位舞台
     this.portraitStageEl = document.getElementById('dialogue-portrait-stage');
@@ -25,6 +40,7 @@ export class DialogueSystem {
     this.onCompleteCallback = null;
     this.isActive = false;
     this.isCutscene = false;
+    this.activeChoices = null;
 
     this.fullText = '';
     this.visibleChars = 0;
@@ -37,6 +53,7 @@ export class DialogueSystem {
   _bindEvents() {
     if (this.boxEl) {
       this.boxEl.addEventListener('click', (e) => {
+        if (e.target && e.target.closest('.dialogue-choice-btn')) return;
         e.stopPropagation();
         this.advance();
       });
@@ -50,6 +67,35 @@ export class DialogueSystem {
       if (!this.isActive) return;
       const menuEl = document.getElementById('game-menu-modal');
       if (menuEl && !menuEl.classList.contains('hidden')) return;
+
+      // 若当前处于分支选项等待状态，支持按数字键 1/2/3 快速选择
+      if (this.activeChoices && !this.isTyping) {
+        if (e.code === 'Digit1' && this.activeChoices[0]) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this._selectChoice(0);
+          return;
+        }
+        if (e.code === 'Digit2' && this.activeChoices[1]) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this._selectChoice(1);
+          return;
+        }
+        if (e.code === 'Digit3' && this.activeChoices[2]) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this._selectChoice(2);
+          return;
+        }
+        // 等待选项时屏蔽空格直接跳过
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+      }
+
       const interactCode = this.settingsManager ? this.settingsManager.getBind('interact') : 'KeyF';
       if (e.code === 'Space' || e.code === 'Enter' || e.code === interactCode) {
         e.preventDefault();
@@ -69,6 +115,7 @@ export class DialogueSystem {
     this.onCompleteCallback = onComplete;
     this.isActive = true;
     this.isCutscene = !!options.isCutscene;
+    this.activeChoices = null;
 
     globalEvents.emit('pauseGame');
     globalEvents.emit('resetInput');
@@ -79,6 +126,7 @@ export class DialogueSystem {
     }
     this._setLetterbox(this.isCutscene);
     this._clearPortraits();
+    this._clearChoices();
 
     this._showCurrent();
   }
@@ -86,6 +134,73 @@ export class DialogueSystem {
   _setLetterbox(visible) {
     if (this.letterboxTopEl) this.letterboxTopEl.classList.toggle('active', visible);
     if (this.letterboxBottomEl) this.letterboxBottomEl.classList.toggle('active', visible);
+  }
+
+  _clearChoices() {
+    this.activeChoices = null;
+    if (this.choicesEl) {
+      this.choicesEl.innerHTML = '';
+      this.choicesEl.classList.add('hidden');
+    }
+    if (this.promptEl) this.promptEl.classList.remove('hidden');
+  }
+
+  _renderChoices(choices) {
+    if (!this.choicesEl || !choices || choices.length === 0) {
+      this._clearChoices();
+      return;
+    }
+    this.activeChoices = choices;
+    this.choicesEl.innerHTML = choices.map((c, idx) => `
+      <button class="dialogue-choice-btn" data-choice-idx="${idx}">
+        <span class="choice-num">${idx + 1}</span>
+        <span class="choice-label">${c.label}</span>
+        ${c.tag ? `<span class="choice-tag">${c.tag}</span>` : ''}
+      </button>
+    `).join('');
+    this.choicesEl.classList.remove('hidden');
+    if (this.promptEl) this.promptEl.classList.add('hidden');
+
+    this.choicesEl.querySelectorAll('.dialogue-choice-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._selectChoice(Number(btn.dataset.choiceIdx));
+      });
+    });
+  }
+
+  _selectChoice(idx) {
+    if (!this.activeChoices || !this.activeChoices[idx]) return;
+    const choice = this.activeChoices[idx];
+    const currentItem = this.queue[0];
+    this._clearChoices();
+
+    if (choice.action) {
+      globalEvents.emit('dialogueChoiceSelected', {
+        action: choice.action,
+        payload: choice.payload || null
+      });
+    }
+    if (typeof choice.onSelect === 'function') {
+      choice.onSelect();
+    }
+
+    // 若该选项设置了 repeatPrompt，先播反馈对白再回到同一选择节点（用于《焚诀》试探彩蛋）
+    if (choice.repeatPrompt && currentItem) {
+      const followups = Array.isArray(choice.nextDialogues) ? [...choice.nextDialogues] : [];
+      this.queue.splice(0, 1, ...followups, currentItem);
+    } else {
+      this.queue.shift();
+      if (Array.isArray(choice.nextDialogues) && choice.nextDialogues.length > 0) {
+        this.queue.unshift(...choice.nextDialogues);
+      }
+    }
+
+    if (this.queue.length > 0) {
+      this._showCurrent();
+    } else {
+      this._finish();
+    }
   }
 
   _clearPortraits() {
@@ -104,7 +219,6 @@ export class DialogueSystem {
     if (!this.portraitStageEl || !this.portraitLeftEl || !this.portraitRightEl) return;
 
     const char = resolveCharacterBySpeaker(item.speaker);
-    // 旁白 / 系统提示不显示具体人物立绘，仅淡化两侧
     if (!char) {
       this.portraitLeftEl.classList.remove('speaking');
       this.portraitRightEl.classList.remove('speaking');
@@ -157,6 +271,12 @@ export class DialogueSystem {
     if (this.contentEl) {
       this.contentEl.innerText = this.fullText.slice(0, Math.floor(this.visibleChars));
     }
+    if (!this.isTyping) {
+      const item = this.queue[0];
+      if (item && item.choices && item.choices.length > 0) {
+        this._renderChoices(item.choices);
+      }
+    }
   }
 
   _showCurrent() {
@@ -166,13 +286,13 @@ export class DialogueSystem {
     }
 
     const item = this.queue[0];
+    this._clearChoices();
     if (this.nameEl) this.nameEl.innerText = item.speaker;
     if (this.avatarEl) {
       this.avatarEl.innerText = item.avatar || '话';
       this.avatarEl.style.backgroundColor = item.avatarBg || '#3742fa';
     }
 
-    // 渲染说话人立绘占位（支持后续一键替换真实PNG）
     this._renderPortrait(item);
 
     this.fullText = item.text || '';
@@ -180,6 +300,9 @@ export class DialogueSystem {
     this.isTyping = this.typeSpeed < 999;
     if (this.contentEl) {
       this.contentEl.innerText = this.isTyping ? '' : this.fullText;
+    }
+    if (!this.isTyping && item.choices && item.choices.length > 0) {
+      this._renderChoices(item.choices);
     }
 
     if (item.focusPos) {
@@ -198,6 +321,15 @@ export class DialogueSystem {
       this.isTyping = false;
       this.visibleChars = this.fullText.length;
       if (this.contentEl) this.contentEl.innerText = this.fullText;
+      const item = this.queue[0];
+      if (item && item.choices && item.choices.length > 0) {
+        this._renderChoices(item.choices);
+      }
+      return;
+    }
+
+    // 有未做出的分支选项时，禁止点击空白跳过
+    if (this.activeChoices && this.activeChoices.length > 0) {
       return;
     }
 
@@ -213,6 +345,7 @@ export class DialogueSystem {
     this.isActive = false;
     this.isTyping = false;
     this.isCutscene = false;
+    this._clearChoices();
 
     if (this.boxEl) {
       this.boxEl.classList.add('hidden');

@@ -28,6 +28,12 @@ export class Enemy extends Entity {
 
     // 常规攻击前摇状态
     this.isWindingUp = false;
+    this.vacuumPullTimer = 0;
+    this.hasAttackedOnce = false;
+    this.ambushTriggered = false;
+    this.xiaoningEnraged = false;
+    this.xiaoningEnrageTimer = 0;
+    this.weakenedTimer = 0;
     this.windupTimer = 0;
     this.aimAngle = 0;
 
@@ -60,6 +66,40 @@ export class Enemy extends Entity {
     // 1. 状态效果结算 (暗劲引爆、灼烧跳伤)
     this._updateBuffs(dt);
     if (this.isDead) return;
+
+    if (this.vacuumPullTimer > 0) this.vacuumPullTimer = Math.max(0, this.vacuumPullTimer - dt);
+    if (this.weakenedTimer > 0) this.weakenedTimer = Math.max(0, this.weakenedTimer - dt);
+
+    // 萧宁专属原著机制：半血服用【增气散】进入 6 秒狂暴，结束后触发 3.5 秒药力反噬（虚弱易伤 ×1.5）
+    if (this.type === 'xiaoning') {
+      if (!this.xiaoningEnraged && this.hp <= this.maxHp * 0.6) {
+        this.xiaoningEnraged = true;
+        this.xiaoningEnrageTimer = 6.0;
+        this.speed = Math.round(this.speed * 1.28);
+        this.attackCooldown = Math.max(1.0, this.attackCooldown * 0.78);
+        globalEvents.emit('spawnDamageText', {
+          x: this.x,
+          y: this.y - this.radius - 26,
+          text: '服用增气散 · 狂暴!',
+          color: '#ff4757',
+          size: 18
+        });
+        globalEvents.emit('spawnEffect', { type: 'blast', x: this.x, y: this.y, radius: 90, color: '#ff4757' });
+      } else if (this.xiaoningEnrageTimer > 0) {
+        this.xiaoningEnrageTimer -= dt;
+        if (this.xiaoningEnrageTimer <= 0) {
+          this.weakenedTimer = 3.5;
+          this.speed = Math.round(this.speed / 1.28);
+          globalEvents.emit('spawnDamageText', {
+            x: this.x,
+            y: this.y - this.radius - 26,
+            text: '增气散反噬 · 虚弱易伤×1.5!',
+            color: '#c56cf0',
+            size: 17
+          });
+        }
+      }
+    }
 
     // 2. 硬直衰减（硬直会打断普通攻击前摇）
     if (this.isStunned()) {
@@ -168,6 +208,7 @@ export class Enemy extends Entity {
       this.windupTimer -= dt;
       if (this.windupTimer <= 0) {
         this.isWindingUp = false;
+        this.hasAttackedOnce = true;
         this.attackTimer = this.attackCooldown;
 
         if (this.type === 'archer' || this.type === 'liuxi') {
@@ -361,6 +402,17 @@ export class Enemy extends Entity {
       ctx.strokeStyle = 'rgba(255, 159, 26, 0.85)';
       ctx.lineWidth = 2.5;
       ctx.strokeRect(this.x - this.radius - 3, this.y - this.radius - 3, (this.radius + 3) * 2, (this.radius + 3) * 2);
+    }
+
+    // 萧宁反噬虚弱紫色提示圈
+    if (this.weakenedTimer > 0) {
+      ctx.strokeStyle = 'rgba(197, 108, 240, 0.9)';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
 
     // 敌人本体

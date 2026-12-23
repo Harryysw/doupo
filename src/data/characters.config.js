@@ -144,14 +144,14 @@ export const CharactersConfig = {
     aliases: ['萧宁'],
     title: '大长老之孙 · 萧家年轻天骄',
     faction: '乌坦城 · 萧家',
-    realm: '斗之气八段（增气丹强升）',
+    realm: '斗之气八段（增气散强升）',
     side: 'right',
     color: '#8854d0',
     accent: '#a29bfe',
     avatar: '宁',
     portraitSrc: null,
     unlockPhase: 5,
-    bio: '嫉妒萧炎受薰儿青睐，在成人礼大比上暗服增气丹强行冲击境界，施展木石拳挑衅，却被萧炎一记八极崩暗劲重创。'
+    bio: '嫉妒萧炎受薰儿青睐，在成人礼大比上暗服增气散强行冲击境界，施展木石拳挑衅，却被萧炎一记八极崩暗劲重创。'
   },
   jialiebi: {
     id: 'jialiebi',

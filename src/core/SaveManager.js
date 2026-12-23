@@ -57,6 +57,10 @@ export class SaveManager {
         cultivationExp: Math.round(player.cultivationExp || 0),
         liquidBuffTimer: Math.round(player.liquidBuffTimer || 0),
         meridianInjury: !!player.meridianInjury,
+        gongfa: player.gongfa ? { ...player.gongfa } : null,
+        hasHeavyRuler: !!player.hasHeavyRuler,
+        heavyRulerMode: player.heavyRulerMode || 'carry',
+        bonds: { ...(player.bonds || {}) },
         unlockedSkills: Array.from(player.unlockedSkills),
         skillProficiency: { ...(player.skillProficiency || { q: 0, e: 0, r: 0 }) }
       },
@@ -105,6 +109,10 @@ export class SaveManager {
     player.cultivationExp = snap.player.cultivationExp || 0;
     player.liquidBuffTimer = snap.player.liquidBuffTimer || 0;
     player.meridianInjury = !!snap.player.meridianInjury;
+    player.gongfa = snap.player.gongfa || null;
+    player.hasHeavyRuler = !!snap.player.hasHeavyRuler;
+    player.heavyRulerMode = snap.player.heavyRulerMode || 'carry';
+    player.bonds = { xuner: 10, xiaoyu: 0, yafei: 0, yaolao: 10, ...(snap.player.bonds || {}) };
     player.isMeditating = false;
     player.isDead = false;
     player.unlockedSkills = new Set(snap.player.unlockedSkills || ['attack', 'space']);

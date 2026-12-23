@@ -1,5 +1,11 @@
 import { StoryPhase } from '../../core/StoryManager.js';
 
+/**
+ * 场景 7：加列别院仓库 · 暗夜 1v1 斩柳席 + 斗皇凌影震慑加列毕
+ * 严格遵循原著：
+ * - 1v1 暗夜刺杀一品炼药师柳席（背刺先手 ×2.0、吸掌打断毒术施法）
+ * - 斩杀柳席后，加列毕率众合围 -> 古族斗皇【凌影】现身震慑加列毕收尾（彻底移除非原著加列怒与缴获聚气散）
+ */
 export function getJialieDungeonScene(storyManager) {
   const isDungeonCleared = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_7_DUNGEON_CLEARED) : false;
 
@@ -40,65 +46,14 @@ export function getJialieDungeonScene(storyManager) {
         targetSpawn: { x: 0, y: 240 },
         isExitToWorldMap: false,
         requirePhase: StoryPhase.PHASE_7_DUNGEON_CLEARED,
-        lockedReason: '请先斩杀柳席与加列怒，凝聚气旋晋升一星斗者！'
+        lockedReason: '请先在加列别院暗夜斩杀一品炼药师柳席，彻底瓦解加列家阴谋！'
       }
     ],
-    // 第一波：暗夜一对一刺杀一品炼药师·柳席（贴合原著潜入暗杀，无杂兵混战）
+    // 严格遵循原著：仅 1v1 暗杀一品炼药师·柳席
     spawns: isDungeonCleared ? [] : [
       { type: 'liuxi', x: 0, y: 20 }
     ],
-    // 第二波前重磅名场面：加列毕暴怒合围 -> 薰儿身旁古族【斗皇·凌影】现身震慑！-> 留下一星斗师加列怒决战
-    bossIntroDialogues: [
-      {
-        speaker: '加列毕',
-        avatar: '毕',
-        avatarBg: '#c0392b',
-        focusPos: { x: 0, y: 250 },
-        shake: 10,
-        text: '【轰！别院厚重铁门被震得粉碎，加列族长加列毕脸色铁青地冲入庭院，身后数十名伏兵与一星斗师加列怒迅速合围！】“好胆！竟敢夜闯加列府暗杀柳席大师！给我乱刀剁碎这黑袍鼠辈！”'
-      },
-      {
-        speaker: '萧炎(黑袍压低嗓音)',
-        avatar: '炎',
-        avatarBg: '#ff4757',
-        text: '“糟了，加列毕亲自赶回来了！五星大斗师外加一星斗师合围，硬拼绝无胜算！”'
-      },
-      {
-        speaker: '凌影',
-        avatar: '影',
-        avatarBg: '#1e272e',
-        focusPos: { x: 0, y: 40 },
-        shake: 14,
-        text: '【嗡——！庭院四周的影子骤然扭曲凝固，一股令整座别院空气瞬间冰封的恐怖威压从天而降！一道黑衣如墨的身影无声踏出阴影！】“加列族长好大的威风。连小姐看重的人都敢动，加列家是不想在乌坦城立足了吗？”'
-      },
-      {
-        speaker: '加列毕',
-        avatar: '毕',
-        avatarBg: '#c0392b',
-        focusPos: { x: 0, y: 250 },
-        shake: 8,
-        text: '【加列毕脸色煞白，竟被那股威压逼得连退三步、冷汗直流！】“这、这股威压……斗皇？！乌坦城怎么会有斗皇强者？！前辈饶命，我加列家绝不敢招惹您背后之人！撤，外围人马速撤！”'
-      },
-      {
-        speaker: '凌影',
-        avatar: '影',
-        avatarBg: '#1e272e',
-        focusPos: { x: 0, y: 40 },
-        text: '【黑影微微侧首，隔着暗影淡淡望了黑袍萧炎一眼】“小姐吩咐过，只护你周全、不夺你历练之机。加列毕与外围伏兵我替你挡下了，眼前这名一星斗师【加列怒】，便留给你自己磨刀吧。”【话音未落，黑影如烟消散！】'
-      },
-      {
-        speaker: '药老',
-        avatar: '药',
-        avatarBg: '#3742fa',
-        text: '“嘶……竟然是一位斗皇巅峰的暗影护卫！炎儿，你那位薰儿小妮子的来历，恐怕比你想象得还要惊天动地！先收敛心神——用【[E] 八极崩】击碎眼前加列怒的蓝色斗气霸体，趁 3 秒破韧易伤斩杀他！”'
-      }
-    ],
-    bossSpawns: [
-      { type: 'jialienu', x: 0, y: 250 }
-    ],
     isFinalBossZone: false,
-    // 闭环改由 SceneManager 缴获【聚气散】入纳戒，由玩家亲自凝气成旋晋升一星斗者
-    // 入场自动过场：黑袍夜袭加列别院，撞破加列毕与柳席密谋，直接展开暗杀之战
     onEnterCutscene: !isDungeonCleared ? {
       dialogues: [
         {
@@ -106,7 +61,7 @@ export function getJialieDungeonScene(storyManager) {
           avatar: '柳',
           avatarBg: '#8e44ad',
           focusPos: { x: 0, y: 20 },
-          text: '“哈哈哈！只要明日再压低两成回春散价格，萧家坊市必垮！等萧战低头求饶之时，本大师便点名要那萧薰儿来陪酒！”'
+          text: '“可恶！萧家从哪弄来的【凝血散】，竟把加列药坊打得毫无还手之力！等明日加列毕借兵压境，本大师定要萧战亲手把萧薰儿送到我别院赔罪！”'
         },
         {
           speaker: '萧炎(黑袍压低嗓音)',
@@ -121,35 +76,67 @@ export function getJialieDungeonScene(storyManager) {
           avatar: '柳',
           avatarBg: '#8e44ad',
           focusPos: { x: 0, y: 20 },
-          text: '“什、什么人？！来人呐，护驾！给我放箭射死这个黑袍刺客！”'
+          text: '“什、什么人？！竟然摸进了内院！护卫都在哪——先吃本大师一记蚀骨毒粉！”'
         },
         {
           speaker: '药老',
           avatar: '药',
           avatarBg: '#3742fa',
-          text: '“此刻别院护卫尚未察觉，正是绝佳暗杀机会！柳席的【蚀骨毒粉】有明显三向预警线，闪开攻击后贴身甩出【[Q] 吸掌】接【[E] 八极崩】速杀！”'
+          text: '“暗夜先手有奇效！趁他尚未反应过来，第一击贴身背刺可打出【×2.0 暗夜背刺暴击】！他抬手蓄力毒粉时，立刻甩【[Q] 吸掌】打断施法并衔接【[R] 吹火掌】或【[E] 八极崩】速杀！”'
         }
       ]
     } : null,
+    // 斩杀柳席后，原著经典收尾：加列毕暴怒合围 -> 薰儿身旁古族【斗皇·凌影】现身震慑退敌！
     onCompleteDialogues: [
       {
-        speaker: '加列怒',
-        avatar: '怒',
-        avatarBg: '#fc5c65',
-        text: '“噗——！斗师霸体竟被生生崩碎……暗劲入髓……还有那尊暗影斗皇……加列家完了……”',
-        shake: 12
+        speaker: '柳席',
+        avatar: '柳',
+        avatarBg: '#8e44ad',
+        text: '“呃啊……毒术竟被生生打断……你究竟是何方神圣……”【一品炼药师柳席气绝倒地！】',
+        shake: 10
       },
       {
-        speaker: '萧炎',
+        speaker: '加列毕',
+        avatar: '毕',
+        avatarBg: '#c0392b',
+        focusPos: { x: 0, y: 250 },
+        shake: 10,
+        text: '【轰！别院厚重铁门被震得粉碎，五星大斗师加列毕脸色铁青地率众合围庭院！】“好胆！竟敢夜闯加列府暗杀柳席大师！给我乱刀剁碎这黑袍鼠辈！”'
+      },
+      {
+        speaker: '萧炎(黑袍压低嗓音)',
         avatar: '炎',
         avatarBg: '#ff4757',
-        text: '【收拳调息，望向庭院幽深的暗影】“柳席已伏诛，加列家族的坊市阴谋也彻底破产。只是刚才那位自称奉薰儿之命的斗皇强者凌影……薰儿，你究竟背负着怎样的身世？”'
+        text: '“糟了，加列毕亲自赶回来了！五星大斗师亲至，硬拼绝无胜算！”'
+      },
+      {
+        speaker: '凌影',
+        avatar: '影',
+        avatarBg: '#1e272e',
+        focusPos: { x: 0, y: 40 },
+        shake: 14,
+        text: '【嗡——！庭院四周的影子骤然扭曲凝固，一股令整座别院空气瞬间冰封的恐怖威压从天而降！黑衣如墨的身影无声踏出阴影！】“加列族长好大的威风。连小姐看重的人都敢动，加列家是不想在乌坦城立足了吗？”'
+      },
+      {
+        speaker: '加列毕',
+        avatar: '毕',
+        avatarBg: '#c0392b',
+        focusPos: { x: 0, y: 250 },
+        shake: 8,
+        text: '【加列毕脸色煞白，竟被那股威压逼得连退三步、冷汗直流！】“这、这股威压……斗皇？！乌坦城怎么会有斗皇强者？！前辈饶命，我加列家绝不敢招惹您背后之人！速撤，统统撤退！”'
+      },
+      {
+        speaker: '凌影',
+        avatar: '影',
+        avatarBg: '#1e272e',
+        focusPos: { x: 0, y: 40 },
+        text: '【黑影微微侧首，隔着暗影淡淡望了黑袍萧炎一眼】“小姐吩咐过，只护你周全。柳席既已伏诛，加列家经此一役再无翻身之日，少爷好自为之。”【话音未落，黑影如烟消散！】'
       },
       {
         speaker: '药老',
         avatar: '药',
         avatarBg: '#3742fa',
-        text: '“想知道她的来历，便先让自己站在足以仰望她的高度！取走加列怒怀中的四品【聚气散】，今夜为师助你凝聚晶体气旋踏入【一星斗者】！明日便是【迦南学院】在乌坦城招生的日子，去南门看看吧！”'
+        text: '“嘶……竟然是一位斗皇巅峰的暗影护卫！炎儿，你那位薰儿小妮子的来历恐怕惊天动地。明日便是【迦南学院】在乌坦城招生的日子——确保已突破一星斗者并背好玄重尺，去南门校场吧！”'
       }
     ]
   };

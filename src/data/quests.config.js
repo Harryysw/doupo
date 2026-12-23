@@ -1,7 +1,7 @@
 import { StoryPhase } from '../core/StoryManager.js';
 
 /**
- * 第一关主线任务链与支线任务配置表
+ * 第一关主线任务链与支线任务配置表（全原著闭环）
  */
 export const MainQuestSteps = [
   {
@@ -9,7 +9,7 @@ export const MainQuestSteps = [
     phase: StoryPhase.PHASE_0_PROLOGUE,
     title: '魔石测验 · 陨落的天才',
     location: '萧家广场',
-    desc: '在萧家年度斗气测验中走上中央【漆黑测验魔石碑】，面对族人的冷嘲热讽。'
+    desc: '在萧家年度斗气测验中走上中央【漆黑测验魔石碑】，直面“斗之力，三段”与族人冷嘲热讽。'
   },
   {
     id: 'mq_1',
@@ -23,42 +23,42 @@ export const MainQuestSteps = [
     phase: StoryPhase.PHASE_2_POST_DIVORCE,
     title: '萧家后山 · 药老苏醒拜师',
     location: '萧家后山幽谷',
-    desc: '退婚后独自前往后山宣泄不甘，揭开三年斗气消失真相，正式拜药老为师并获传【筑基灵液】丹方。'
+    desc: '退婚后独自前往后山宣泄不甘，药老苏醒揭开三年真相；可向薰儿借百枚金币购药后步入瀑布溶洞。'
   },
   {
     id: 'mq_3',
     phase: StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
-    title: '瀑布溶洞 · 控火筑基',
+    title: '瀑布溶洞 · 药老首炼筑基灵液',
     location: '瀑布隐秘溶洞',
-    desc: '旁观药老祭出异火【骨灵冷火】首炼【筑基灵液】，初窥【吸掌】【八极崩】，并可在纳戒浸泡灵液、后山打坐 [G] 与练桩提升斗技熟练度冲击七段。'
+    desc: '旁观药老祭出异火【骨灵冷火】亲炼【筑基灵液】，浸泡灵液并打坐 [G] 连续突破至斗之气七段。'
   },
   {
     id: 'mq_4',
     phase: StoryPhase.PHASE_4_ALCHEMY_SUCCESS,
-    title: '乌坦坊市 · 商战暗流与鉴宝',
+    title: '乌坦坊市 · 淘黑铁片与米特尔拍卖',
     location: '乌坦坊市 / 米特尔拍卖场',
-    desc: '目睹加列奥与一品炼药师柳席打压萧家坊市，披上黑袍前往米特尔拍卖场将筑基灵液交由雅妃与谷尼大师鉴定出手。'
+    desc: '在地摊 20 金币淘【神秘黑铁片】领悟玄阶低级【吸掌】与【吹火掌】，并在米特尔拍卖场见证萧战四万金币竞拍与抬价坑加列毕。'
   },
   {
     id: 'mq_5',
     phase: StoryPhase.PHASE_5_MARKET_TRADED,
-    title: '成人大比 · 震动全族',
-    location: '萧家演武场',
-    desc: '在演武台魔石碑前验真修为，1v1 正面击溃嗑药的萧宁并习得【吹火掌】，随后回后山苦修冲刺九段备战夜袭。'
+    title: '成人大比 · 破增气散与抉择《焚诀》',
+    location: '萧家演武场 / 瀑布溶洞',
+    desc: '在演武台 1v1 击溃偷服【增气散】的萧宁；随后苦修至九段回溶洞请药老亲炼四品【聚气散】晋升一星斗者，择定《焚诀》、获赠【玄重尺】与【八极崩】并觉醒【斗气凡火】。'
   },
   {
     id: 'mq_6',
     phase: StoryPhase.PHASE_6_ARENA_VICTORY,
-    title: '暗夜突袭 · 斩柳席与斗皇现身',
-    location: '加列别院仓库',
-    desc: '夜探加列别院暗杀一品炼药师柳席，见证古族斗皇凌影现身震慑加列毕，随后正面斩杀一星斗师加列怒夺取聚气散晋升斗者！'
+    title: '凝血散商战 · 暗夜斩柳席',
+    location: '乌坦坊市 / 加列别院',
+    desc: '亲手炼制【凝血散】交予萧家药铺击垮加列药坊，趁夜潜入加列别院 1v1 暗杀一品炼药师柳席，见证古族斗皇凌影现身震慑加列毕！'
   },
   {
     id: 'mq_7',
     phase: StoryPhase.PHASE_7_DUNGEON_CLEARED,
-    title: '迦南招生 · 切磋导师与出城历练',
+    title: '迦南招生 · 破水幕考校与出城历练',
     location: '迦南学院招生点',
-    desc: '以一星斗者之姿通过迦南学院考核，与若琳导师切磋赢得一年假期与录取玉牌，告别萧战与薰儿后出城前往魔兽山脉！'
+    desc: '以一星斗者之姿通过迦南学院考核，击破若琳导师水幕赢得一年假期与录取玉牌，告别萧战与薰儿后背负玄重尺出城前往魔兽山脉！'
   }
 ];
 
@@ -69,19 +69,14 @@ export function evaluateSideQuests(storyManager, inventorySystem) {
   const sm = storyManager;
   const inv = inventorySystem;
 
-  // 支线 1：人情冷暖（与广场的萧薰儿和萧媚交谈）
   const talkedXuner = sm.hasFlag('talked_xuner');
   const talkedXiaomei = sm.hasFlag('talked_xiaomei');
   const sq1Count = (talkedXuner ? 1 : 0) + (talkedXiaomei ? 1 : 0);
 
-  // 支线 2：搜刮物资（打破后山与坊市中的 4 个补给木箱）
-  const brokenCount = sm.brokenProps ? sm.brokenProps.size : 0;
-
-  // 支线 3：完美控火（零焦糊炼制极品九成九筑基灵液）
+  const boughtIronPlate = sm.hasFlag('bought_iron_plate');
+  const ningxueDelivered = sm.hasFlag('ningxue_delivered');
+  const fenjueChosen = sm.hasFlag('fenjue_chosen');
   const perfectAlchemy = sm.hasFlag('perfect_alchemy');
-
-  // 支线 4：米特尔扫货（在拍卖场批量采购炼药灵草）
-  const boughtHerbs = sm.hasFlag('bought_herbs');
 
   return [
     {
@@ -91,52 +86,52 @@ export function evaluateSideQuests(storyManager, inventorySystem) {
       desc: '在广场与表妹【萧媚】及【萧薰儿】交谈，体会家族中的世态炎凉与不离不弃。',
       progressText: `${sq1Count} / 2`,
       completed: sq1Count >= 2,
-      rewardText: '解锁完整人物羁绊印象'
+      rewardText: '解锁对话分支与人物羁绊'
     },
     {
-      id: 'sq_crates',
-      title: '暗角寻宝 · 搜刮物资',
-      location: '后山 / 坊市 / 暗牢',
-      desc: '使用攻击击碎散落在地图角落的补给木箱，收集金币与救命回春散。',
-      progressText: `${Math.min(brokenCount, 4)} / 4`,
-      completed: brokenCount >= 4,
-      rewardText: '累计金币与回春散补给'
+      id: 'sq_iron_plate',
+      title: '坊市捡漏 · 神秘黑铁片',
+      location: '乌坦坊市街道',
+      desc: '在乌坦坊市古玩地摊花费 20 金币买下生锈黑铁片，领悟玄阶低级【吸掌】与配对斗技【吹火掌】。',
+      progressText: boughtIronPlate ? '已领悟吸吐对冲' : `当前金币 ${inv ? inv.coins : 0} / 20`,
+      completed: boughtIronPlate,
+      rewardText: '解锁 [Q]吸掌 + [R]吹火掌 组合技'
+    },
+    {
+      id: 'sq_fenjue',
+      title: '命运抉择 · 转修《焚诀》',
+      location: '瀑布隐秘溶洞',
+      desc: '斗之气九段时请药老亲炼【聚气散】突破一星斗者，在地阶功法与《焚诀》之间做出抉择。',
+      progressText: fenjueChosen ? '已修《焚诀》' : '待晋升一星斗者',
+      completed: fenjueChosen,
+      rewardText: '获赠【玄重尺】+【八极崩】+【斗气凡火】'
+    },
+    {
+      id: 'sq_ningxue',
+      title: '乌坦商战 · 凝血散反击战',
+      location: '炼药炉 / 乌坦坊市',
+      desc: '晋升一星斗者觉醒斗气凡火后，在炼药炉 [L] 亲手炼制【凝血散】并交付萧家坊市药铺管事。',
+      progressText: ningxueDelivered ? '萧家坊市大捷' : '待炼制并交付凝血散',
+      completed: ningxueDelivered,
+      rewardText: '+120 金币，彻底击垮加列药坊并逆转全城风评'
     },
     {
       id: 'sq_perfect_alchemy',
       title: '药鼎淬火 · 九成九极品',
-      location: '瀑布隐秘溶洞',
-      desc: '在药鼎控火萃取过程中保持焦糊值极低，一次炼出极品九成九【筑基灵液】。',
-      progressText: perfectAlchemy ? '已达成' : (sm.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS) ? '可在炼药页重温挑战' : '待解锁溶洞'),
+      location: '炼药炉 [L]',
+      desc: '觉醒斗气凡火后，在药鼎控火萃取中保持零焦糊，炼出极品九成九丹药。',
+      progressText: perfectAlchemy ? '已达成' : '待觉醒斗气凡火后挑战',
       completed: perfectAlchemy,
-      rewardText: '额外获赠 +1 瓶回春散'
-    },
-    {
-      id: 'sq_herbs',
-      title: '备足灵材 · 扫货拍卖场',
-      location: '米特尔拍卖场',
-      desc: '售出筑基灵液后，在米特尔拍卖场药材柜台花费 60 金币批量采购【紫叶兰草×2、洗髓花×1】。',
-      progressText: boughtHerbs ? '已采购充足药材' : `当前金币 ${inv ? inv.coins : 0} / 60`,
-      completed: boughtHerbs,
-      rewardText: '储备充足炼药灵草，随时可重温控火'
-    },
-    {
-      id: 'sq_liuxi',
-      title: '暗夜除害 · 斩杀一品炼药师柳席',
-      location: '加列别院仓库',
-      desc: '夜袭加列家族别院，将助纣为虐、妄议薰儿的一品炼药师【柳席】当场斩杀。',
-      progressText: sm.hasFlag('liuxi_slain') ? '已伏诛' : '待潜入加列别院',
-      completed: sm.hasFlag('liuxi_slain'),
-      rewardText: '缴获 +100 金币并彻底瓦解加列药坊'
+      rewardText: '+1 瓶回春散 · 灵魂上限 +10'
     },
     {
       id: 'sq_xiaoyu',
-      title: '欢喜冤家 · 表姐的别扭叮嘱',
+      title: '欢喜冤家 · 表姐的浴桶秘密',
       location: '迦南学院招生点',
-      desc: '在招生校场主动找表姐【萧玉】私下交谈，触发经典的浴桶误会与傲娇告别互动。',
+      desc: '在招生校场主动找表姐【萧玉】私下交谈，做出回应触发专属傲娇互动剧情。',
       progressText: sm.hasFlag('talked_xiaoyu') ? '已触发' : '待前往迦南招生点',
       completed: sm.hasFlag('talked_xiaoyu'),
-      rewardText: '解锁萧玉专属暧昧互动剧情'
+      rewardText: '解锁萧玉专属羁绊互动'
     }
   ];
 }

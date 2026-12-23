@@ -1,12 +1,59 @@
 import { StoryPhase } from '../../core/StoryManager.js';
 
 /**
- * 场景 2：萧家后山 · 独坐宣泄与初遇药老（严格贴合原著）
- * 去掉硬凑的「采集灵草 / 击退赤尾狼」任务：
- * 退婚后萧炎独自来到后山压抑宣泄，险些扔掉/砸碎黑色古戒，药老于此时苏醒现身并揭晓三年真相、收徒传艺！
+ * 场景 2：萧家后山 · 独坐宣泄、药老苏醒拜师与向薰儿借钱买第一副药材
  */
 export function getXiaoMountainScene(storyManager) {
   const hasMetYaoLao = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_3_MOUNTAIN_TRAINED) : false;
+  const borrowedFromXuner = storyManager ? storyManager.hasFlag('borrowed_from_xuner') : false;
+
+  const xunerDialogues = hasMetYaoLao && !borrowedFromXuner
+    ? [
+        {
+          speaker: '萧薰儿',
+          avatar: '薰',
+          avatarBg: '#2ed573',
+          text: '【浅笑盈盈走来，递出一只绣着青莲的鼓囊钱袋】“萧炎哥哥，刚才薰儿瞧见你神情忽然开朗了许多……可是需要些金币去采买修炼药材？这里正好有一百金币，萧炎哥哥先拿去用吧。”',
+          choices: [
+            {
+              label: '“这钱算我借你的，我写张借条，绝不白拿！”',
+              tag: '+100金币 · 薰儿羁绊+8',
+              action: 'borrowIou',
+              nextDialogues: [
+                {
+                  speaker: '萧薰儿',
+                  avatar: '薰',
+                  avatarBg: '#2ed573',
+                  text: '【掩唇轻笑，收下你认真的模样】“萧炎哥哥还是这么要强呢。好呀，这笔账薰儿记下了，南面瀑布后的溶洞清静隐蔽，正适合静修呢。”'
+                }
+              ]
+            },
+            {
+              label: '“多谢薰儿，这一百金币，日后我十倍还你！”',
+              tag: '+100金币 · 薰儿羁绊+15',
+              action: 'borrowPromise',
+              nextDialogues: [
+                {
+                  speaker: '萧薰儿',
+                  avatar: '薰',
+                  avatarBg: '#2ed573',
+                  text: '【美眸弯成月牙，耳尖微红】“薰儿不要什么十倍利息，只要萧炎哥哥平平安安、早日站在大陆巅峰便好。”'
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    : [
+        {
+          speaker: '萧薰儿',
+          avatar: '薰',
+          avatarBg: '#2ed573',
+          text: hasMetYaoLao
+            ? '“钱袋收好啦，萧炎哥哥。南面瀑布后的溶洞清静隐蔽，也可以随时在这后山按 [G] 打坐吐纳、挥拳练桩提升斗技熟练度哦。”'
+            : '“大厅里退婚的血书，薰儿都听说了。萧炎哥哥一身傲骨，那纳兰嫣然日后定会悔断肝肠！”'
+        }
+      ];
 
   return {
     id: 'xiao_mountain',
@@ -29,17 +76,10 @@ export function getXiaoMountainScene(storyManager) {
         color: '#2ed573',
         x: 280,
         y: -260,
-        promptText: '温情倾诉',
-        dialogues: [
-          {
-            speaker: '萧薰儿',
-            avatar: '薰',
-            avatarBg: '#2ed573',
-            text: hasMetYaoLao
-              ? '“萧炎哥哥，刚才薰儿瞧见你神情忽然开朗了许多……若需要些金币采买修炼药材，尽管跟薰儿开口。南面瀑布后的溶洞清静隐蔽，正适合静修呢。”'
-              : '“大厅里退婚的血书，薰儿都听说了。萧炎哥哥一身傲骨，那纳兰嫣然日后定会悔断肝肠！”'
-          }
-        ]
+        promptText: hasMetYaoLao && !borrowedFromXuner ? '借百枚金币购药' : '温情倾诉',
+        isQuestTarget: hasMetYaoLao && !borrowedFromXuner,
+        ambientBubble: hasMetYaoLao && !borrowedFromXuner ? '萧炎哥哥，药材钱薰儿准备好了～' : '后山清静，适合吐纳练拳。',
+        dialogues: xunerDialogues
       }
     ],
     props: [
@@ -68,9 +108,7 @@ export function getXiaoMountainScene(storyManager) {
         lockedReason: '先在此静下心来面对古戒中的变故吧……'
       }
     ],
-    // 保留练招木桩供玩家随时熟悉连击与闪避手感，不强塞打狼凑数
     spawns: [{ type: 'dummy', x: -70, y: -170 }],
-    // 一踏入后山自动触发原著经典：独坐郁闷 → 怒掷古戒 → 药老苏醒揭秘 → 异火震慑 → 正式拜师！
     onEnterCutscene: !hasMetYaoLao ? {
       onCompleteAction: 'meetYaoLaoInMountain',
       dialogues: [
@@ -95,7 +133,7 @@ export function getXiaoMountainScene(storyManager) {
           avatarBg: '#3742fa',
           focusPos: { x: 0, y: -180 },
           shake: 10,
-          text: '【嗡——！就在古戒即将脫手的刹那，戒面骤然绽放森白幽光！一缕白烟升腾，化作一位白袍白发、虚幻飘渺的老者虚影！】'
+          text: '【嗡——！就在古戒即将脱手的刹那，戒面骤然绽放森白幽光！一缕白烟升腾，化作一位白袍白发、虚幻飘渺的老者虚影！】'
         },
         {
           speaker: '药老',
@@ -153,7 +191,7 @@ export function getXiaoMountainScene(storyManager) {
           avatar: '药',
           avatarBg: '#3742fa',
           focusPos: { x: 0, y: 420 },
-          text: '“好徒儿！你天生木中带火，是绝佳炼药苗子。南边瀑布后有座隐秘溶洞，为师给你开好【筑基灵液】方子（紫叶兰草、洗髓花、一阶木系魔核），先随我去洞里备药炼液，重铸这三年亏空的经脉！”'
+          text: '“好徒儿！你天生木中带火，是绝佳炼药苗子。南边瀑布后有座隐秘溶洞，为师给你开好【筑基灵液】方子（紫叶兰草、洗髓花、一阶木系魔核），先跟旁边那小妮子凑点药材钱，再随我去洞里炼液重铸经脉！”'
         }
       ]
     } : null

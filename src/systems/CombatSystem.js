@@ -50,6 +50,9 @@ export class CombatSystem {
     let hitEnemyCount = 0;
     let hitDummy = false;
     const mult = this.player ? this.player.getEffectiveAttackMult() : 1.0;
+    const isWieldingRuler = !!(this.player && this.player.hasHeavyRuler && this.player.heavyRulerMode === 'wield');
+    const effRange = stepConfig.range + (isWieldingRuler ? 22 : 0);
+    const rulerPoiseMult = isWieldingRuler ? 1.8 : 1.0;
     const finalDamage = Math.round(stepConfig.damage * mult);
 
     // 1. 攻击敌人判定
@@ -60,7 +63,7 @@ export class CombatSystem {
       const toEnemyAngle = Math.atan2(enemy.y - y, enemy.x - x);
       const angleDiff = this._normalizeAngle(toEnemyAngle - angle);
 
-      if (dist <= stepConfig.range + enemy.radius && Math.abs(angleDiff) <= stepConfig.angleArc / 2) {
+      if (dist <= effRange + enemy.radius && Math.abs(angleDiff) <= stepConfig.angleArc / 2) {
         hitAny = true;
         hitEnemyCount++;
         if (enemy.type === 'dummy') hitDummy = true;
@@ -74,8 +77,28 @@ export class CombatSystem {
           dealtDmg = Math.round(dealtDmg * 1.25);
         }
 
-        const dealtPoise = isSoulCrit ? Math.round((stepConfig.poiseDamage || 10) * 1.3) : (stepConfig.poiseDamage || 10);
-        enemy.takeDamage(dealtDmg, true, isSoulCrit ? '#c56cf0' : null, dealtPoise);
+        // 萧宁【增气散反噬】期间承受 1.5 倍易伤
+        if (enemy.weakenedTimer > 0) {
+          dealtDmg = Math.round(dealtDmg * 1.5);
+        }
+        // 柳席【暗夜先手背刺】：尚未出招前首击触发 2.0 倍暗杀暴击
+        let isAmbush = false;
+        if (enemy.type === 'liuxi' && !enemy.hasAttackedOnce && !enemy.ambushTriggered) {
+          enemy.ambushTriggered = true;
+          isAmbush = true;
+          dealtDmg = Math.round(dealtDmg * 2.0);
+          globalEvents.emit('spawnDamageText', {
+            x: enemy.x,
+            y: enemy.y - 44,
+            text: '暗夜先手背刺!! ×2.0',
+            color: '#ff4757',
+            size: 18
+          });
+        }
+
+        const basePoise = Math.round((stepConfig.poiseDamage || 10) * rulerPoiseMult);
+        const dealtPoise = isSoulCrit ? Math.round(basePoise * 1.3) : basePoise;
+        enemy.takeDamage(dealtDmg, true, isAmbush ? '#ff4757' : (isSoulCrit ? '#c56cf0' : null), dealtPoise);
         if (isSoulCrit) {
           globalEvents.emit('spawnDamageText', {
             x: enemy.x,
@@ -126,9 +149,9 @@ export class CombatSystem {
       x,
       y,
       angle,
-      range: stepConfig.range,
+      range: effRange,
       arc: stepConfig.angleArc,
-      color: stepIndex === 2 ? '#ff9f1a' : '#f1f2f6'
+      color: isWieldingRuler ? '#ffa502' : (stepIndex === 2 ? '#ff9f1a' : '#f1f2f6')
     });
   }
 

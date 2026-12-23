@@ -12,7 +12,7 @@ export const StoryPhase = {
   PHASE_4_ALCHEMY_SUCCESS: 4, // 溶洞：筑基灵液出炉，突破斗之气七段，坊市开启
   PHASE_5_MARKET_TRADED: 5,   // 坊市：与雅妃交易完成，演武场开启
   PHASE_6_ARENA_VICTORY: 6,   // 演武：验真并击败萧宁，突破九段，暗牢开启
-  PHASE_7_DUNGEON_CLEARED: 7, // 加列别院已破：斩柳席与加列怒，晋升一星斗者，开启迦南学院招生
+  PHASE_7_DUNGEON_CLEARED: 7, // 加列别院已破：暗夜斩柳席与斗皇凌影震慑加列毕，晋升一星斗者，开启迦南学院招生
   PHASE_8_ACADEMY_GRADUATED: 8 // 第一章终局：通过迦南学院考核切磋，获一年假期出城前往魔兽山脉
 };
 
