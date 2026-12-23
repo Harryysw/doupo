@@ -99,6 +99,11 @@ export class Player extends Entity {
     // 普攻 3 连击状态
     this.comboIndex = 0;
     this.comboResetTimer = 0;
+    this.animSwingTimer = 0;
+    this.animSwingDuration = 0.24;
+    this.animComboStep = 0;
+    this.parryFlashTimer = 0;
+    this.dashAfterimages = [];
 
     // 闪避与无敌帧状态
     this.iFrameTimer = 0;
@@ -501,6 +506,18 @@ export class Player extends Entity {
     if (this.parryWindowTimer > 0) this.parryWindowTimer = Math.max(0, this.parryWindowTimer - dt);
     if (this.parryCooldown > 0) this.parryCooldown = Math.max(0, this.parryCooldown - dt);
     if (this.parryCounterReadyTimer > 0) this.parryCounterReadyTimer = Math.max(0, this.parryCounterReadyTimer - dt);
+    if (this.animSwingTimer > 0) this.animSwingTimer = Math.max(0, this.animSwingTimer - dt);
+    if (this.parryFlashTimer > 0) this.parryFlashTimer = Math.max(0, this.parryFlashTimer - dt);
+    for (let i = this.dashAfterimages.length - 1; i >= 0; i--) {
+      this.dashAfterimages[i].life -= dt;
+      if (this.dashAfterimages[i].life <= 0) this.dashAfterimages.splice(i, 1);
+    }
+    if (this.iFrameTimer > 0.08 && Math.hypot(this.vx || 0, this.vy || 0) > 120) {
+      if (this.dashAfterimages.length === 0 || Math.hypot(this.x - this.dashAfterimages[0].x, this.y - this.dashAfterimages[0].y) > 18) {
+        this.dashAfterimages.unshift({ x: this.x, y: this.y, angle: this.aimAngle, life: 0.22, maxLife: 0.22 });
+        if (this.dashAfterimages.length > 4) this.dashAfterimages.pop();
+      }
+    }
 
     if (this.comboResetTimer > 0) {
       this.comboResetTimer -= dt;
@@ -678,6 +695,9 @@ export class Player extends Entity {
     const cfg = SkillsConfig.attack;
     const step = cfg.steps[this.comboIndex];
     this.cooldowns.attack = cfg.cooldown;
+    this.animSwingDuration = 0.22;
+    this.animSwingTimer = 0.22;
+    this.animComboStep = this.comboIndex;
 
     if (step.lunge) {
       this.applyImpulse(Math.cos(this.aimAngle) * step.lunge, Math.sin(this.aimAngle) * step.lunge);
@@ -698,6 +718,9 @@ export class Player extends Entity {
   _performChargedAttack() {
     const isWielding = this.hasHeavyRuler && this.heavyRulerMode === 'wield';
     this.cooldowns.attack = 0.42;
+    this.animSwingDuration = 0.30;
+    this.animSwingTimer = 0.30;
+    this.animComboStep = 2;
     this.iFrameTimer = Math.max(this.iFrameTimer, isWielding ? 0.18 : 0.10);
     this.applyImpulse(Math.cos(this.aimAngle) * 260, Math.sin(this.aimAngle) * 260);
 
@@ -732,6 +755,9 @@ export class Player extends Entity {
   _performParryCounter() {
     const isWielding = this.hasHeavyRuler && this.heavyRulerMode === 'wield';
     this.cooldowns.attack = 0.35;
+    this.animSwingDuration = 0.28;
+    this.animSwingTimer = 0.28;
+    this.animComboStep = 2;
     this.iFrameTimer = Math.max(this.iFrameTimer, 0.22);
     this.applyImpulse(Math.cos(this.aimAngle) * 320, Math.sin(this.aimAngle) * 320);
 
@@ -790,6 +816,7 @@ export class Player extends Entity {
     if (this.parryWindowTimer > 0) {
       this.parryWindowTimer = 0;
       this.parryCounterReadyTimer = 1.6;
+      this.parryFlashTimer = 0.28;
       this.iFrameTimer = 0.24;
       this.gainDouqi(30);
       this.gainSoul(12);
@@ -946,22 +973,71 @@ export class Player extends Entity {
       ctx.stroke();
     }
 
-    // 2.5D 萧炎人物精绘建模（黑金劲装 + 高马尾 + 玄重尺背负/持握双形态）
-    const isMoving = Math.hypot(this.vx || 0, this.vy || 0) > 15;
+    // 闪避残影（2.5D 人形青光残影）
     const weaponMode = (this.hasHeavyRuler && !this.isMeditating)
       ? (this.heavyRulerMode === 'wield' ? 'ruler_wield' : 'ruler_carry')
       : null;
+    for (const ghost of this.dashAfterimages) {
+      drawCharacterModel(ctx, {
+        x: ghost.x,
+        y: ghost.y,
+        facingAngle: ghost.angle,
+        robeColor: '#00d2ff',
+        robeDark: '#0984e3',
+        trimColor: '#74b9ff',
+        hairColor: '#00d2ff',
+        skinColor: '#74b9ff',
+        pose: 'dash',
+        weapon: weaponMode,
+        alpha: (ghost.life / ghost.maxLife) * 0.35
+      });
+    }
+
+    // 2.5D 萧炎直立骨骼动作模型（黑金劲装 + 高马尾 + 完整动作状态机 + 玄重尺挥砍）
+    const speedMag = Math.hypot(this.vx || 0, this.vy || 0);
+    const isMoving = speedMag > 15;
+    let pose = 'idle';
+    let poseProgress = 0;
+    if (this.isMeditating) {
+      pose = 'meditate';
+    } else if (this.parryFlashTimer > 0) {
+      pose = 'parry';
+      poseProgress = 1 - this.parryFlashTimer / 0.28;
+    } else if (this.animSwingTimer > 0) {
+      pose = 'attack';
+      poseProgress = 1 - this.animSwingTimer / Math.max(0.01, this.animSwingDuration);
+    } else if (this.isCharging && this.chargeTimer > 0.08) {
+      pose = 'charge';
+      poseProgress = Math.min(1, this.chargeTimer / 0.42);
+    } else if (this.isBlocking) {
+      pose = 'block';
+    } else if (this.iFrameTimer > 0.08 && speedMag > 120) {
+      pose = 'dash';
+    } else if (isMoving && this.isSprinting) {
+      pose = 'sprint';
+    } else if (isMoving) {
+      pose = 'walk';
+    }
+
     drawCharacterModel(ctx, {
       x: this.x,
       y: this.y,
-      radius: this.radius,
       facingAngle: this.aimAngle,
-      robeColor: this.hitFlashTimer > 0 ? '#ffffff' : '#1b1e26',
-      trimColor: this.hitFlashTimer > 0 ? '#ffffff' : '#ffa502',
+      robeColor: '#1b1f2a',
+      robeDark: '#12151d',
+      trimColor: '#ffa502',
+      sashColor: '#c0392b',
       hairColor: '#111318',
       isMoving,
+      isSprinting: this.isSprinting,
+      isHitFlash: this.hitFlashTimer > 0,
       weapon: weaponMode,
-      auraColor: this.parryCounterReadyTimer > 0 ? 'rgba(255, 211, 42, 0.85)' : null
+      pose,
+      poseProgress,
+      comboStep: this.animComboStep,
+      auraColor: this.parryCounterReadyTimer > 0
+        ? 'rgba(255, 211, 42, 0.85)'
+        : (this.isCharging && this.chargeTimer >= 0.42 ? 'rgba(255, 159, 26, 0.9)' : null)
     });
 
     // 瞄准方向指针

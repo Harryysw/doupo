@@ -1,274 +1,635 @@
 /**
- * 2.5D 俯视角玄幻人物与物件精绘渲染器 (SpriteRenderer)
- * 替代原本的单色圆点，绘制带投影、飘逸衣摆、肩饰、发髻/马尾与专属兵刃（如玄重尺）的层次感角色模型
+ * 2.5D 斜俯视（3/4 视角）直立人形骨骼动作渲染器 (SpriteRenderer)
+ * 彻底告别“圆形色块/小圆点”，绘制完整头身比（头/发髻马尾/交领长袍/腰带/双臂/双腿战靴/兵刃）
+ * 并实时驱动：站立呼吸、迈步疾跑、三段连招挥砍、长按蓄力高举、右键横尺格挡/弹反、闪避前扑残影、盘膝打坐结印等动作！
  */
-export function drawCharacterModel(ctx, {
-  x,
-  y,
-  radius = 18,
-  facingAngle = 0,
-  robeColor = '#1e272e',
-  trimColor = '#ffa502',
-  hairColor = '#14161c',
-  skinColor = '#f5d0b5',
-  isMoving = false,
-  isFemale = false,
-  isSpirit = false,
-  isBoss = false,
-  weapon = null, // 'ruler_carry' | 'ruler_wield' | 'water_orb' | 'poison' | null
-  auraColor = null,
-  alpha = 1
-}) {
+
+export function drawCharacterModel(ctx, opts) {
+  const {
+    x,
+    y,
+    facingAngle = 0,
+    robeColor = '#1c202a',
+    robeDark = '#12151c',
+    trimColor = '#ffa502',
+    sashColor = '#d35400',
+    hairColor = '#12141a',
+    skinColor = '#f6d2b6',
+    scale = 1.0,
+    isMoving = false,
+    isSprinting = false,
+    isFemale = false,
+    isSpirit = false,
+    isBoss = false,
+    isHitFlash = false,
+    weapon = null,          // 'ruler_carry' | 'ruler_wield' | 'fists_wood' | 'poison_censer' | 'water_ribbon' | null
+    pose = 'idle',          // 'idle' | 'walk' | 'sprint' | 'attack' | 'charge' | 'block' | 'parry' | 'dash' | 'meditate' | 'windup' | 'stun'
+    poseProgress = 0,       // 0..1 动作进度（连招挥砍/蓄力/前摇）
+    comboStep = 0,          // 0, 1, 2
+    auraColor = null,
+    alpha = 1
+  } = opts;
+
   ctx.save();
   ctx.globalAlpha = alpha;
   const t = performance.now() / 1000;
-  const bob = isMoving ? Math.sin(t * 14) * 2.4 : Math.sin(t * 3.2) * 1.1;
-  const floatOffset = isSpirit ? Math.sin(t * 2.8) * 4.5 : 0;
+  const dir = Math.cos(facingAngle) >= -0.05 ? 1 : -1;
+  const s = scale * (isBoss ? 1.18 : 1.0);
 
-  ctx.translate(x, y + bob + floatOffset);
+  // 动作驱动参数
+  const walkSpeed = isSprinting ? 17 : 11;
+  const walkCycle = isMoving ? Math.sin(t * walkSpeed) : 0;
+  const walkCos = isMoving ? Math.cos(t * walkSpeed) : 0;
+  const breath = Math.sin(t * 3.0) * 1.1;
+  const floatY = isSpirit ? Math.sin(t * 2.8) * 5 - 6 : 0;
+  const stepBob = isMoving ? Math.abs(walkCos) * (isSprinting ? -3.2 : -1.8) : 0;
 
-  // 1. 脚底立体接触阴影
+  // 身体前倾/后仰角
+  let bodyTilt = 0;
+  if (pose === 'sprint' || isSprinting) bodyTilt = 0.16;
+  else if (pose === 'dash') bodyTilt = 0.34;
+  else if (pose === 'charge') bodyTilt = -0.12 * Math.min(1, poseProgress);
+  else if (pose === 'attack') bodyTilt = 0.22 * Math.sin(poseProgress * Math.PI);
+  else if (pose === 'block') bodyTilt = -0.06;
+  else if (pose === 'parry') bodyTilt = 0.14;
+  else if (pose === 'windup') bodyTilt = -0.18 * poseProgress;
+  else if (pose === 'stun') bodyTilt = -0.22;
+
+  ctx.translate(x, y);
+
+  // 1. 地面接触阴影（锚定在双脚底部 y+8 处）
   ctx.save();
-  ctx.fillStyle = isSpirit ? 'rgba(112, 161, 255, 0.28)' : 'rgba(0, 0, 0, 0.45)';
+  ctx.fillStyle = isSpirit ? 'rgba(112, 161, 255, 0.28)' : 'rgba(0, 0, 0, 0.48)';
   ctx.beginPath();
-  ctx.ellipse(0, radius * 0.72 - bob - floatOffset, radius * 0.95, radius * 0.48, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 10 * s, 16 * s, 6.5 * s, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  // 2. 专属斗气/灵力光环
+  // 2. 脚下斗气/灵力法阵光环
   if (auraColor) {
-    const pulse = 0.55 + 0.35 * Math.sin(t * 5);
+    const pulse = 0.55 + 0.35 * Math.sin(t * 5.2);
+    ctx.save();
     ctx.strokeStyle = auraColor;
     ctx.globalAlpha = alpha * pulse;
-    ctx.lineWidth = isBoss ? 3 : 2;
+    ctx.lineWidth = isBoss ? 2.8 : 2;
     ctx.beginPath();
-    ctx.arc(0, 0, radius + 6 + pulse * 3, 0, Math.PI * 2);
+    ctx.ellipse(0, 9 * s, (20 + pulse * 4) * s, (8 + pulse * 1.8) * s, 0, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.globalAlpha = alpha;
-  }
-
-  // 3. 背负玄重尺（在身体后方斜背）
-  if (weapon === 'ruler_carry') {
-    ctx.save();
-    ctx.rotate(-0.65);
-    ctx.fillStyle = '#181a20';
-    ctx.strokeStyle = '#636e72';
-    ctx.lineWidth = 1.6;
-    ctx.fillRect(-5, -radius * 1.55, 10, radius * 2.6);
-    ctx.strokeRect(-5, -radius * 1.55, 10, radius * 2.6);
-    // 尺身古朴赤金暗纹
-    ctx.strokeStyle = 'rgba(255, 165, 2, 0.65)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, -radius * 1.35);
-    ctx.lineTo(0, radius * 0.75);
-    ctx.stroke();
-    // 尺柄绷带
-    ctx.fillStyle = '#8b5a2b';
-    ctx.fillRect(-3.5, -radius * 1.95, 7, radius * 0.45);
     ctx.restore();
   }
 
-  // 4. 飘逸古风长袍/裙摆底座
-  ctx.fillStyle = robeColor;
-  ctx.beginPath();
-  if (isFemale) {
-    ctx.ellipse(0, 3, radius * 0.96, radius * 0.88, 0, 0, Math.PI * 2);
-  } else {
-    ctx.ellipse(0, 2, radius * 0.92, radius * 0.82, 0, 0, Math.PI * 2);
+  // 角色主体坐标系（左右镜像翻转以面向 dir）
+  ctx.save();
+  ctx.translate(0, stepBob + floatY);
+  ctx.scale(dir * s, s);
+  ctx.rotate(bodyTilt);
+
+  const cRobe = isHitFlash ? '#ffffff' : robeColor;
+  const cDark = isHitFlash ? '#f1f2f6' : robeDark;
+  const cTrim = isHitFlash ? '#ffffff' : trimColor;
+  const cSkin = isHitFlash ? '#ffffff' : skinColor;
+  const cHair = isHitFlash ? '#dfe6e9' : hairColor;
+
+  // 3. 背负玄重尺（位于躯干后方斜背，尺身宽厚带火纹）
+  if (weapon === 'ruler_carry') {
+    ctx.save();
+    ctx.translate(-3, -18 + breath * 0.4);
+    ctx.rotate(-0.52);
+    // 尺柄
+    ctx.fillStyle = '#7c4d2b';
+    ctx.fillRect(-3.2, -26, 6.4, 11);
+    ctx.fillStyle = '#c49a6c';
+    ctx.fillRect(-4.5, -16, 9, 3);
+    // 漆黑玄铁重尺身
+    ctx.fillStyle = '#171a21';
+    ctx.strokeStyle = '#636e72';
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(-6, -13, 12, 34);
+    ctx.strokeRect(-6, -13, 12, 34);
+    // 尺面古纹
+    ctx.strokeStyle = 'rgba(255, 165, 2, 0.72)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -9);
+    ctx.lineTo(0, 17);
+    ctx.stroke();
+    ctx.restore();
   }
+
+  // 4. 飘逸长发/高马尾后摆（位于身体后层）
+  const hairWave = Math.sin(t * (isMoving ? 11 : 3.5)) * (isMoving ? 4.5 : 1.8);
+  ctx.fillStyle = cHair;
+  if (isFemale) {
+    // 女子长发/高马尾垂落
+    ctx.beginPath();
+    ctx.moveTo(-5, -34 + breath);
+    ctx.quadraticCurveTo(-15 - hairWave * 0.5, -20, -12 - hairWave, -5);
+    ctx.quadraticCurveTo(-5, -8, -1, -24);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    // 少年高马尾/老者银发后飘
+    ctx.beginPath();
+    ctx.moveTo(-4, -36 + breath);
+    ctx.quadraticCurveTo(-14 - hairWave * 0.6, -34 + hairWave * 0.3, -17 - hairWave, -22 + hairWave * 0.4);
+    ctx.quadraticCurveTo(-9, -24, -2, -31 + breath);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 5. 后手（左臂）
+  const armAngles = _computeArmAngles(pose, poseProgress, comboStep, walkCycle, weapon === 'ruler_wield');
+  _drawArm(ctx, {
+    sx: -6,
+    sy: -20 + breath,
+    angle: armAngles.back,
+    sleeveColor: cDark,
+    trimColor: cTrim,
+    skinColor: cSkin,
+    fistGlow: weapon === 'fists_wood' ? '#2ed573' : null
+  });
+
+  // 6. 下半身：灵魂尾 / 盘膝打坐 / 迈步双腿与长袍下摆
+  if (isSpirit) {
+    // 药老灵魂体飘逸虚影尾
+    const tailGrad = ctx.createLinearGradient(0, -10, 0, 10);
+    tailGrad.addColorStop(0, cRobe);
+    tailGrad.addColorStop(1, 'rgba(112, 161, 255, 0)');
+    ctx.fillStyle = tailGrad;
+    ctx.beginPath();
+    ctx.moveTo(-9, -10);
+    ctx.lineTo(9, -10);
+    ctx.quadraticCurveTo(6 + hairWave * 0.4, 2, -2 + hairWave * 0.6, 12);
+    ctx.quadraticCurveTo(-8, 3, -9, -10);
+    ctx.closePath();
+    ctx.fill();
+  } else if (pose === 'meditate') {
+    // 盘膝打坐双腿
+    ctx.fillStyle = cDark;
+    ctx.beginPath();
+    ctx.ellipse(-7, 4, 8, 4.2, 0.25, 0, Math.PI * 2);
+    ctx.ellipse(7, 4, 8, 4.2, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = cTrim;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  } else {
+    // 直立双腿与战靴（随迈步前后摆动）
+    const stride = isMoving ? walkCycle * (isSprinting ? 7.5 : 5.2) : (pose === 'attack' ? 5.5 : 0);
+    const liftL = isMoving ? Math.max(0, -walkCos) * 2.6 : 0;
+    const liftR = isMoving ? Math.max(0, walkCos) * 2.6 : 0;
+
+    // 后腿
+    _drawLeg(ctx, -3.5 - stride * 0.8, -6, -4 - stride, 8 - liftL, isFemale ? '#f3d2b8' : '#181a20', '#2d2420');
+    // 前腿
+    _drawLeg(ctx, 3.5 + stride * 0.8, -6, 4.5 + stride, 8 - liftR, isFemale ? '#f3d2b8' : '#181a20', '#2d2420');
+
+    // 飘逸前/后袍摆（或女子罗裙）
+    const hemFlare = isMoving ? Math.abs(walkCycle) * 3.2 : 0;
+    ctx.fillStyle = cRobe;
+    ctx.beginPath();
+    if (isFemale) {
+      ctx.moveTo(-7, -10);
+      ctx.lineTo(7, -10);
+      ctx.lineTo(11 + hemFlare, 5);
+      ctx.quadraticCurveTo(0, 8, -11 - hemFlare, 5);
+    } else {
+      ctx.moveTo(-7, -10);
+      ctx.lineTo(7, -10);
+      ctx.lineTo(9 + hemFlare, 4);
+      ctx.lineTo(2, 1);
+      ctx.lineTo(-2, 1);
+      ctx.lineTo(-9 - hemFlare, 4);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = cTrim;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+
+  // 7. 躯干上衣（古风交领劲装 / 锦袍）
+  const torsoY = pose === 'meditate' ? -6 : -10;
+  ctx.fillStyle = cRobe;
+  ctx.beginPath();
+  ctx.moveTo(-8.5, torsoY - 13 + breath);
+  ctx.lineTo(8.5, torsoY - 13 + breath);
+  ctx.lineTo(7, torsoY + 1);
+  ctx.lineTo(-7, torsoY + 1);
+  ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = trimColor;
-  ctx.lineWidth = isBoss ? 2.6 : 1.8;
+  ctx.strokeStyle = cTrim;
+  ctx.lineWidth = 1.3;
   ctx.stroke();
 
-  // 交领金边与腰带装饰
+  // 交领金边 V 领纹
+  ctx.strokeStyle = cTrim;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-5, torsoY - 13 + breath);
+  ctx.lineTo(2.5, torsoY - 3 + breath * 0.5);
+  ctx.moveTo(5, torsoY - 13 + breath);
+  ctx.lineTo(-1, torsoY - 6 + breath * 0.5);
+  ctx.stroke();
+
+  // 束腰宽带与玉扣
+  ctx.fillStyle = isHitFlash ? '#ffffff' : sashColor;
+  ctx.fillRect(-7.2, torsoY - 2, 14.4, 3.6);
+  ctx.fillStyle = '#ffd32a';
+  ctx.fillRect(-2, torsoY - 2.3, 4.4, 4.2);
+
+  // 8. 头部、五官与发冠
+  const headY = (pose === 'meditate' ? -25 : -29) + breath;
+  // 颈部
+  ctx.fillStyle = cSkin;
+  ctx.fillRect(-2.5, headY + 5, 5, 4);
+
+  // 脸廓
+  ctx.fillStyle = cSkin;
+  ctx.beginPath();
+  ctx.ellipse(0.5, headY, 7.2, 7.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 眉眼（面向右侧，随镜像自动朝向主角方向）
+  if (!isHitFlash) {
+    if (pose === 'meditate') {
+      // 打坐闭目线条
+      ctx.strokeStyle = '#2d2420';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(0.8, headY + 0.5); ctx.lineTo(3.4, headY + 0.5);
+      ctx.moveTo(4.6, headY + 0.5); ctx.lineTo(6.6, headY + 0.5);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#1b1d24';
+      ctx.beginPath();
+      ctx.arc(2.4, headY + 0.2, 1.3, 0, Math.PI * 2);
+      ctx.arc(5.8, headY + 0.2, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+      // 剑眉
+      ctx.strokeStyle = cHair;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(1.2, headY - 2.2); ctx.lineTo(3.5, headY - 1.8);
+      ctx.moveTo(4.6, headY - 1.8); ctx.lineTo(6.6, headY - 2.3);
+      ctx.stroke();
+    }
+  }
+
+  // 药老银须
+  if (isSpirit && !isFemale) {
+    ctx.fillStyle = '#f1f2f6';
+    ctx.beginPath();
+    ctx.moveTo(0, headY + 5);
+    ctx.lineTo(5, headY + 5);
+    ctx.lineTo(2.5, headY + 13);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 头发顶盖与刘海
+  ctx.fillStyle = cHair;
+  ctx.beginPath();
+  ctx.arc(0, headY - 1.8, 7.8, Math.PI * 0.92, Math.PI * 2.08);
+  ctx.lineTo(6.2, headY - 2.2);
+  ctx.lineTo(3.5, headY - 4.4);
+  ctx.lineTo(0.5, headY - 1.8);
+  ctx.lineTo(-3.5, headY - 4.2);
+  ctx.lineTo(-7.2, headY + 1.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // 束发发髻与金玉发冠/发钗
+  ctx.fillStyle = cHair;
+  ctx.beginPath();
+  ctx.arc(-1.5, headY - 9.5, isFemale ? 4.2 : 3.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = cTrim;
+  ctx.fillRect(-4.2, headY - 9.2, 5.8, 2.2);
+  if (isFemale) {
+    // 女子发钗横簪
+    ctx.strokeStyle = cTrim;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-8, headY - 9);
+    ctx.lineTo(5, headY - 10.5);
+    ctx.stroke();
+  }
+
+  // 9. 前手（右臂）与持握兵刃（玄重尺 / 毒炉 / 水绫）
+  const frontShoulderY = (pose === 'meditate' ? -17 : -20) + breath;
+  const handPos = _drawArm(ctx, {
+    sx: 6,
+    sy: frontShoulderY,
+    angle: armAngles.front,
+    sleeveColor: cRobe,
+    trimColor: cTrim,
+    skinColor: cSkin,
+    fistGlow: weapon === 'fists_wood' ? '#2ed573' : (pose === 'charge' ? '#ffa502' : null)
+  });
+
+  // 若琳水蓝飘绫
+  if (weapon === 'water_ribbon') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 210, 255, 0.78)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-14, -18 + Math.sin(t * 4) * 3);
+    ctx.bezierCurveTo(-22, -32, 20, -34, 16, -14 + Math.cos(t * 4) * 3);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 柳席掌心紫毒药雾
+  if (weapon === 'poison_censer') {
+    ctx.save();
+    ctx.fillStyle = 'rgba(197, 108, 240, 0.65)';
+    ctx.beginPath();
+    ctx.arc(handPos.hx + 3, handPos.hy - 2, 4.5 + Math.sin(t * 8) * 1.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 持握玄重尺：真正握在手中，随普攻三连/蓄力高举/右键横架动作大幅挥舞！
+  if (weapon === 'ruler_wield') {
+    ctx.save();
+    ctx.translate(handPos.hx, handPos.hy);
+    let rulerRot = armAngles.front - 0.85;
+    if (pose === 'block') rulerRot = -1.45;           // 横尺竖架护于身前
+    else if (pose === 'parry') rulerRot = -0.35;      // 弹反震开
+    else if (pose === 'charge') rulerRot = -2.35 - 0.25 * poseProgress; // 高举过顶蓄力崩山劈
+    else if (pose === 'attack') {
+      if (comboStep === 0) rulerRot = -1.6 + poseProgress * 2.5;
+      else if (comboStep === 1) rulerRot = 1.2 - poseProgress * 2.5;
+      else rulerRot = -2.2 + poseProgress * 3.1;
+    }
+    ctx.rotate(rulerRot);
+
+    // 尺柄
+    ctx.fillStyle = '#7c4d2b';
+    ctx.fillRect(-8, -2.8, 10, 5.6);
+    ctx.fillStyle = '#ffa502';
+    ctx.fillRect(1, -5, 3.2, 10);
+    // 漆黑宽阔玄铁巨尺
+    ctx.fillStyle = '#151820';
+    ctx.strokeStyle = pose === 'charge' || pose === 'parry' ? '#ffd32a' : '#ffa502';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(4, -5.5, 34, 11);
+    ctx.strokeRect(4, -5.5, 34, 11);
+    // 尺身赤金火纹
+    ctx.fillStyle = pose === 'charge' ? '#ffd32a' : 'rgba(255, 165, 2, 0.8)';
+    ctx.fillRect(8, -1.6, 26, 3.2);
+    ctx.restore();
+  }
+
+  ctx.restore(); // end body transform
+  ctx.restore();
+}
+
+function _computeArmAngles(pose, progress, comboStep, walkCycle, wieldingRuler) {
+  if (pose === 'meditate') {
+    return { back: 0.75, front: 2.35 }; // 双手合于腹前结印
+  }
+  if (pose === 'block') {
+    return { back: -0.35, front: -0.65 }; // 举臂横架护体
+  }
+  if (pose === 'parry') {
+    return { back: -1.1, front: -0.2 }; // 震臂弹开
+  }
+  if (pose === 'charge') {
+    const lift = -1.55 - 0.55 * Math.min(1, progress);
+    return { back: lift + 0.2, front: lift }; // 双手高举蓄力
+  }
+  if (pose === 'attack') {
+    if (comboStep === 0) {
+      const a = -1.1 + progress * 2.1;
+      return { back: 0.6, front: a };
+    }
+    if (comboStep === 1) {
+      const a = 1.0 - progress * 2.0;
+      return { back: -0.9 + progress * 1.4, front: a };
+    }
+    const a = -1.7 + progress * 2.6;
+    return { back: a * 0.7, front: a };
+  }
+  if (pose === 'windup') {
+    return { back: -0.6 * progress, front: -1.35 * progress };
+  }
+  if (pose === 'dash') {
+    return { back: 2.3, front: 1.9 }; // 疾冲双臂后掠
+  }
+  if (pose === 'stun') {
+    return { back: -0.9, front: -1.1 };
+  }
+  // 默认站立/行走自然摆臂
+  const swing = walkCycle * 0.55;
+  return {
+    back: 1.35 - swing,
+    front: wieldingRuler ? 0.55 + swing * 0.5 : 1.15 + swing
+  };
+}
+
+function _drawArm(ctx, { sx, sy, angle, sleeveColor, trimColor, skinColor, fistGlow }) {
+  const len = 12;
+  const hx = sx + Math.cos(angle) * len;
+  const hy = sy + Math.sin(angle) * len;
+
   ctx.save();
-  ctx.rotate(facingAngle);
+  ctx.strokeStyle = sleeveColor;
+  ctx.lineWidth = 5.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.lineTo(hx, hy);
+  ctx.stroke();
+
+  // 袖口金边
   ctx.strokeStyle = trimColor;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(-radius * 0.45, -radius * 0.35);
-  ctx.lineTo(radius * 0.55, 0);
-  ctx.lineTo(-radius * 0.45, radius * 0.35);
+  ctx.arc(hx - Math.cos(angle) * 2.5, hy - Math.sin(angle) * 2.5, 2.6, 0, Math.PI * 2);
   ctx.stroke();
 
-  // 双肩护甲/披帛
-  ctx.fillStyle = trimColor;
-  ctx.globalAlpha = alpha * 0.38;
+  // 手掌/拳头
+  ctx.fillStyle = skinColor;
   ctx.beginPath();
-  ctx.arc(0, -radius * 0.62, radius * 0.32, 0, Math.PI * 2);
-  ctx.arc(0, radius * 0.62, radius * 0.32, 0, Math.PI * 2);
+  ctx.arc(hx, hy, 2.8, 0, Math.PI * 2);
   ctx.fill();
-  ctx.globalAlpha = alpha;
 
-  // 持握玄重尺（朝向攻击方向挥持，尺锋流转橙金斗气）
-  if (weapon === 'ruler_wield') {
-    ctx.save();
-    ctx.translate(radius * 0.65, radius * 0.55);
-    ctx.rotate(0.28);
-    ctx.fillStyle = '#15171d';
-    ctx.strokeStyle = '#ffa502';
-    ctx.lineWidth = 1.8;
-    ctx.fillRect(-4, -radius * 0.3, radius * 2.1, 10);
-    ctx.strokeRect(-4, -radius * 0.3, radius * 2.1, 10);
-    // 尺身火纹
-    ctx.fillStyle = 'rgba(255, 165, 2, 0.7)';
-    ctx.fillRect(4, -radius * 0.3 + 3.5, radius * 1.55, 3);
-    ctx.restore();
+  if (fistGlow) {
+    ctx.strokeStyle = fistGlow;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 4.8, 0, Math.PI * 2);
+    ctx.stroke();
   }
   ctx.restore();
+  return { hx, hy };
+}
 
-  // 5. 人物头部与面部朝向
-  const headR = radius * 0.54;
-  const fx = Math.cos(facingAngle) * 2.2;
-  const fy = Math.sin(facingAngle) * 2.2;
-
-  ctx.fillStyle = skinColor;
+function _drawLeg(ctx, hx, hy, fx, fy, legColor, bootColor) {
+  ctx.save();
+  ctx.strokeStyle = legColor;
+  ctx.lineWidth = 4.4;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(fx, fy - 4, headR, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(hx, hy);
+  ctx.lineTo(fx, fy - 2);
+  ctx.stroke();
 
-  // 头发与古风发冠/高马尾
-  ctx.fillStyle = hairColor;
+  // 战靴
+  ctx.fillStyle = bootColor;
   ctx.beginPath();
-  ctx.arc(fx - Math.cos(facingAngle) * 1.6, fy - 5.2, headR * 1.04, 0, Math.PI * 2);
+  ctx.ellipse(fx + 1.5, fy, 4.2, 2.4, 0, 0, Math.PI * 2);
   ctx.fill();
-
-  // 前额露出面部弧
-  ctx.fillStyle = skinColor;
-  ctx.beginPath();
-  ctx.arc(fx + Math.cos(facingAngle) * 2.8, fy - 3.6 + Math.sin(facingAngle) * 2.2, headR * 0.72, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 飘动高马尾 / 束发玉冠
-  const tailX = -Math.cos(facingAngle) * (headR + 3);
-  const tailY = -5 - Math.sin(facingAngle) * (headR + 2);
-  ctx.fillStyle = hairColor;
-  ctx.beginPath();
-  ctx.ellipse(tailX, tailY, headR * 0.55, headR * 0.34, facingAngle + Math.sin(t * 7) * 0.16, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 束发金/玉冠点缀
-  ctx.fillStyle = trimColor;
-  ctx.beginPath();
-  ctx.arc(fx * 0.4, -headR - 2.5, 3.2, 0, Math.PI * 2);
-  ctx.fill();
-
   ctx.restore();
 }
 
 /**
- * 绘制特殊场景物件建模（测验魔石碑 / 偏房木门 / 炼药鼎 / 试炼木桩 / 赤尾狼）
+ * 绘制特殊场景物件与野兽建模（测验魔石碑 / 偏房木门 / 炼药鼎 / 试炼木桩 / 赤尾狼）
  */
-export function drawSpecialEntityModel(ctx, kind, { x, y, radius = 18, facingAngle = 0, color = '#ffa502' }) {
+export function drawSpecialEntityModel(ctx, kind, { x, y, radius = 18, facingAngle = 0 }) {
   ctx.save();
   ctx.translate(x, y);
   const t = performance.now() / 1000;
 
   if (kind === 'stele') {
-    // 漆黑测验魔石碑
     ctx.fillStyle = 'rgba(0,0,0,0.48)';
     ctx.beginPath();
-    ctx.ellipse(0, radius * 0.8, radius * 1.1, radius * 0.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 14, 22, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#1b1d24';
+    // 石碑底座
+    ctx.fillStyle = '#3b3530';
+    ctx.fillRect(-18, 4, 36, 10);
+    // 漆黑魔石碑身
+    ctx.fillStyle = '#181a22';
     ctx.strokeStyle = '#f1c40f';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.roundRect(-radius * 0.72, -radius * 1.35, radius * 1.44, radius * 2.1, 4);
+    ctx.roundRect(-14, -36, 28, 42, 4);
     ctx.fill();
     ctx.stroke();
 
-    // 碑面流转金色铭文
+    // 碑面流转金色古铭文
     const glow = 0.5 + 0.5 * Math.sin(t * 3.5);
-    ctx.fillStyle = `rgba(241, 196, 15, ${0.45 + glow * 0.45})`;
-    ctx.fillRect(-3, -radius * 0.95, 6, radius * 1.25);
-    ctx.fillRect(-9, -radius * 0.45, 18, 3);
+    ctx.fillStyle = `rgba(241, 196, 15, ${0.45 + glow * 0.48})`;
+    ctx.fillRect(-2.5, -28, 5, 24);
+    ctx.fillRect(-8, -19, 16, 3);
+    ctx.fillRect(-6, -11, 12, 2.5);
   } else if (kind === 'bath_door') {
-    // 水雾缭绕的偏房木门
-    ctx.fillStyle = '#4a2b1d';
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.fillRect(-22, 8, 44, 8);
+    // 木门门框
+    ctx.fillStyle = '#4e2b1d';
     ctx.strokeStyle = '#e17055';
     ctx.lineWidth = 2;
-    ctx.fillRect(-radius * 0.95, -radius * 1.1, radius * 1.9, radius * 1.9);
-    ctx.strokeRect(-radius * 0.95, -radius * 1.1, radius * 1.9, radius * 1.9);
-    // 暖黄窗纸微光
-    ctx.fillStyle = 'rgba(255, 200, 120, 0.55)';
-    ctx.fillRect(-radius * 0.6, -radius * 0.8, radius * 1.2, radius * 0.65);
+    ctx.fillRect(-20, -30, 40, 40);
+    ctx.strokeRect(-20, -30, 40, 40);
+    // 暖黄窗格与门环
+    ctx.fillStyle = 'rgba(255, 206, 130, 0.62)';
+    ctx.fillRect(-14, -24, 28, 14);
+    ctx.strokeStyle = '#4e2b1d';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -24); ctx.lineTo(0, -10);
+    ctx.moveTo(-14, -17); ctx.lineTo(14, -17);
+    ctx.stroke();
     // 升腾水雾
     for (let i = 0; i < 3; i++) {
-      const sy = -radius - ((t * 18 + i * 11) % 24);
-      const sx = Math.sin(t * 2 + i * 2) * 8;
-      ctx.fillStyle = 'rgba(255, 240, 235, 0.28)';
+      const sy = -28 - ((t * 18 + i * 11) % 24);
+      const sx = Math.sin(t * 2 + i * 2) * 10;
+      ctx.fillStyle = 'rgba(255, 240, 235, 0.3)';
       ctx.beginPath();
       ctx.arc(sx, sy, 6 + i * 1.5, 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (kind === 'cauldron') {
-    // 药老青铜药鼎
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath();
-    ctx.ellipse(0, radius * 0.65, radius * 1.05, radius * 0.48, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 12, 20, 8, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#3b2e26';
+    // 三足青铜药鼎
+    ctx.fillStyle = '#2f241d';
+    ctx.fillRect(-13, 4, 5, 9);
+    ctx.fillRect(8, 4, 5, 9);
+    ctx.fillStyle = '#433328';
     ctx.strokeStyle = '#ffa502';
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 0, radius * 0.95, 0, Math.PI * 2);
+    ctx.ellipse(0, -4, 17, 13, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    // 鼎心幽焰
+    // 鼎口跃动火苗
     const fg = 0.6 + 0.4 * Math.sin(t * 8);
     ctx.fillStyle = `rgba(255, 127, 80, ${fg})`;
     ctx.beginPath();
-    ctx.arc(0, 0, radius * 0.45, 0, Math.PI * 2);
+    ctx.ellipse(0, -14, 9, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
   } else if (kind === 'dummy') {
-    // 演武试炼木桩
     ctx.fillStyle = 'rgba(0,0,0,0.42)';
     ctx.beginPath();
-    ctx.ellipse(0, radius * 0.7, radius * 0.95, radius * 0.45, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 12, 16, 6, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#8b5a2b';
+    // 立柱与双横臂木桩
+    ctx.fillStyle = '#7c4d2b';
     ctx.strokeStyle = '#d4a373';
-    ctx.lineWidth = 2;
-    ctx.fillRect(-radius * 1.05, -4, radius * 2.1, 8);
+    ctx.lineWidth = 1.8;
+    ctx.fillRect(-6, -26, 12, 38);
+    ctx.strokeRect(-6, -26, 12, 38);
+    ctx.fillRect(-20, -16, 40, 7);
+    ctx.strokeRect(-20, -16, 40, 7);
+    // 桩头与红靶心
     ctx.beginPath();
-    ctx.arc(0, 0, radius * 0.72, 0, Math.PI * 2);
+    ctx.arc(0, -30, 7, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    // 靶心红圈
     ctx.strokeStyle = '#ff4757';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 0, radius * 0.36, 0, Math.PI * 2);
+    ctx.arc(0, -12, 4.5, 0, Math.PI * 2);
     ctx.stroke();
   } else if (kind === 'wolf') {
-    // 后山赤尾狼兽形模型
-    ctx.rotate(facingAngle);
-    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    const dir = Math.cos(facingAngle) >= 0 ? 1 : -1;
+    const run = Math.sin(t * 13) * 4;
+    ctx.scale(dir, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.beginPath();
-    ctx.ellipse(0, 4, radius * 1.15, radius * 0.65, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 10, 18, 6, 0, 0, Math.PI * 2);
     ctx.fill();
-    // 狼躯
-    ctx.fillStyle = '#5c3b34';
-    ctx.strokeStyle = '#ff6b6b';
-    ctx.lineWidth = 1.6;
+    // 四足
+    ctx.strokeStyle = '#4a2c26';
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.ellipse(0, 0, radius * 1.05, radius * 0.62, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(-8, 2); ctx.lineTo(-10 - run, 10);
+    ctx.moveTo(8, 2); ctx.lineTo(10 + run, 10);
     ctx.stroke();
     // 燃红赤尾
     ctx.fillStyle = '#ff4757';
     ctx.beginPath();
-    ctx.ellipse(-radius * 1.15, Math.sin(t * 10) * 3, radius * 0.52, radius * 0.22, 0, 0, Math.PI * 2);
+    ctx.moveTo(-14, -4);
+    ctx.quadraticCurveTo(-24, -12 + Math.sin(t * 10) * 3, -26, -2);
+    ctx.quadraticCurveTo(-18, 2, -14, -1);
     ctx.fill();
-    // 尖耳与赤眼
+    // 狼身与狼头
+    ctx.fillStyle = '#5c3b34';
+    ctx.strokeStyle = '#ff6b6b';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(0, -3, 15, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(13, -9, 7.5, 6, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // 尖耳与赤金眼
+    ctx.beginPath();
+    ctx.moveTo(9, -13); ctx.lineTo(11, -20); ctx.lineTo(14, -14);
+    ctx.fill();
     ctx.fillStyle = '#ffd32a';
     ctx.beginPath();
-    ctx.arc(radius * 0.68, -4, 2.2, 0, Math.PI * 2);
-    ctx.arc(radius * 0.68, 4, 2.2, 0, Math.PI * 2);
+    ctx.arc(16, -10, 1.8, 0, Math.PI * 2);
     ctx.fill();
   }
 

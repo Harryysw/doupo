@@ -491,20 +491,39 @@ export class Enemy extends Entity {
       });
     } else {
       const isEnragedXN = this.type === 'xiaoning' && this.xiaoningEnrageTimer > 0;
-      const robeColor = this.hitFlashTimer > 0
-        ? '#ffffff'
-        : (this.chargeState === 'recovery' ? '#57606f' : (this.type === 'liuxi' ? '#3d1e4d' : (this.type === 'xiaoning' ? '#3b2563' : this.color)));
+      const isMoving = Math.hypot(this.vx || 0, this.vy || 0) > 12;
+      let ePose = isMoving ? 'walk' : 'idle';
+      let eProg = 0;
+      if (this.stunTimer > 0 || this.chargeState === 'recovery') {
+        ePose = 'stun';
+      } else if (this.chargeState === 'charging') {
+        ePose = 'dash';
+      } else if (this.isWindingUp || this.chargeState === 'windup') {
+        ePose = 'windup';
+        eProg = 0.85;
+      }
+      const robeColor = this.chargeState === 'recovery'
+        ? '#57606f'
+        : (this.type === 'liuxi' ? '#3a1b4a' : (this.type === 'xiaoning' ? '#3c2468' : this.color));
+      const robeDark = this.type === 'liuxi' ? '#251030' : (this.type === 'xiaoning' ? '#261645' : '#1e272e');
       const trimColor = this.type === 'liuxi' ? '#c56cf0' : (isEnragedXN ? '#ff4757' : '#d1d8e0');
+      const eWeapon = this.type === 'xiaoning' ? 'fists_wood' : (this.type === 'liuxi' ? 'poison_censer' : null);
       drawCharacterModel(ctx, {
         x: this.x,
         y: this.y,
-        radius: this.radius,
         facingAngle: this.aimAngle || 0,
         robeColor,
+        robeDark,
         trimColor,
+        sashColor: isEnragedXN ? '#ff4757' : '#8e44ad',
         hairColor: '#181920',
-        isMoving: Math.hypot(this.vx || 0, this.vy || 0) > 12,
-        auraColor: isEnragedXN ? 'rgba(255, 71, 87, 0.8)' : (this.type === 'liuxi' ? 'rgba(197, 108, 240, 0.5)' : null)
+        scale: this.isElite ? 1.08 : 0.96,
+        isMoving,
+        isHitFlash: this.hitFlashTimer > 0,
+        weapon: eWeapon,
+        pose: ePose,
+        poseProgress: eProg,
+        auraColor: isEnragedXN ? 'rgba(255, 71, 87, 0.85)' : (this.type === 'liuxi' ? 'rgba(197, 108, 240, 0.55)' : null)
       });
     }
 
@@ -513,7 +532,7 @@ export class Enemy extends Entity {
       const barW = this.radius * 2.2;
       const barH = 4;
       const barX = this.x - barW / 2;
-      const barY = this.y - this.radius - 9;
+      const barY = this.y - this.radius - 26;
 
       ctx.fillStyle = '#2f3542';
       ctx.fillRect(barX, barY, barW, barH);

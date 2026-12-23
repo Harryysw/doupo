@@ -65,17 +65,29 @@ export class NPC extends Entity {
     } else {
       const isSpirit = idLower.includes('yaolao') || (this.name || '').includes('药老');
       const isFemale = /xuner|xiaoyu|xiaomei|yafei|ruolin|nalan/.test(idLower) || /薰儿|萧玉|萧媚|雅妃|若琳|纳兰/.test(this.name || '');
+      let nRobe = isSpirit ? '#dfe6e9' : this.color;
+      let nDark = isSpirit ? '#b2bec3' : '#1e272e';
+      let nTrim = this.isQuestTarget ? '#ffd32a' : (isSpirit ? '#74b9ff' : '#f5f6fa');
+      let nWeapon = null;
+      if (idLower.includes('xuner')) { nRobe = '#8c7ae6'; nDark = '#5f4bb6'; nTrim = '#f5cd79'; }
+      else if (idLower.includes('xiaoyu')) { nRobe = '#e17055'; nDark = '#b34730'; nTrim = '#ffeaa7'; }
+      else if (idLower.includes('yafei')) { nRobe = '#c0392b'; nDark = '#781f17'; nTrim = '#f1c40f'; }
+      else if (idLower.includes('ruolin')) { nRobe = '#1b6ca8'; nDark = '#12466e'; nTrim = '#81ecec'; nWeapon = 'water_ribbon'; }
+      else if (idLower.includes('xiaoning')) { nRobe = '#3c2468'; nDark = '#261645'; nTrim = '#d1d8e0'; nWeapon = 'fists_wood'; }
+      else if (idLower.includes('liuxi')) { nRobe = '#3a1b4a'; nDark = '#251030'; nTrim = '#c56cf0'; nWeapon = 'poison_censer'; }
+
       drawCharacterModel(ctx, {
         x: this.x,
         y: this.y,
-        radius: this.radius,
         facingAngle: Math.PI / 2,
-        robeColor: isSpirit ? '#dfe6e9' : this.color,
-        trimColor: this.isQuestTarget ? '#ffd32a' : (isSpirit ? '#74b9ff' : '#f5f6fa'),
+        robeColor: nRobe,
+        robeDark: nDark,
+        trimColor: nTrim,
         hairColor: isSpirit ? '#f1f2f6' : '#181a22',
         isFemale,
         isSpirit,
-        alpha: isSpirit ? 0.88 : 1
+        weapon: nWeapon,
+        alpha: isSpirit ? 0.9 : 1
       });
     }
 
@@ -85,7 +97,7 @@ export class NPC extends Entity {
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
     ctx.shadowBlur = 4;
-    ctx.fillText(this.name, this.x, this.y - this.radius - 9);
+    ctx.fillText(this.name, this.x, this.y - this.radius - 28);
 
     // 动态风评议论气泡（路过自动浮现，营造活着的乌坦城）
     if (this.showAmbient && !this.isNearby) {
@@ -94,7 +106,7 @@ export class NPC extends Entity {
       const text = this.ambientBubble;
       const w = Math.min(220, ctx.measureText(text).width + 18);
       const bx = this.x - w / 2;
-      const by = this.y - this.radius - 50;
+      const by = this.y - this.radius - 68;
       ctx.fillStyle = 'rgba(15, 20, 32, 0.84)';
       ctx.strokeStyle = 'rgba(255, 195, 18, 0.48)';
       ctx.lineWidth = 1;
@@ -110,22 +122,22 @@ export class NPC extends Entity {
     if (this.isNearby) {
       ctx.fillStyle = '#2ed573';
       ctx.beginPath();
-      ctx.arc(this.x, this.y - this.radius - 26, 8, 0, Math.PI * 2);
+      ctx.arc(this.x, this.y - this.radius - 45, 8, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#121316';
       ctx.font = 'bold 10px sans-serif';
-      ctx.fillText('F', this.x, this.y - this.radius - 22.5);
+      ctx.fillText('F', this.x, this.y - this.radius - 41.5);
     } else if (this.isQuestTarget) {
       const bob = Math.sin(t * 5) * 3.5;
       ctx.fillStyle = '#ffa502';
       ctx.beginPath();
-      ctx.arc(this.x, this.y - this.radius - 28 + bob, 9, 0, Math.PI * 2);
+      ctx.arc(this.x, this.y - this.radius - 47 + bob, 9, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#121316';
       ctx.font = 'bold 12px sans-serif';
-      ctx.fillText('!', this.x, this.y - this.radius - 24 + bob);
+      ctx.fillText('!', this.x, this.y - this.radius - 43 + bob);
     }
 
     ctx.restore();

@@ -294,17 +294,24 @@ export class Boss extends Enemy {
 
     // 2. Boss 本体 (破韧时闪蓝光)
     const isRuolin = this.type === 'ruolin';
+    const bMoving = Math.hypot(this.vx || 0, this.vy || 0) > 10;
+    const bPose = this.isPoiseBroken ? 'stun' : (this.isSmashWarning || this.isWindingUp ? 'windup' : (bMoving ? 'walk' : 'idle'));
     drawCharacterModel(ctx, {
       x: this.x,
       y: this.y,
-      radius: this.radius,
       facingAngle: this.aimAngle || Math.PI / 2,
-      robeColor: this.hitFlashTimer > 0 ? '#ffffff' : (this.isPoiseBroken ? '#2f3542' : (isRuolin ? '#1a5f8a' : this.color)),
-      trimColor: isRuolin ? '#74b9ff' : '#ffa502',
-      hairColor: '#161822',
+      robeColor: this.isPoiseBroken ? '#2f3542' : (isRuolin ? '#1b6ca8' : this.color),
+      robeDark: isRuolin ? '#12466e' : '#1e272e',
+      trimColor: isRuolin ? '#81ecec' : '#ffa502',
+      sashColor: isRuolin ? '#00cec9' : '#e17055',
+      hairColor: '#151722',
       isFemale: isRuolin,
       isBoss: true,
-      isMoving: Math.hypot(this.vx || 0, this.vy || 0) > 10,
+      isMoving: bMoving,
+      isHitFlash: this.hitFlashTimer > 0,
+      weapon: isRuolin ? 'water_ribbon' : null,
+      pose: bPose,
+      poseProgress: 0.8,
       auraColor: !this.isPoiseBroken ? (isRuolin ? 'rgba(0, 210, 255, 0.78)' : 'rgba(255, 165, 2, 0.75)') : null
     });
 
