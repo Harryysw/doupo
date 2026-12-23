@@ -1,6 +1,6 @@
 /**
  * 输入管理器
- * 统一处理键盘与鼠标输入、自定义键位映射、屏幕到世界坐标换算、防失焦卡键与防弹窗穿透
+ * 统一处理键盘与鼠标输入（含右键格挡/弹反与左键长按蓄力）、自定义键位映射、防失焦卡键
  */
 export class Input {
   constructor(canvas, settingsManager = null) {
@@ -16,7 +16,10 @@ export class Input {
       worldY: 0,
       leftDown: false,
       rightDown: false,
-      leftJustPressed: false
+      leftJustPressed: false,
+      leftJustReleased: false,
+      rightJustPressed: false,
+      rightJustReleased: false
     };
 
     this.camera = null;
@@ -56,12 +59,19 @@ export class Input {
         this.mouse.leftJustPressed = true;
       } else if (e.button === 2) {
         this.mouse.rightDown = true;
+        this.mouse.rightJustPressed = true;
       }
     });
 
     window.addEventListener('mouseup', (e) => {
-      if (e.button === 0) this.mouse.leftDown = false;
-      if (e.button === 2) this.mouse.rightDown = false;
+      if (e.button === 0 && this.mouse.leftDown) {
+        this.mouse.leftDown = false;
+        this.mouse.leftJustReleased = true;
+      }
+      if (e.button === 2 && this.mouse.rightDown) {
+        this.mouse.rightDown = false;
+        this.mouse.rightJustReleased = true;
+      }
     });
 
     window.addEventListener('blur', () => {
@@ -77,6 +87,9 @@ export class Input {
     this.mouse.leftDown = false;
     this.mouse.rightDown = false;
     this.mouse.leftJustPressed = false;
+    this.mouse.leftJustReleased = false;
+    this.mouse.rightJustPressed = false;
+    this.mouse.rightJustReleased = false;
   }
 
   refreshMouseWorld() {
@@ -132,6 +145,9 @@ export class Input {
   endFrame() {
     this.justPressedKeys.clear();
     this.mouse.leftJustPressed = false;
+    this.mouse.leftJustReleased = false;
+    this.mouse.rightJustPressed = false;
+    this.mouse.rightJustReleased = false;
     this.refreshMouseWorld();
   }
 }

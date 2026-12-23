@@ -34,6 +34,10 @@ export class Enemy extends Entity {
     this.xiaoningEnraged = false;
     this.xiaoningEnrageTimer = 0;
     this.weakenedTimer = 0;
+    this.chargeChainRemaining = 0;
+    this.poisonMistTimer = 2.4;
+    this.darkForceMarks = 0;
+    this.darkForceDecayTimer = 0;
     this.windupTimer = 0;
     this.aimAngle = 0;
 
@@ -68,6 +72,10 @@ export class Enemy extends Entity {
     if (this.isDead) return;
 
     if (this.vacuumPullTimer > 0) this.vacuumPullTimer = Math.max(0, this.vacuumPullTimer - dt);
+    if (this.darkForceDecayTimer > 0) {
+      this.darkForceDecayTimer -= dt;
+      if (this.darkForceDecayTimer <= 0) this.darkForceMarks = 0;
+    }
     if (this.weakenedTimer > 0) this.weakenedTimer = Math.max(0, this.weakenedTimer - dt);
 
     // 萧宁专属原著机制：半血服用【增气散】进入 6 秒狂暴，结束后触发 3.5 秒药力反噬（虚弱易伤 ×1.5）
@@ -85,6 +93,7 @@ export class Enemy extends Entity {
           size: 18
         });
         globalEvents.emit('spawnEffect', { type: 'blast', x: this.x, y: this.y, radius: 90, color: '#ff4757' });
+        globalEvents.emit('yaolaoVoice', '这小子吞了增气散要连冲了！抓准时机按右键弹反打断他，或闪避熬过六秒等他药力反噬！');
       } else if (this.xiaoningEnrageTimer > 0) {
         this.xiaoningEnrageTimer -= dt;
         if (this.xiaoningEnrageTimer <= 0) {
@@ -169,12 +178,28 @@ export class Enemy extends Entity {
         this.vy = this.chargeDir.y * this.chargeConfig.speed;
         if (!this.chargeHitDone && dist < this.radius + player.radius + 6) {
           this.chargeHitDone = true;
-          player.takeDamage(this.chargeConfig.damage);
-          player.applyImpulse(this.chargeDir.x * 520, this.chargeDir.y * 520);
+          const res = player.takeDamage(this.chargeConfig.damage, this);
+          if (!res || !res.parried) {
+            player.applyImpulse(this.chargeDir.x * 520, this.chargeDir.y * 520);
+          }
         }
         if (this.chargeTimer <= 0) {
-          this.chargeState = 'recovery';
-          this.chargeTimer = this.chargeConfig.recovery;
+          if (this.chargeChainRemaining > 0 && this.xiaoningEnrageTimer > 0 && !this.isStunned()) {
+            this.chargeChainRemaining--;
+            this.chargeState = 'windup';
+            this.chargeTimer = 0.36;
+            this.chargeDir = { x: Math.cos(angle), y: Math.sin(angle) };
+            globalEvents.emit('spawnDamageText', {
+              x: this.x,
+              y: this.y - this.radius - 18,
+              text: '木石拳·连冲!',
+              color: '#ff4757',
+              size: 15
+            });
+          } else {
+            this.chargeState = 'recovery';
+            this.chargeTimer = this.chargeConfig.recovery;
+          }
         }
         return;
       }
@@ -188,9 +213,10 @@ export class Enemy extends Entity {
       }
 
       if (dist < 240 && dist > 60 && this.specialTimer <= 0 && !this.isWindingUp) {
-        this.specialTimer = this.specialCooldown;
+        this.specialTimer = this.xiaoningEnrageTimer > 0 ? this.specialCooldown * 0.65 : this.specialCooldown;
         this.chargeState = 'windup';
-        this.chargeTimer = this.chargeConfig.windup;
+        this.chargeTimer = this.xiaoningEnrageTimer > 0 ? 0.40 : this.chargeConfig.windup;
+        this.chargeChainRemaining = this.xiaoningEnrageTimer > 0 ? 2 : 0;
         this.chargeDir = { x: Math.cos(angle), y: Math.sin(angle) };
         globalEvents.emit('spawnDamageText', {
           x: this.x,
@@ -235,8 +261,10 @@ export class Enemy extends Entity {
           while (diff < -Math.PI) diff += Math.PI * 2;
           const halfArc = Math.PI / 4.2;
           if (curDist <= this.attackRange + player.radius + 8 && Math.abs(diff) <= halfArc) {
-            player.takeDamage(this.damage);
-            player.applyImpulse(Math.cos(toPlayer) * 260, Math.sin(toPlayer) * 260);
+            const res = player.takeDamage(this.damage, this);
+            if (!res || !res.parried) {
+              player.applyImpulse(Math.cos(toPlayer) * 260, Math.sin(toPlayer) * 260);
+            }
           }
           globalEvents.emit('spawnEffect', {
             type: 'slash',
@@ -252,8 +280,34 @@ export class Enemy extends Entity {
       return;
     }
 
-    // C. 远程弩手：保持距离与拉弓前摇
+    // C. 远程弩手 / 柳席（毒雾封区 + 后撤抛毒针）
     if (this.type === 'archer' || this.type === 'liuxi') {
+      if (this.type === 'liuxi') {
+        this.poisonMistTimer -= dt;
+        if (this.poisonMistTimer <= 0 && dist < 240) {
+          this.poisonMistTimer = 5.2;
+          this.hasAttackedOnce = true;
+          globalEvents.emit('spawnHazard', {
+            type: 'poison_mist',
+            x: this.x,
+            y: this.y,
+            radius: 95,
+            duration: 7.0,
+            tickDamage: 10,
+            owner: this
+          });
+          this.applyImpulse(-Math.cos(angle) * 440, -Math.sin(angle) * 440);
+          globalEvents.emit('spawnDamageText', {
+            x: this.x,
+            y: this.y - 26,
+            text: '蚀骨毒雾·封阵!',
+            color: '#c56cf0',
+            size: 16
+          });
+          globalEvents.emit('yaolaoVoice', '别踩毒雾！用【[R] 吹火掌】点着那片毒雾，反烧柳席个措手不及！');
+          return;
+        }
+      }
       if (dist < this.keepDistance) {
         this.vx -= Math.cos(angle) * this.speed * dt * 8;
         this.vy -= Math.sin(angle) * this.speed * dt * 8;
@@ -316,7 +370,13 @@ export class Enemy extends Entity {
     }
   }
 
-  takeDamage(amount, canStun = true, customTextColor = null, poiseDamage = 0) {
+  addDarkForceMark(count = 1) {
+    if (this.isDead || count <= 0) return;
+    this.darkForceMarks = Math.min(6, (this.darkForceMarks || 0) + count);
+    this.darkForceDecayTimer = 7.0;
+  }
+
+  takeDamage(amount, canStun = true, customTextColor = null, poiseDamage = 0, isHeavy = false) {
     if (this.isDead) return;
 
     const dmg = Math.max(1, Math.round(amount));
@@ -448,6 +508,20 @@ export class Enemy extends Entity {
       ctx.font = '11px "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('练招木桩', this.x, this.y - this.radius - 6);
+    }
+
+    // 暗劲印记点（供玩家判断 [E] 八极崩最佳引爆时机）
+    if (this.darkForceMarks > 0 && !this.isDead) {
+      const total = this.darkForceMarks;
+      const gap = 8;
+      const startX = this.x - ((total - 1) * gap) / 2;
+      const markY = this.y - this.radius - 22;
+      for (let i = 0; i < total; i++) {
+        ctx.fillStyle = total >= 4 ? '#ff3838' : '#ffa502';
+        ctx.beginPath();
+        ctx.arc(startX + i * gap, markY, total >= 4 ? 3.4 : 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     ctx.restore();

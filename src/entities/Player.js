@@ -62,6 +62,14 @@ export class Player extends Entity {
     };
 
     // 斗技解锁状态与四阶熟练度
+    // 右键格挡/完美弹反 与 左键长按蓄力重击状态
+    this.isBlocking = false;
+    this.parryWindowTimer = 0;       // 0.22s 完美弹反判定窗
+    this.parryCooldown = 0;          // 防止狂点右键无限刷弹反窗 (0.38s)
+    this.parryCounterReadyTimer = 0; // 弹反成功后 1.6s 内左键派生重尺反震/化劲反击
+    this.chargeTimer = 0;            // 左键长按蓄力计时 (>=0.42s 释放蓄力重击)
+    this.isCharging = false;
+
     this.unlockedSkills = new Set(['attack', 'space']);
     this.skillProficiency = {
       q: 0,
@@ -489,6 +497,9 @@ export class Player extends Entity {
     }
     if (this.attackBufferTimer > 0) this.attackBufferTimer -= dt;
     if (this.dashBufferTimer > 0) this.dashBufferTimer -= dt;
+    if (this.parryWindowTimer > 0) this.parryWindowTimer = Math.max(0, this.parryWindowTimer - dt);
+    if (this.parryCooldown > 0) this.parryCooldown = Math.max(0, this.parryCooldown - dt);
+    if (this.parryCounterReadyTimer > 0) this.parryCounterReadyTimer = Math.max(0, this.parryCounterReadyTimer - dt);
 
     if (this.comboResetTimer > 0) {
       this.comboResetTimer -= dt;
@@ -570,10 +581,26 @@ export class Player extends Entity {
       this._performDash(input);
     }
 
-    // 8. 常规平滑移动（支持按住 Shift 奔跑疾行）
-    this.isSprinting = isMoving && input.isActionDown('sprint') && !this.isStunned();
+    // 7.5 右键格挡 / 完美弹反（受击前 0.22s 按下触发零伤化劲弹反）
+    if (input.mouse.rightJustPressed && !this.isStunned() && this.douqi >= 2) {
+      if (this.isMeditating) this.stopMeditating();
+      if (this.parryCooldown <= 0) {
+        this.parryWindowTimer = 0.22;
+        this.parryCooldown = 0.38;
+      }
+    }
+    this.isBlocking = !!(input.mouse.rightDown && !this.isStunned() && this.douqi >= 2);
+    if (this.isBlocking) {
+      this.consumeDouqi(5 * dt);
+      this.chargeTimer = 0;
+      this.isCharging = false;
+    }
+
+    // 8. 常规平滑移动（格挡/蓄力时减速，支持按住 Shift 奔跑疾行）
+    this.isSprinting = isMoving && input.isActionDown('sprint') && !this.isStunned() && !this.isBlocking && !this.isCharging;
     const weightMult = (this.hasHeavyRuler && this.heavyRulerMode === 'carry') ? 0.90 : 1.0;
-    const moveSpeed = (this.isSprinting ? this.speed * this.sprintMultiplier : this.speed) * weightMult;
+    const stanceMult = this.isBlocking ? 0.55 : (this.isCharging ? 0.62 : 1.0);
+    const moveSpeed = (this.isSprinting ? this.speed * this.sprintMultiplier : this.speed) * weightMult * stanceMult;
     if (!this.isStunned()) {
       if (isMoving) {
         this.vx += (dx * moveSpeed - this.vx) * 14 * dt;
@@ -584,10 +611,40 @@ export class Player extends Entity {
     // 更新基础物理位移
     this.updatePhysics(dt);
 
-    // 9. 普攻连击 (支持缓冲与长按连发)
-    if ((this.attackBufferTimer > 0 || input.mouse.leftDown) && this.cooldowns.attack <= 0 && !this.isStunned()) {
-      this.attackBufferTimer = 0;
-      this._performBasicAttack();
+    // 9. 普攻三连 / 弹反派生反击 / 左键长按蓄力重击
+    if (!this.isStunned() && !this.isBlocking) {
+      // 9a. 轻按左键：若处于弹反反击窗口直接派生【重尺反震/化劲反击】，否则零延迟打出常规连击
+      if (this.attackBufferTimer > 0 && this.cooldowns.attack <= 0) {
+        this.attackBufferTimer = 0;
+        if (this.parryCounterReadyTimer > 0) {
+          this.parryCounterReadyTimer = 0;
+          this._performParryCounter();
+        } else {
+          this._performBasicAttack();
+        }
+      }
+
+      // 9b. 按住左键超过 0.18s 进入蓄力态，满 0.42s 松开（或满 0.78s 自动释放）打出蓄力重劈/破风拳
+      if (input.mouse.leftDown) {
+        this.chargeTimer += dt;
+        if (this.chargeTimer >= 0.18) {
+          this.isCharging = true;
+        }
+        if (this.chargeTimer >= 0.78 && this.cooldowns.attack <= 0) {
+          this._performChargedAttack();
+          this.chargeTimer = 0;
+          this.isCharging = false;
+        }
+      } else if (input.mouse.leftJustReleased) {
+        if (this.chargeTimer >= 0.42) {
+          this._performChargedAttack();
+        }
+        this.chargeTimer = 0;
+        this.isCharging = false;
+      } else {
+        this.chargeTimer = 0;
+        this.isCharging = false;
+      }
     }
   }
 
@@ -637,10 +694,79 @@ export class Player extends Entity {
     this.comboResetTimer = 0.85;
   }
 
-  takeDamage(amount) {
-    if (this.isDead) return;
+  _performChargedAttack() {
+    const isWielding = this.hasHeavyRuler && this.heavyRulerMode === 'wield';
+    this.cooldowns.attack = 0.42;
+    this.iFrameTimer = Math.max(this.iFrameTimer, isWielding ? 0.18 : 0.10);
+    this.applyImpulse(Math.cos(this.aimAngle) * 260, Math.sin(this.aimAngle) * 260);
+
+    globalEvents.emit('playerAttack', {
+      stepIndex: 2,
+      isCharged: true,
+      isHeavy: true,
+      stepConfig: {
+        damage: isWielding ? 54 : 44,
+        range: isWielding ? 112 : 94,
+        angleArc: isWielding ? Math.PI * 0.92 : Math.PI * 0.72,
+        knockback: isWielding ? 540 : 420,
+        poiseDamage: isWielding ? 68 : 48,
+        douqiGain: 22,
+        hitstop: 6,
+        screenShake: 12
+      },
+      x: this.x,
+      y: this.y,
+      angle: this.aimAngle
+    });
+
+    globalEvents.emit('spawnDamageText', {
+      x: this.x,
+      y: this.y - 30,
+      text: isWielding ? '玄重尺·崩山劈!' : '寸劲·破风拳!',
+      color: isWielding ? '#ffa502' : '#70a1ff',
+      size: 16
+    });
+  }
+
+  _performParryCounter() {
+    const isWielding = this.hasHeavyRuler && this.heavyRulerMode === 'wield';
+    this.cooldowns.attack = 0.35;
+    this.iFrameTimer = Math.max(this.iFrameTimer, 0.22);
+    this.applyImpulse(Math.cos(this.aimAngle) * 320, Math.sin(this.aimAngle) * 320);
+
+    globalEvents.emit('playerAttack', {
+      stepIndex: 2,
+      isParryCounter: true,
+      isHeavy: true,
+      stepConfig: {
+        damage: isWielding ? 62 : 48,
+        range: isWielding ? 118 : 96,
+        angleArc: Math.PI,
+        knockback: 620,
+        poiseDamage: isWielding ? 78 : 56,
+        douqiGain: 26,
+        hitstop: 7,
+        screenShake: 14
+      },
+      x: this.x,
+      y: this.y,
+      angle: this.aimAngle
+    });
+
+    globalEvents.emit('spawnDamageText', {
+      x: this.x,
+      y: this.y - 34,
+      text: isWielding ? '重尺反震!!' : '化劲反击!!',
+      color: '#ffd32a',
+      size: 18
+    });
+  }
+
+  takeDamage(amount, attacker = null) {
+    if (this.isDead) return { parried: false, blocked: false };
     if (this.isMeditating) this.stopMeditating();
 
+    // 1. 闪避无敌帧 -> 极限闪避
     if (this.iFrameTimer > 0) {
       if (!this.perfectDodgeTriggered) {
         this.perfectDodgeTriggered = true;
@@ -656,7 +782,72 @@ export class Player extends Entity {
           size: 17
         });
       }
-      return;
+      return { parried: false, blocked: false, dodged: true };
+    }
+
+    // 2. 右键完美弹反 / 玄重尺化劲 (0.22s 窗口)
+    if (this.parryWindowTimer > 0) {
+      this.parryWindowTimer = 0;
+      this.parryCounterReadyTimer = 1.6;
+      this.iFrameTimer = 0.24;
+      this.gainDouqi(30);
+      this.gainSoul(12);
+      globalEvents.emit('triggerSlowMo', { duration: 0.13, scale: 0.25 });
+      globalEvents.emit('triggerScreenShake', 11);
+      globalEvents.emit('spawnEffect', {
+        type: 'blast',
+        x: this.x,
+        y: this.y,
+        radius: 95,
+        color: '#ffd32a'
+      });
+      globalEvents.emit('spawnDamageText', {
+        x: this.x,
+        y: this.y - 30,
+        text: this.hasHeavyRuler && this.heavyRulerMode === 'wield' ? '玄重尺·完美弹反!! [左键反震]' : '完美化劲弹反!! +30斗气',
+        color: '#ffd32a',
+        size: 18
+      });
+
+      if (attacker && !attacker.isDead) {
+        attacker.stunTimer = Math.max(attacker.stunTimer || 0, 1.0);
+        attacker.isWindingUp = false;
+        attacker.chargeState = 'idle';
+        attacker.chargeChainRemaining = 0;
+        if (typeof attacker.addDarkForceMark === 'function') {
+          attacker.addDarkForceMark(2);
+        }
+        const pushAngle = Math.atan2(attacker.y - this.y, attacker.x - this.x);
+        if (typeof attacker.applyImpulse === 'function') {
+          attacker.applyImpulse(Math.cos(pushAngle) * 380, Math.sin(pushAngle) * 380);
+        }
+        if (typeof attacker.takeDamage === 'function') {
+          attacker.takeDamage(Math.round(14 * this.getEffectiveAttackMult()), false, '#ffd32a', 48, true);
+        }
+      }
+      return { parried: true, blocked: false };
+    }
+
+    // 3. 常规按住右键格挡（斗气纱衣/横尺减伤 65%）
+    if (this.isBlocking && this.douqi >= 4) {
+      this.consumeDouqi(6);
+      const reduced = Math.max(1, Math.round(amount * 0.35));
+      this.hp = Math.max(0, this.hp - reduced);
+      this.hitFlashTimer = 0.08;
+      globalEvents.emit('playerHpChanged', { hp: this.hp, maxHp: this.maxHp });
+      globalEvents.emit('triggerScreenShake', 3);
+      globalEvents.emit('spawnDamageText', {
+        x: this.x,
+        y: this.y - 22,
+        text: `斗气格挡 -${reduced}`,
+        color: '#70a1ff',
+        size: 15
+      });
+      if (this.hp <= 0) {
+        this.isDead = true;
+        globalEvents.emit('playerDied');
+      }
+      return { parried: false, blocked: true };
     }
 
     const dmg = Math.max(1, Math.round(amount));
@@ -670,6 +861,7 @@ export class Player extends Entity {
       this.isDead = true;
       globalEvents.emit('playerDied');
     }
+    return { parried: false, blocked: false };
   }
 
   draw(ctx) {
@@ -721,6 +913,36 @@ export class Player extends Entity {
       ctx.arc(this.x, this.y, this.radius + 9, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+
+    // 蓄力重击进度光环（左键长按）
+    if (this.isCharging && this.chargeTimer >= 0.18) {
+      const pct = Math.min(1, (this.chargeTimer - 0.18) / 0.24);
+      const ready = this.chargeTimer >= 0.42;
+      ctx.strokeStyle = ready ? '#ffd32a' : '#70a1ff';
+      ctx.lineWidth = ready ? 3.5 : 2.2;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+      ctx.stroke();
+    }
+
+    // 弹反成功后的反击就绪金环
+    if (this.parryCounterReadyTimer > 0) {
+      ctx.strokeStyle = '#ffd32a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 14, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 右键斗气格挡护盾弧 / 完美弹反金芒
+    if (this.isBlocking || this.parryWindowTimer > 0) {
+      const isParryFlash = this.parryWindowTimer > 0;
+      ctx.strokeStyle = isParryFlash ? '#ffd32a' : 'rgba(0, 240, 255, 0.85)';
+      ctx.lineWidth = isParryFlash ? 5 : 3.5;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 9, this.aimAngle - Math.PI * 0.45, this.aimAngle + Math.PI * 0.45);
+      ctx.stroke();
     }
 
     // 身体主体

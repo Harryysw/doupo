@@ -2,19 +2,20 @@ import { SkillsConfig } from '../data/skills.config.js';
 import { globalEvents } from '../core/EventBus.js';
 
 /**
- * 斗技系统 (含四阶熟练度质变：入门 → 小成 → 大成 → 圆满)
- * 处理萧炎核心技能：吸掌 (引力拉拽)、八极崩 (寸劲+暗劲)、吹火掌 (范围轰飞+真实灼烧)
+ * 斗技系统 (含四阶熟练度质变 + 吸吐对冲组合技 + 八极崩暗劲叠层引爆 + 吹火掌引燃毒雾)
  */
 export class SkillSystem {
   constructor() {
     this.player = null;
     this.enemies = [];
+    this.combatSystem = null;
     this.effects = [];
   }
 
-  setContext(player, enemies) {
+  setContext(player, enemies, combatSystem = null) {
     this.player = player;
     this.enemies = enemies;
+    this.combatSystem = combatSystem;
   }
 
   clearEffects() {
@@ -24,7 +25,6 @@ export class SkillSystem {
   update(dt, input) {
     if (!this.player || this.player.isDead) return;
 
-    // 1. 监听技能按键释放
     if (input.isActionJustPressed('skillQ') && this.player.isSkillUnlocked('q') && this.player.cooldowns.q <= 0) {
       this._castVacuumPalm();
     }
@@ -37,7 +37,6 @@ export class SkillSystem {
       this._castFlameBlast();
     }
 
-    // 2. 更新特效生命周期
     for (let i = this.effects.length - 1; i >= 0; i--) {
       const ef = this.effects[i];
       ef.life -= dt;
@@ -65,7 +64,6 @@ export class SkillSystem {
   _castVacuumPalm() {
     const cfg = SkillsConfig.q;
     const mastery = this.player.getSkillMastery('q');
-    // 小成降耗 -4，大成范围+45与硬直+0.25s，圆满命中返还+8斗气
     const douqiCost = Math.max(8, cfg.douqiCost - (mastery.tier >= 1 ? 4 : 0));
     if (!this._tryPayDouqi(douqiCost)) return;
 
@@ -101,7 +99,8 @@ export class SkillSystem {
       if (dist <= range + e.radius && Math.abs(angleDiff) <= cfg.angleArc / 2) {
         hitAny = true;
         if (e.type === 'dummy') hitDummy = true;
-        e.vacuumPullTimer = 2.2; // 2.2秒内接【吹火掌】触发原著【吸吐对冲】组合技
+        e.vacuumPullTimer = 2.2;
+        if (typeof e.addDarkForceMark === 'function') e.addDarkForceMark(1);
         if (e.type === 'liuxi' && e.isWindingUp) {
           e.isWindingUp = false;
           e.windupTimer = 0;
@@ -120,7 +119,7 @@ export class SkillSystem {
           e.stunTimer = Math.max(e.stunTimer, stunDuration);
         }
         const qDmg = Math.round(cfg.damage * mult * (e.weakenedTimer > 0 ? 1.5 : 1.0));
-        e.takeDamage(qDmg, false, '#00f0ff', cfg.poiseDamage || 12);
+        e.takeDamage(qDmg, false, '#00f0ff', cfg.poiseDamage || 12, true);
       }
     }
 
@@ -138,8 +137,7 @@ export class SkillSystem {
 
     if (this.player.isMeditating) this.player.stopMeditating();
     const mastery = this.player.getSkillMastery('e');
-    // 入门 3 重暗劲 → 小成 5 重暗劲 → 大成 8 重暗劲(+20破韧) → 圆满 8 重高伤暗劲
-    const darkTicks = mastery.tier === 0 ? 3 : (mastery.tier === 1 ? 5 : 8);
+    const baseDarkTicks = mastery.tier === 0 ? 3 : (mastery.tier === 1 ? 5 : 8);
     const poiseBonus = mastery.tier >= 2 ? 20 : (mastery.tier >= 1 ? 10 : 0);
     const tickMult = mastery.tier >= 3 ? 1.35 : 1.0;
 
@@ -160,6 +158,8 @@ export class SkillSystem {
 
     let hitAny = false;
     let hitDummy = false;
+    let maxDetonatedMarks = 0;
+
     for (const e of this.enemies) {
       if (e.isDead) continue;
       const dist = Math.hypot(e.x - this.player.x, e.y - this.player.y);
@@ -169,18 +169,52 @@ export class SkillSystem {
       if (dist <= cfg.range + e.radius && Math.abs(angleDiff) <= cfg.angleArc / 2) {
         hitAny = true;
         if (e.type === 'dummy') hitDummy = true;
-        e.takeDamage(Math.round(cfg.initialDamage * mult), true, '#ff3838', (cfg.poiseDamage || 55) + poiseBonus);
+
+        // 消费敌人身上叠加的暗劲印记（每层 +18% 爆发伤、+14 破韧、+1 重暗劲）
+        const marks = e.darkForceMarks || 0;
+        e.darkForceMarks = 0;
+        maxDetonatedMarks = Math.max(maxDetonatedMarks, marks);
+
+        const markDmgMult = 1 + marks * 0.18;
+        const initDmg = Math.round(cfg.initialDamage * mult * markDmgMult * (e.weakenedTimer > 0 ? 1.5 : 1.0));
+        const totalPoise = (cfg.poiseDamage || 55) + poiseBonus + marks * 14;
+
+        if (marks >= 4) {
+          globalEvents.emit('spawnDamageText', {
+            x: e.x,
+            y: e.y - 46,
+            text: `八极崩·${marks}重暗劲全爆!!`,
+            color: '#ff3838',
+            size: 20
+          });
+          globalEvents.emit('spawnEffect', {
+            type: 'blast',
+            x: e.x,
+            y: e.y,
+            radius: 120,
+            color: '#ff3838'
+          });
+        } else if (marks > 0) {
+          globalEvents.emit('spawnDamageText', {
+            x: e.x,
+            y: e.y - 40,
+            text: `引爆 ${marks} 层暗劲!`,
+            color: '#ffa502',
+            size: 16
+          });
+        }
+
+        e.takeDamage(initDmg, true, '#ff3838', totalPoise, true);
 
         if (!e.isBoss || e.isPoiseBroken) {
           e.applyImpulse(Math.cos(aimAngle) * cfg.knockback, Math.sin(aimAngle) * cfg.knockback);
-          e.stunTimer = Math.max(e.stunTimer, 0.75);
+          e.stunTimer = Math.max(e.stunTimer, 0.75 + marks * 0.08);
         }
 
-        // 附加随熟练度成长的暗劲池
         e.buffs.push({
           type: 'darkForce',
           timer: cfg.darkForceDelay,
-          ticks: darkTicks,
+          ticks: Math.min(8, baseDarkTicks + marks),
           interval: cfg.darkForceTickInterval,
           tickDamage: Math.round(cfg.darkForceTickDamage * mult * tickMult),
           poiseDamage: cfg.darkForcePoiseDamage || 6
@@ -190,8 +224,11 @@ export class SkillSystem {
 
     if (hitAny) {
       this.player.gainSkillProficiency('e', hitDummy ? 12 : 16);
-      globalEvents.emit('triggerHitstop', cfg.hitstop);
-      globalEvents.emit('triggerScreenShake', cfg.screenShake);
+      globalEvents.emit('triggerHitstop', cfg.hitstop + (maxDetonatedMarks >= 4 ? 3 : 0));
+      globalEvents.emit('triggerScreenShake', cfg.screenShake + (maxDetonatedMarks >= 4 ? 5 : 0));
+      if (maxDetonatedMarks >= 4) {
+        globalEvents.emit('triggerSlowMo', { duration: 0.14, scale: 0.25 });
+      }
     }
   }
 
@@ -201,7 +238,6 @@ export class SkillSystem {
 
     if (this.player.isMeditating) this.player.stopMeditating();
     const mastery = this.player.getSkillMastery('r');
-    // 小成灼烧+1.5s，大成范围+40与击退+80，圆满伤害×1.25且普攻对灼烧目标追伤
     const range = cfg.range + (mastery.tier >= 2 ? 40 : 0);
     const knockback = cfg.knockback + (mastery.tier >= 2 ? 80 : 0);
     const burnDuration = cfg.burnDuration + (mastery.tier >= 1 ? 1.5 : 0);
@@ -224,6 +260,11 @@ export class SkillSystem {
       maxLife: 0.32
     });
 
+    // 以技破技：吹火掌可直接引燃并吹散扇形范围内的毒雾！
+    if (this.combatSystem && typeof this.combatSystem.ignitePoisonMists === 'function') {
+      this.combatSystem.ignitePoisonMists(this.player.x, this.player.y, aimAngle, range, cfg.angleArc, mult);
+    }
+
     let hitAny = false;
     let hitDummy = false;
     for (const e of this.enemies) {
@@ -241,6 +282,8 @@ export class SkillSystem {
           e.vacuumPullTimer = 0;
           rDmg = Math.round(rDmg * 1.45);
           rPoise += 35;
+          if (typeof e.addDarkForceMark === 'function') e.addDarkForceMark(2);
+          globalEvents.emit('triggerSlowMo', { duration: 0.11, scale: 0.32 });
           globalEvents.emit('spawnDamageText', {
             x: e.x,
             y: e.y - 42,
@@ -256,7 +299,7 @@ export class SkillSystem {
             color: '#00f0ff'
           });
         }
-        e.takeDamage(rDmg, true, '#ff9f1a', rPoise);
+        e.takeDamage(rDmg, true, '#ff9f1a', rPoise, true);
         if (!e.isBoss || e.isPoiseBroken) {
           e.applyImpulse(Math.cos(angle) * knockback, Math.sin(angle) * knockback);
         }

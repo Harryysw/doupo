@@ -34,6 +34,11 @@ export class HUD {
     };
     this.potionSlotEl = document.getElementById('item-potion-slot');
 
+    this.yaolaoBannerEl = document.getElementById('yaolao-voice-banner');
+    this.yaolaoTextEl = document.getElementById('yaolao-voice-text');
+    this.yaolaoVoiceTimer = 0;
+    this.yaolaoCooldown = 0;
+
     this.activeCooldowns = new Map();
     this.currentDouqiTitle = '斗之气：三段';
 
@@ -142,6 +147,14 @@ export class HUD {
     globalEvents.on('bossDied', () => {
       if (this.bossHudEl) this.bossHudEl.classList.add('hidden');
     });
+
+    globalEvents.on('yaolaoVoice', (text) => {
+      if (!text || this.yaolaoCooldown > 0) return;
+      this.yaolaoCooldown = 3.2;
+      this.yaolaoVoiceTimer = 4.2;
+      if (this.yaolaoTextEl) this.yaolaoTextEl.innerText = text;
+      if (this.yaolaoBannerEl) this.yaolaoBannerEl.classList.remove('hidden');
+    });
   }
 
   syncKeybindBadges() {
@@ -195,6 +208,14 @@ export class HUD {
   }
 
   update(dt) {
+    if (this.yaolaoCooldown > 0) this.yaolaoCooldown = Math.max(0, this.yaolaoCooldown - dt);
+    if (this.yaolaoVoiceTimer > 0) {
+      this.yaolaoVoiceTimer -= dt;
+      if (this.yaolaoVoiceTimer <= 0 && this.yaolaoBannerEl) {
+        this.yaolaoBannerEl.classList.add('hidden');
+      }
+    }
+
     for (const [skillId, data] of this.activeCooldowns.entries()) {
       data.remaining -= dt;
       const slot = this.skillSlots[skillId];

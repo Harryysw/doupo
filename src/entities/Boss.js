@@ -20,6 +20,10 @@ export class Boss extends Enemy {
     // 二阶段狂暴标记 (50% HP 触发)
     this.isEnraged = false;
     this.poiseBreakCount = 0;
+    this.waterOrbTimer = 2.4;
+    if (configType === 'ruolin') {
+      globalEvents.emit('yaolaoVoice', '若琳的水幕护体大幅削减轻击！按右键弹反她的水球，或长按左键蓄力重劈、叠满暗劲用【[E] 八极崩】破幕！');
+    }
 
     // Boss 技能蓄力预警
     this.smashCooldown = cfg.smashCooldown || 4.8;
@@ -71,8 +75,35 @@ export class Boss extends Enemy {
       return;
     }
 
-    // 3. 技能冷却与施放
+    // 3. 技能冷却与施放（若琳导师定期施放可被右键弹反的追踪水球）
     if (!this.isPoiseBroken && !this.isStunned() && player && !player.isDead) {
+      if (this.type === 'ruolin') {
+        this.waterOrbTimer -= dt;
+        if (this.waterOrbTimer <= 0) {
+          this.waterOrbTimer = 3.8;
+          globalEvents.emit('spawnProjectile', {
+            x: this.x,
+            y: this.y,
+            targetX: player.x,
+            targetY: player.y,
+            speed: 230,
+            damage: 22,
+            radius: 10,
+            color: '#00f0ff',
+            life: 4.5,
+            homing: true,
+            reflectable: true,
+            owner: this
+          });
+          globalEvents.emit('spawnDamageText', {
+            x: this.x,
+            y: this.y - this.radius - 18,
+            text: '凝水成球! (可右键弹反)',
+            color: '#74b9ff',
+            size: 15
+          });
+        }
+      }
       this.smashTimer -= dt;
       const dist = Math.hypot(player.x - this.x, player.y - this.y);
       if (this.smashTimer <= 0 && dist < 165) {
@@ -115,18 +146,28 @@ export class Boss extends Enemy {
     if (player && !player.isDead) {
       const dist = Math.hypot(player.x - this.x, player.y - this.y);
       if (dist < this.smashRadius + player.radius) {
-        player.takeDamage(this.isEnraged ? this.smashDamage * 1.15 : this.smashDamage);
-        const angle = Math.atan2(player.y - this.y, player.x - this.x);
-        player.applyImpulse(Math.cos(angle) * 780, Math.sin(angle) * 780);
+        const res = player.takeDamage(this.isEnraged ? this.smashDamage * 1.15 : this.smashDamage, this);
+        if (!res || !res.parried) {
+          const angle = Math.atan2(player.y - this.y, player.x - this.x);
+          player.applyImpulse(Math.cos(angle) * 780, Math.sin(angle) * 780);
+        }
       }
     }
   }
 
-  takeDamage(amount, canStun = true, customTextColor = null, poiseDamage = null) {
+  takeDamage(amount, canStun = true, customTextColor = null, poiseDamage = null, isHeavy = false) {
     if (this.isDead) return;
 
+    // 若琳水幕护体机制：未破幕时轻击被水幕减免 60%，逼迫玩家用蓄力重劈、弹反水球或八极崩破幕
+    let rawAmount = amount;
+    let shielded = false;
+    if (this.type === 'ruolin' && !this.isPoiseBroken && !isHeavy) {
+      rawAmount = amount * 0.4;
+      shielded = true;
+    }
+
     // 破韧瘫痪状态受到 1.4 倍易伤
-    const actualDamage = Math.max(1, Math.round(this.isPoiseBroken ? amount * 1.4 : amount));
+    const actualDamage = Math.max(1, Math.round(this.isPoiseBroken ? rawAmount * 1.4 : rawAmount));
     this.hp = Math.max(0, this.hp - actualDamage);
     this.hitFlashTimer = 0.1;
 
@@ -165,6 +206,7 @@ export class Boss extends Enemy {
         this.isWindingUp = false;
         globalEvents.emit('triggerScreenShake', 14);
         globalEvents.emit('triggerHitstop', 6);
+        globalEvents.emit('triggerSlowMo', { duration: 0.14, scale: 0.25 });
         globalEvents.emit('spawnDamageText', {
           x: this.x,
           y: this.y - 34,
@@ -200,9 +242,9 @@ export class Boss extends Enemy {
     globalEvents.emit('spawnDamageText', {
       x: textX,
       y: textY,
-      text: `-${actualDamage}`,
-      color: customTextColor || (this.isPoiseBroken ? '#ff3838' : '#ffa502'),
-      size: this.isPoiseBroken ? 25 : 19
+      text: shielded ? `水幕减伤 -${actualDamage}` : `-${actualDamage}`,
+      color: shielded ? '#74b9ff' : (customTextColor || (this.isPoiseBroken ? '#ff3838' : '#ffa502')),
+      size: this.isPoiseBroken ? 25 : (shielded ? 15 : 19)
     });
 
     if (this.hp <= 0) {

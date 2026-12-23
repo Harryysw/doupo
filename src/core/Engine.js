@@ -1,6 +1,6 @@
 /**
  * 游戏内核引擎
- * 管理游戏主循环、时间步长(dt)、全局卡肉顿挫(Hitstop)、暂停调度与窗口自适应
+ * 管理游戏主循环、时间步长(dt)、全局卡肉顿挫(Hitstop)、关键时刻时间膨胀慢动作(SlowMo)与窗口自适应
  */
 export class Engine {
   constructor(canvas) {
@@ -15,6 +15,10 @@ export class Engine {
 
     // 卡肉顿挫 (Hitstop) 帧计数
     this.hitstopFrames = 0;
+
+    // 关键破招/弹反/暗劲满层引爆的时间膨胀慢动作
+    this.slowMoTimer = 0;
+    this.slowMoScale = 1.0;
 
     // 生命周期回调
     this.updateCallback = null;
@@ -50,6 +54,11 @@ export class Engine {
     this.hitstopFrames = Math.max(this.hitstopFrames, frames);
   }
 
+  triggerSlowMo(duration = 0.14, scale = 0.28) {
+    this.slowMoTimer = Math.max(this.slowMoTimer, duration);
+    this.slowMoScale = Math.min(this.slowMoScale, scale);
+  }
+
   pause() {
     this.isPaused = true;
   }
@@ -68,21 +77,30 @@ export class Engine {
   _loop(time) {
     if (!this.isRunning) return;
 
-    let dt = (time - this.lastTime) / 1000;
-    if (dt > 0.05) dt = 0.05; // 严控单帧最大步长防止切标签穿墙
+    let rawDt = (time - this.lastTime) / 1000;
+    if (rawDt > 0.05) rawDt = 0.05;
     this.lastTime = time;
+
+    let simDt = rawDt;
+    if (this.slowMoTimer > 0) {
+      this.slowMoTimer = Math.max(0, this.slowMoTimer - rawDt);
+      simDt = rawDt * this.slowMoScale;
+      if (this.slowMoTimer <= 0) {
+        this.slowMoScale = 1.0;
+      }
+    }
 
     // 1. 卡肉顿挫逻辑：若处于顿挫中，实体更新跳过，但继续渲染保持视觉响应
     if (this.hitstopFrames > 0) {
       this.hitstopFrames--;
     } else if (!this.isPaused && this.updateCallback) {
-      this.updateCallback(dt);
+      this.updateCallback(simDt);
     }
 
     // 2. 渲染流程
     if (this.renderCallback) {
       this.ctx.clearRect(0, 0, this.width, this.height);
-      this.renderCallback(this.ctx, dt);
+      this.renderCallback(this.ctx, rawDt);
     }
 
     requestAnimationFrame((t) => this._loop(t));

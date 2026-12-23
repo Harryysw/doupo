@@ -55,7 +55,7 @@ function initGame() {
   combatSystem.setContext(player, enemies, props, mapManager);
 
   const skillSystem = new SkillSystem();
-  skillSystem.setContext(player, enemies);
+  skillSystem.setContext(player, enemies, combatSystem);
 
   const dialogueSystem = new DialogueSystem(settingsManager);
   const alchemySystem = new AlchemySystem();
@@ -92,6 +92,10 @@ function initGame() {
   // 2. 桥接全局底层事件
   globalEvents.on('triggerHitstop', (frames) => {
     engine.triggerHitstop(frames);
+  });
+
+  globalEvents.on('triggerSlowMo', ({ duration = 0.14, scale = 0.28 } = {}) => {
+    engine.triggerSlowMo(duration, scale);
   });
 
   globalEvents.on('triggerScreenShake', (intensity) => {

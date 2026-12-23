@@ -21,6 +21,12 @@
       <div id="quest-objective">目标：走到中央魔石碑前进行测试 (按 [F] 交互)</div>
     </div>
 
+    <!-- 药老实战动态传音浮条（不暂停战斗） -->
+    <div id="yaolao-voice-banner" class="hidden">
+      <span class="yaolao-voice-badge">🔮 药老传音</span>
+      <span id="yaolao-voice-text"></span>
+    </div>
+
     <!-- 近距离NPC/场景物品交互提示 -->
     <div id="interaction-prompt" class="hidden">
       <span class="key-tag">F</span>
@@ -113,9 +119,15 @@
         <div id="item-potion-cd" class="cooldown-overlay"></div>
       </div>
 
-      <div id="skill-attack" class="skill-slot ready">
+      <div id="skill-attack" class="skill-slot ready" title="轻按三连击 / 长按0.42秒蓄力重劈">
         <div class="key-bind">左键</div>
-        <div class="skill-name">基础连击</div>
+        <div class="skill-name">连击/蓄力</div>
+        <div class="cooldown-overlay"></div>
+      </div>
+
+      <div id="skill-parry" class="skill-slot ready" title="按住斗气格挡 / 受击瞬间按下完美弹反">
+        <div class="key-bind">右键</div>
+        <div class="skill-name">格挡/弹反</div>
         <div class="cooldown-overlay"></div>
       </div>
       <div id="skill-space" class="skill-slot ready">

@@ -2469,3 +2469,45 @@ body {
   flex: 1;
   min-width: 200px;
 }
+
+/* ==================== 药老实战动态传音浮条 (不暂停战斗) ==================== */
+#yaolao-voice-banner {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 18px;
+  background: rgba(16, 22, 38, 0.92);
+  border: 1px solid rgba(112, 161, 255, 0.7);
+  border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(55, 66, 250, 0.35);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  z-index: 62;
+  max-width: 680px;
+  animation: yaolaoVoiceIn 0.25s ease-out;
+}
+
+.yaolao-voice-badge {
+  background: linear-gradient(135deg, #3742fa, #70a1ff);
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+#yaolao-voice-text {
+  font-size: 13px;
+  color: #f1f2f6;
+  line-height: 1.4;
+}
+
+@keyframes yaolaoVoiceIn {
+  from { opacity: 0; transform: translate(-50%, -10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
