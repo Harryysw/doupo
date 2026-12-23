@@ -25,6 +25,7 @@ export class StoryManager {
     this.flags = new Set();
     this.gatheredHerbs = new Set();
     this.brokenProps = new Set();
+    this.visitedScenes = new Set(['xiao_plaza']);
 
     // 后山试炼进度追踪
     this.mountainWolvesTotal = 2;
@@ -61,6 +62,14 @@ export class StoryManager {
 
   hasFlag(flag) {
     return this.flags.has(flag);
+  }
+
+  markSceneVisited(sceneId) {
+    if (sceneId) this.visitedScenes.add(sceneId);
+  }
+
+  hasVisitedScene(sceneId) {
+    return this.visitedScenes.has(sceneId);
   }
 
   // 检查后山试炼是否全部达标 (击退全部赤尾狼 + 采集全部3株灵药)

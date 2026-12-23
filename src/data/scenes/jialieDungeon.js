@@ -1,13 +1,51 @@
 import { StoryPhase } from '../../core/StoryManager.js';
 
 /**
- * 场景 7：加列别院仓库 · 暗夜 1v1 斩柳席 + 斗皇凌影震慑加列毕
- * 严格遵循原著：
- * - 1v1 暗夜刺杀一品炼药师柳席（背刺先手 ×2.0、吸掌打断毒术施法）
- * - 斩杀柳席后，加列毕率众合围 -> 古族斗皇【凌影】现身震慑加列毕收尾（彻底移除非原著加列怒与缴获聚气散）
+ * 场景 7：加列别院仓库 · 暗夜潜行 1v1 斩柳席 + 斗皇凌影震慑加列毕
+ * - 进图先进入【暗夜潜行阶段】：柳席背对大门正在药桌前得意清点回春散，不会直接开打
+ * - 玩家亲自沿阴影摸近其身后按 [F] 发动【暗夜背刺 · ×2.0 先手暴击】，再切入正式 1v1 生死决战
  */
 export function getJialieDungeonScene(storyManager) {
   const isDungeonCleared = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_7_DUNGEON_CLEARED) : false;
+
+  const npcs = [];
+  if (!isDungeonCleared) {
+    npcs.push({
+      id: 'liuxi_stealth_target',
+      name: '柳席 (背对门户 · 毫无防备)',
+      avatar: '柳',
+      avatarBg: '#8e44ad',
+      color: '#9b59b6',
+      x: 0,
+      y: 20,
+      promptText: '暗夜背刺 · 暴起斩杀 (×2.0先手)',
+      isQuestTarget: true,
+      ambientBubble: '嘿嘿，明日便叫萧战把萧薰儿送来…',
+      dialogues: [
+        {
+          speaker: '柳席',
+          avatar: '柳',
+          avatarBg: '#8e44ad',
+          focusPos: { x: 0, y: 20 },
+          text: '【背对着门口把玩药瓶，浑然未觉身后黑影悄然逼近】“可恶的【凝血散】……不过没关系，等明日加列毕借兵压境，萧家那位水灵灵的萧薰儿还不是乖乖落进本大师怀里，嘿嘿——”'
+        },
+        {
+          speaker: '萧炎(黑袍压低嗓音)',
+          avatar: '炎',
+          avatarBg: '#ff4757',
+          shake: 10,
+          text: '【森寒掌风骤然抵住其后心，赤红斗气轰然炸响！】“狗屁一品炼药师，也配提薰儿的名字？今晚，你的命便留在这座别院吧！”'
+        },
+        {
+          speaker: '柳席',
+          avatar: '柳',
+          avatarBg: '#8e44ad',
+          shake: 8,
+          text: '“呃啊——！！什、什么人竟然摸到了我背后？！护卫都在哪——先吃本大师一记蚀骨毒雾！”'
+        }
+      ]
+    });
+  }
 
   return {
     id: 'jialie_dungeon',
@@ -20,7 +58,7 @@ export function getJialieDungeonScene(storyManager) {
       { x: 220, y: -120, width: 40, height: 150, color: '#2c3e50' },
       { x: 0, y: 120, width: 220, height: 40, color: '#2c3e50' }
     ],
-    npcs: [],
+    npcs,
     props: [
       { propType: 'crate', dropItem: 'potion_hp', x: -420, y: -300 },
       { propType: 'crate', dropItem: 'coin', x: 420, y: -300 },
@@ -30,7 +68,7 @@ export function getJialieDungeonScene(storyManager) {
     doors: [
       {
         id: 'door_back_to_map',
-        name: '离开加列别院 · 打开乌坦城地理全图 🗺️',
+        name: '离开加列别院 · 乌坦城驿道出口 🗺️',
         x: 0,
         y: -440,
         radius: 36,
@@ -49,44 +87,26 @@ export function getJialieDungeonScene(storyManager) {
         lockedReason: '请先在加列别院暗夜斩杀一品炼药师柳席，彻底瓦解加列家阴谋！'
       }
     ],
-    // 严格遵循原著：仅 1v1 暗杀一品炼药师·柳席
-    spawns: isDungeonCleared ? [] : [
-      { type: 'liuxi', x: 0, y: 20 }
-    ],
+    // 潜行阶段不直接刷怪，由玩家亲手摸近发动【暗夜背刺】后再切入 1v1 实战
+    spawns: [],
     isFinalBossZone: false,
     onEnterCutscene: !isDungeonCleared ? {
       dialogues: [
         {
-          speaker: '柳席',
-          avatar: '柳',
-          avatarBg: '#8e44ad',
+          speaker: '旁白',
+          avatar: '夜',
+          avatarBg: '#1e272e',
           focusPos: { x: 0, y: 20 },
-          text: '“可恶！萧家从哪弄来的【凝血散】，竟把加列药坊打得毫无还手之力！等明日加列毕借兵压境，本大师定要萧战亲手把萧薰儿送到我别院赔罪！”'
-        },
-        {
-          speaker: '萧炎(黑袍压低嗓音)',
-          avatar: '炎',
-          avatarBg: '#ff4757',
-          focusPos: { x: 0, y: -340 },
-          shake: 6,
-          text: '【黑袍身影从梁柱阴影中悄然跃下，掌心火芒吞吐】“狗屁一品炼药师，也配提薰儿的名字？今晚，你的命便留在这座别院吧！”'
-        },
-        {
-          speaker: '柳席',
-          avatar: '柳',
-          avatarBg: '#8e44ad',
-          focusPos: { x: 0, y: 20 },
-          text: '“什、什么人？！竟然摸进了内院！护卫都在哪——先吃本大师一记蚀骨毒粉！”'
+          text: '“夜深人静，加列别院深处灯火昏暗。黑袍掩面的萧炎悄无声息翻入庭院阴影——前方药桌旁，柳席正背对着门户得意自语，丝毫未察觉死神已至。”'
         },
         {
           speaker: '药老',
           avatar: '药',
           avatarBg: '#3742fa',
-          text: '“暗夜先手有奇效！趁他尚未反应过来，第一击贴身背刺可打出【×2.0 暗夜背刺暴击】！他抬手蓄力毒粉时，立刻甩【[Q] 吸掌】打断施法并衔接【[R] 吹火掌】或【[E] 八极崩】速杀！”'
+          text: '“嘘……别急着暴露。沿着石柱阴影摸到他背后，按 [F] 亲手发动【暗夜背刺】，先手废掉他半条命再速战速决！若他铺开紫色毒雾，立刻用【[R] 吹火掌】引爆！”'
         }
       ]
     } : null,
-    // 斩杀柳席后，原著经典收尾：加列毕暴怒合围 -> 薰儿身旁古族【斗皇·凌影】现身震慑退敌！
     onCompleteDialogues: [
       {
         speaker: '柳席',

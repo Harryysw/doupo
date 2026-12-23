@@ -201,6 +201,100 @@ export function getXiaoPlazaScene(storyManager) {
           ? '【眸光盈盈含笑】“萧炎哥哥如今风华绝代，广场上那些曾经冷眼相待的族人，如今连直视你的勇气都没有了呢。”'
           : '“三十年河东，三十年河西……萧炎哥哥今天的傲骨，薰儿看在眼里。去后山静静心吧，薰儿随后也去寻你。”';
 
+  // 第一幕·萧玉细腻情感线：退婚风波后，东北角内院偏房亮起暖黄烛火与水雾（可亲手推门触发月夜误闯浴房）
+  const bathDone = storyManager ? storyManager.hasFlag('xiaoyu_bath_done') : false;
+  if (phase >= StoryPhase.PHASE_2_POST_DIVORCE && phase <= StoryPhase.PHASE_7_DUNGEON_CLEARED) {
+    npcs.push({
+      id: 'xiaoyu_bathhouse_door',
+      name: bathDone ? '紧闭的内院偏房' : '水雾缭绕的偏房木门',
+      avatar: '雾',
+      avatarBg: '#e17055',
+      color: '#fab1a0',
+      x: 370,
+      y: -250,
+      promptText: bathDone ? '侧耳细听' : '推开偏房木门',
+      isQuestTarget: !bathDone && phase >= StoryPhase.PHASE_4_ALCHEMY_SUCCESS && phase <= StoryPhase.PHASE_6_ARENA_VICTORY,
+      ambientBubble: bathDone ? '门栓反锁着，隐约还有兰香…' : '氤氲热气与淡淡兰香…',
+      dialogues: bathDone ? [
+        {
+          speaker: '内院偏房',
+          avatar: '雾',
+          avatarBg: '#e17055',
+          text: '【木门已从里面死死反锁，门缝间仍飘着一丝淡淡草药兰香。想起方才屏风后的惊鸿一瞥与萧玉羞恼欲绝的模样，萧炎不由摸了摸鼻子。】'
+        }
+      ] : [
+        {
+          speaker: '旁白',
+          avatar: '夜',
+          avatarBg: '#2c3e50',
+          focusPos: { x: 370, y: -250 },
+          text: '“修炼归来一身疲惫，东北角偏房的窗纸透出暖黄烛火，门缝里飘出熟悉的温热水汽与淡淡草药香。萧炎下意识以为是自己备好的沐浴偏房，随手便推开了半掩的木门——”'
+        },
+        {
+          speaker: '旁白',
+          avatar: '雾',
+          avatarBg: '#e17055',
+          text: '“热雾氤氲，烛火轻摇。哗啦一声轻柔水响自紫檀屏风后传来，屏风边缘随意搭着一袭淡紫罗裙；薄雾朦胧间，一双修长笔直、白皙胜雪的大长腿正自木桶边微微晃动，水珠顺着纤细脚踝滑落。”'
+        },
+        {
+          speaker: '萧炎',
+          avatar: '炎',
+          avatarBg: '#ff4757',
+          text: '【脚步猛然僵在门槛边，呼吸一滞】“呃……这、这不是我的院子？！糟了，是刚回族的萧玉表姐！”'
+        },
+        {
+          speaker: '萧玉',
+          avatar: '玉',
+          avatarBg: '#e17055',
+          shake: 10,
+          text: '【察觉门缝冷风骤然转身，水花四溅！湿漉漉的青丝贴在瞬间红透耳根的俏脸上，又惊又怒地一把扯过衣袍护在身前，顺手抓起木桶边一只木瓢裹挟斗气劲风狠狠砸来！】“萧炎！！你这小混蛋怎么敢闯进来——给我滚出去！！”',
+          choices: [
+            {
+              label: '抬手稳稳接住木瓢，立刻闭眼后退关门致歉：“纯属走错院门，表姐恕罪！”',
+              tag: '沉稳守礼 · 萧玉羁绊+10',
+              action: 'xiaoyuBathPolite',
+              nextDialogues: [
+                {
+                  speaker: '萧玉',
+                  avatar: '玉',
+                  avatarBg: '#e17055',
+                  text: '【砰地一声将门栓死死插上，房内传来她慌乱穿衣与轻声跺脚的动静，隔了半晌才听见极低的一句羞恼嘀咕】“……算这小混蛋还有点良心，没敢多看……可还是好气啊！”'
+                }
+              ]
+            },
+            {
+              label: '愣在原地脱口实话：“表姐别砸……你这双腿，确实比传闻里还好看……”',
+              tag: '大胆撩拨 · 萧玉羁绊+18',
+              action: 'xiaoyuBathPraise',
+              nextDialogues: [
+                {
+                  speaker: '萧玉',
+                  avatar: '玉',
+                  avatarBg: '#e17055',
+                  shake: 8,
+                  text: '【俏脸瞬间烧得通红，一道带着兰香的斗气掌风隔着屏风把你连人带门轰退三步！】“萧！炎！你这不知死活的小色狼，今日之事敢传出去半句，本小姐打断你的腿！”【……只是紧闭的房门后，少女捂着发烫的脸颊，心跳却怎么也平复不下来。】'
+                }
+              ]
+            },
+            {
+              label: '趁着水雾翻窗急溜，慌乱间却把怀里一只小瓷瓶落在了窗台上',
+              tag: '狼狈留证 · 萧玉羁绊+14',
+              action: 'xiaoyuBathBottle',
+              nextDialogues: [
+                {
+                  speaker: '萧玉',
+                  avatar: '玉',
+                  avatarBg: '#e17055',
+                  text: '【披衣追到窗边只见你一溜烟窜没了影，却瞥见窗台上遗落的一只温热小瓷瓶。她红着耳根把瓷瓶攥进掌心，咬牙切齿冷哼】“跑得倒快！连随身药瓶都落下了……哼，看本小姐回头怎么找你算账！”'
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    });
+  }
+
   npcs.push({
     id: 'xuner_plaza',
     name: '萧薰儿',

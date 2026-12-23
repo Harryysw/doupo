@@ -228,24 +228,64 @@ export class SceneManager {
       }
     } else if (action === 'chooseFenJue') {
       this._grantFenJueAndRuler();
-    } else if (action === 'xiaoyuApologize') {
-      this.player.addBond('xiaoyu', 8);
-      globalEvents.emit('spawnDamageText', {
-        x: this.player.x,
-        y: this.player.y - 26,
-        text: '诚恳致歉 · 萧玉羁绊 +8',
-        color: '#fab1a0',
-        size: 15
-      });
-    } else if (action === 'xiaoyuTease') {
-      this.player.addBond('xiaoyu', 15);
-      globalEvents.emit('spawnDamageText', {
-        x: this.player.x,
-        y: this.player.y - 26,
-        text: '反客为主 · 萧玉羁绊 +15',
-        color: '#ff6b81',
-        size: 15
-      });
+    } else if (action === 'xiaoyuBathPolite' || action === 'xiaoyuBathPraise' || action === 'xiaoyuBathBottle') {
+      if (!this.storyManager.hasFlag('xiaoyu_bath_done')) {
+        this.storyManager.addFlag('xiaoyu_bath_done');
+        const map = {
+          xiaoyuBathPolite: { flag: 'xiaoyu_bath_polite', bond: 10, label: '沉稳守礼 · 萧玉羁绊 +10', color: '#fab1a0' },
+          xiaoyuBathPraise: { flag: 'xiaoyu_bath_praise', bond: 18, label: '大胆撩拨 · 萧玉羁绊 +18', color: '#ff6b81' },
+          xiaoyuBathBottle: { flag: 'xiaoyu_bath_bottle', bond: 14, label: '遗落瓷瓶 · 萧玉羁绊 +14', color: '#ffa502' }
+        };
+        const cfg = map[action];
+        this.storyManager.addFlag(cfg.flag);
+        this.player.addBond('xiaoyu', cfg.bond);
+        globalEvents.emit('spawnEffect', {
+          type: 'blast',
+          x: this.player.x,
+          y: this.player.y,
+          radius: 75,
+          color: '#fab1a0'
+        });
+        globalEvents.emit('spawnDamageText', {
+          x: this.player.x,
+          y: this.player.y - 28,
+          text: cfg.label,
+          color: cfg.color,
+          size: 16
+        });
+      }
+    } else if (action === 'xiaoyuApologize' || action === 'xiaoyuTease') {
+      const isTease = action === 'xiaoyuTease';
+      const bondDelta = isTease ? 18 : 10;
+      this.player.addBond('xiaoyu', bondDelta);
+      if (!this.storyManager.hasFlag('xiaoyu_gift_received')) {
+        this.storyManager.addFlag('xiaoyu_gift_received');
+        this.player.bonusMaxHp = (this.player.bonusMaxHp || 0) + 15;
+        this.player.maxHp += 15;
+        this.player.hp = Math.min(this.player.maxHp, this.player.hp + 15);
+        globalEvents.emit('playerHpChanged', { hp: this.player.hp, maxHp: this.player.maxHp });
+        this.player.addBonusMaxSoul(10);
+        if (this.inventorySystem) this.inventorySystem.addPotions(1);
+        globalEvents.emit('spawnDamageText', {
+          x: this.player.x,
+          y: this.player.y - 30,
+          text: `获赠【萧玉紫纹香囊】(气血+15/灵魂+10) + 回春散×1 · 羁绊+${bondDelta}`,
+          color: isTease ? '#ff6b81' : '#fab1a0',
+          size: 15
+        });
+      } else {
+        globalEvents.emit('spawnDamageText', {
+          x: this.player.x,
+          y: this.player.y - 26,
+          text: `${isTease ? '反客为主' : '诚恳致歉'} · 萧玉羁绊 +${bondDelta}`,
+          color: isTease ? '#ff6b81' : '#fab1a0',
+          size: 15
+        });
+      }
+    } else if (action === 'startRuolinExam') {
+      this._pendingRuolinExam = true;
+    } else if (action === 'waitRuolinExam') {
+      this._pendingRuolinExam = false;
     }
   }
 
@@ -416,6 +456,10 @@ export class SceneManager {
     this.currentSceneId = sceneId;
     this.currentSceneData = sceneData;
     this.dungeonWave = sceneId === 'jialie_dungeon' ? 1 : 0;
+    this._pendingRuolinExam = false;
+    if (this.storyManager && typeof this.storyManager.markSceneVisited === 'function') {
+      this.storyManager.markSceneVisited(sceneId);
+    }
 
     if (!isSilentRefresh) {
       globalEvents.emit('sceneChanged', { sceneId });
@@ -897,7 +941,10 @@ export class SceneManager {
 
       const isMajorEvent =
         (npc.id === 'test_stone_prologue' && this.storyManager.isPhase(StoryPhase.PHASE_0_PROLOGUE)) ||
-        (npc.id === 'test_stone_arena' && !this.storyManager.hasFlag('arena_verified'));
+        (npc.id === 'test_stone_arena' && !this.storyManager.hasFlag('arena_verified')) ||
+        (npc.id === 'xiaoyu_bathhouse_door' && !this.storyManager.hasFlag('xiaoyu_bath_done')) ||
+        npc.id === 'liuxi_stealth_target' ||
+        npc.id === 'ruolin_npc';
 
       if (npc.id === 'xuner_plaza' || npc.id === 'xuner_mountain') {
         this.storyManager.addFlag('talked_xuner');
@@ -919,12 +966,106 @@ export class SceneManager {
           }
           if (npc.id === 'test_stone_arena' && this.storyManager.isPhase(StoryPhase.PHASE_5_MARKET_TRADED) && !this.storyManager.hasFlag('arena_verified')) {
             this.storyManager.addFlag('arena_verified');
-            this.storyManager.setObjective('成人礼擂台战：1v1 击败服用【增气散】的萧宁（注意他狂暴 6 秒后的反噬虚弱破绽）！');
+            this.storyManager.setObjective('成人礼擂台战：1v1 击败服用【增气散】的萧宁（右键弹反打断狂暴连冲，虚弱时爆发输出）！');
             npc.isQuestTarget = false;
+            // 移除战前站台萧宁 NPC，正式摆开对峙架势
+            const xnIdx = this.npcs.findIndex((n) => n.id === 'xiaoning_npc');
+            if (xnIdx !== -1) this.npcs.splice(xnIdx, 1);
+            if (this.player) {
+              this.player.x = 0;
+              this.player.y = 110;
+              this.player.facingAngle = -Math.PI / 2;
+            }
             if (this.currentSceneData && this.currentSceneData.arenaBattleSpawns) {
               this._spawnEnemies(this.currentSceneData.arenaBattleSpawns);
-              globalEvents.emit('triggerScreenShake', 10);
+              globalEvents.emit('triggerScreenShake', 12);
+              globalEvents.emit('triggerSlowMo', { duration: 0.22, scale: 0.35 });
+              globalEvents.emit('showDuelBanner', {
+                subtitle: '成人礼 · 演武对决',
+                leftTitle: '斗之力七段 · 萧炎',
+                rightTitle: '增气散 · 萧宁',
+                hint: '右键精准弹反可打断狂暴连冲 · 吸吐对冲破架势！',
+                accentColor: '#ffa502'
+              });
             }
+          }
+
+          if (npc.id === 'liuxi_stealth_target' && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_7_DUNGEON_CLEARED)) {
+            const lxIdx = this.npcs.findIndex((n) => n.id === 'liuxi_stealth_target');
+            if (lxIdx !== -1) this.npcs.splice(lxIdx, 1);
+            this._spawnEnemies([{ type: 'liuxi', x: 0, y: 20 }]);
+            const liuxiEnemy = this.enemies.find((e) => e.type === 'liuxi' && !e.isDead);
+            if (liuxiEnemy && this.player) {
+              liuxiEnemy.ambushTriggered = true;
+              const mult = this.player.getEffectiveAttackMult();
+              const ambushDmg = Math.round(78 * mult);
+              if (typeof liuxiEnemy.addDarkForceMark === 'function') {
+                liuxiEnemy.addDarkForceMark(2);
+              }
+              liuxiEnemy.takeDamage(ambushDmg, true, '#ff4757', 35, true);
+              liuxiEnemy.stunTimer = Math.max(liuxiEnemy.stunTimer, 0.85);
+              globalEvents.emit('spawnEffect', {
+                type: 'blast',
+                x: liuxiEnemy.x,
+                y: liuxiEnemy.y,
+                radius: 95,
+                color: '#ff4757'
+              });
+              globalEvents.emit('spawnDamageText', {
+                x: liuxiEnemy.x,
+                y: liuxiEnemy.y - 44,
+                text: `暗夜先手背刺!! ×2.0 (-${ambushDmg})`,
+                color: '#ff4757',
+                size: 19
+              });
+            }
+            globalEvents.emit('triggerScreenShake', 14);
+            globalEvents.emit('triggerSlowMo', { duration: 0.24, scale: 0.28 });
+            globalEvents.emit('showDuelBanner', {
+              subtitle: '暗夜刺杀 · 斩草除根',
+              leftTitle: '黑袍萧炎',
+              rightTitle: '一品炼药师 · 柳席',
+              hint: '先手背刺已重创柳席！[R] 吹火掌可引燃他铺设的紫色毒雾！',
+              accentColor: '#ff4757'
+            });
+          }
+
+          if (npc.id === 'ruolin_npc' && this._pendingRuolinExam && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_8_ACADEMY_GRADUATED)) {
+            this._pendingRuolinExam = false;
+            const rlIdx = this.npcs.findIndex((n) => n.id === 'ruolin_npc');
+            if (rlIdx !== -1) this.npcs.splice(rlIdx, 1);
+            if (this.player) {
+              this.player.x = 0;
+              this.player.y = 120;
+              this.player.facingAngle = -Math.PI / 2;
+            }
+            this._spawnEnemies([{ type: 'ruolin', x: 0, y: -130 }]);
+            globalEvents.emit('spawnEffect', {
+              type: 'blast',
+              x: 0,
+              y: -130,
+              radius: 120,
+              color: '#00a8ff'
+            });
+            globalEvents.emit('triggerScreenShake', 12);
+            globalEvents.emit('triggerSlowMo', { duration: 0.24, scale: 0.32 });
+            globalEvents.emit('showDuelBanner', {
+              subtitle: '迦南学院 · 破水幕考校',
+              leftTitle: '一星斗者 · 萧炎',
+              rightTitle: '五星大斗师 · 若琳',
+              hint: '长按左键重斩、引爆暗劲，或右键弹反追踪水球直破水幕！',
+              accentColor: '#00a8ff'
+            });
+          }
+
+          if (npc.id === 'xiaoyu_bathhouse_door' && this.storyManager.hasFlag('xiaoyu_bath_done')) {
+            this._refreshCurrentScene();
+            this._autoSave();
+          }
+
+          if (npc.id === 'xiaoyu_exam' && this.storyManager.hasFlag('xiaoyu_gift_received')) {
+            this._refreshCurrentScene();
+            this._autoSave();
           }
         },
         { isCutscene: isMajorEvent }
@@ -972,7 +1113,7 @@ export class SceneManager {
 
       if (doorCfg.isExitToWorldMap) {
         if (this.worldMap) {
-          this.worldMap.open('🚪 你已抵达场景出口，请点击乌坦城已解锁据点神行前往：');
+          this.worldMap.open('🚪 你已抵达场景出口，请点击乌坦城已解锁据点启程前往：', true);
         }
         return;
       }

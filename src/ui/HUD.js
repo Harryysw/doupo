@@ -39,6 +39,13 @@ export class HUD {
     this.yaolaoVoiceTimer = 0;
     this.yaolaoCooldown = 0;
 
+    this.duelBannerEl = document.getElementById('duel-intro-banner');
+    this.duelSubEl = document.getElementById('duel-banner-sub');
+    this.duelLeftEl = document.getElementById('duel-banner-left');
+    this.duelRightEl = document.getElementById('duel-banner-right');
+    this.duelHintEl = document.getElementById('duel-banner-hint');
+    this.duelBannerTimer = 0;
+
     this.activeCooldowns = new Map();
     this.currentDouqiTitle = '斗之气：三段';
 
@@ -124,6 +131,8 @@ export class HUD {
 
     globalEvents.on('sceneChanged', () => {
       if (this.bossHudEl) this.bossHudEl.classList.add('hidden');
+      if (this.duelBannerEl) this.duelBannerEl.classList.add('hidden');
+      this.duelBannerTimer = 0;
     });
 
     globalEvents.on('bossSpawned', ({ name, hp, maxHp, poise, maxPoise }) => {
@@ -154,6 +163,18 @@ export class HUD {
       this.yaolaoVoiceTimer = 4.2;
       if (this.yaolaoTextEl) this.yaolaoTextEl.innerText = text;
       if (this.yaolaoBannerEl) this.yaolaoBannerEl.classList.remove('hidden');
+    });
+
+    globalEvents.on('showDuelBanner', ({ subtitle = '演武对决', leftTitle = '萧炎', rightTitle = '强敌', hint = '', accentColor = '#ffa502', duration = 2.0 } = {}) => {
+      this.duelBannerTimer = duration;
+      if (this.duelSubEl) this.duelSubEl.innerText = subtitle;
+      if (this.duelLeftEl) this.duelLeftEl.innerText = leftTitle;
+      if (this.duelRightEl) this.duelRightEl.innerText = rightTitle;
+      if (this.duelHintEl) this.duelHintEl.innerText = hint;
+      if (this.duelBannerEl) {
+        this.duelBannerEl.style.setProperty('--duel-accent', accentColor);
+        this.duelBannerEl.classList.remove('hidden');
+      }
     });
   }
 
@@ -213,6 +234,12 @@ export class HUD {
       this.yaolaoVoiceTimer -= dt;
       if (this.yaolaoVoiceTimer <= 0 && this.yaolaoBannerEl) {
         this.yaolaoBannerEl.classList.add('hidden');
+      }
+    }
+    if (this.duelBannerTimer > 0) {
+      this.duelBannerTimer -= dt;
+      if (this.duelBannerTimer <= 0 && this.duelBannerEl) {
+        this.duelBannerEl.classList.add('hidden');
       }
     }
 

@@ -70,6 +70,7 @@ export class SaveManager {
         flags: Array.from(storyManager.flags),
         gatheredHerbs: Array.from(storyManager.gatheredHerbs),
         brokenProps: Array.from(storyManager.brokenProps),
+        visitedScenes: Array.from(storyManager.visitedScenes || ['xiao_plaza']),
         mountainWolvesDefeated: storyManager.mountainWolvesDefeated
       },
       inventory: {
@@ -96,6 +97,7 @@ export class SaveManager {
     storyManager.flags = new Set(snap.story.flags || []);
     storyManager.gatheredHerbs = new Set(snap.story.gatheredHerbs || []);
     storyManager.brokenProps = new Set(snap.story.brokenProps || []);
+    storyManager.visitedScenes = new Set(snap.story.visitedScenes || ['xiao_plaza']);
     storyManager.mountainWolvesDefeated = snap.story.mountainWolvesDefeated || 0;
     globalEvents.emit('questObjectiveChanged', storyManager.questObjective);
 

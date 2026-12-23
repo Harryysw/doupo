@@ -2,7 +2,8 @@ import { globalEvents } from '../core/EventBus.js';
 
 /**
  * 乌坦城生动地理舆图控制器
- * 支持自定义地图快捷键随时查看方位；非战斗状态下可点击已解锁据点神行前往
+ * - 按 [M] 随时打开为【随身舆图（只读查看模式）】：查看当前方位、已解锁区域与主线指引，不可原地凭空瞬移
+ * - 步行至各场景出口门禁 / 城门驿道时以【行旅模式】打开：可前往已解锁的乌坦城各处据点
  */
 export class WorldMap {
   constructor(sceneManager, storyManager, settingsManager = null) {
@@ -15,6 +16,7 @@ export class WorldMap {
     this.nodeEls = document.querySelectorAll('.geo-node');
 
     this.isOpen = false;
+    this.travelMode = false;
     this.gameMenu = null;
 
     this._bindEvents();
@@ -41,7 +43,10 @@ export class WorldMap {
           this.close();
         } else if (this.sceneManager && !this.sceneManager.isModalBusy()) {
           const label = this.settingsManager ? this.settingsManager.formatKeyCode(mapCode) : 'M';
-          this.open(`🗺️ 乌坦城地理全图 (按 [${label}] 关闭)：点击已点亮据点可神行前往`);
+          this.open(
+            `🗺️ 乌坦城随身舆图（仅查看 · 按 [${label}] 关闭）：欲前往他处，请先步行至当前场景的出口门禁`,
+            false
+          );
         }
       }
     });
@@ -56,8 +61,20 @@ export class WorldMap {
         const targetSceneId = node.dataset.scene;
         if (!targetSceneId || !this.sceneManager) return;
 
-        if (this.sceneManager.hasActiveHostiles() && targetSceneId !== this.sceneManager.currentSceneId) {
-          if (this.noticeEl) this.noticeEl.innerText = '⚔️ 当前正在激战中，请先肃清眼前强敌再神行转移！';
+        if (targetSceneId === this.sceneManager.currentSceneId) {
+          if (this.noticeEl) this.noticeEl.innerText = '📍 你当前正身处此处。';
+          return;
+        }
+
+        if (!this.travelMode) {
+          if (this.noticeEl) {
+            this.noticeEl.innerText = '🚶 随身舆图仅作方位查看，不可凭空瞬移！请步行至本场景的【出口门禁】后再启程前往。';
+          }
+          return;
+        }
+
+        if (this.sceneManager.hasActiveHostiles()) {
+          if (this.noticeEl) this.noticeEl.innerText = '⚔️ 当前正在激战中，请先肃清眼前强敌再启程转移！';
           return;
         }
 
@@ -67,22 +84,30 @@ export class WorldMap {
     });
   }
 
-  open(noticeText = '🚪 你已抵达场景出口，请点击已点亮据点神行前往：') {
+  open(noticeText = '🚪 你已抵达场景出口，请点击已点亮据点启程前往：', allowTravel = true) {
     this.isOpen = true;
+    this.travelMode = !!allowTravel;
     globalEvents.emit('pauseGame');
     globalEvents.emit('resetInput');
     if (this.noticeEl) this.noticeEl.innerText = noticeText;
+    if (this.modalEl) {
+      this.modalEl.classList.toggle('readonly-mode', !this.travelMode);
+      this.modalEl.classList.remove('hidden');
+    }
     this._refreshNodes();
-    if (this.modalEl) this.modalEl.classList.remove('hidden');
   }
 
   close(silent = false) {
     this.isOpen = false;
+    this.travelMode = false;
     globalEvents.emit('resetInput');
     if (!silent) {
       globalEvents.emit('resumeGame');
     }
-    if (this.modalEl) this.modalEl.classList.add('hidden');
+    if (this.modalEl) {
+      this.modalEl.classList.remove('readonly-mode');
+      this.modalEl.classList.add('hidden');
+    }
   }
 
   _refreshNodes() {
