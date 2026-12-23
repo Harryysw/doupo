@@ -9,19 +9,19 @@
 // 高精度透明底国风玄幻全身立绘精灵管理器 (支持主角三态切换与全动态2.5D特效)
 // =========================================================================
 const SPRITE_META = {
-  xiaoyan:          { src: '/assets/sprites/xiaoyan.png',          naturalDir: 1,  baseHeight: 84 },
-  xiaoyan_front:    { src: '/assets/sprites/xiaoyan_front.png',    naturalDir: 0,  baseHeight: 84 },
-  xiaoyan_back:     { src: '/assets/sprites/xiaoyan_back.png',     naturalDir: 0,  baseHeight: 84 },
-  xiaoyan_run:      { src: '/assets/sprites/xiaoyan_run.png',      naturalDir: 1,  baseHeight: 84 },
+  xiaoyan:          { src: '/assets/sprites/xiaoyan.png',          naturalDir: 1,  baseHeight: 84, legSplitY: 0.74, legSplitX: 0.48, riggable: true },
+  xiaoyan_front:    { src: '/assets/sprites/xiaoyan_front.png',    naturalDir: 0,  baseHeight: 84, legSplitY: 0.75, legSplitX: 0.50, riggable: true, verticalWalk: true },
+  xiaoyan_back:     { src: '/assets/sprites/xiaoyan_back.png',     naturalDir: 0,  baseHeight: 84, legSplitY: 0.75, legSplitX: 0.50, riggable: true, verticalWalk: true },
+  xiaoyan_run:      { src: '/assets/sprites/xiaoyan_run.png',      naturalDir: 1,  baseHeight: 84, legSplitY: 0.72, legSplitX: 0.36, riggable: true },
   xiaoyan_attack:   { src: '/assets/sprites/xiaoyan_attack.png',   naturalDir: 1,  baseHeight: 88 },
   xiaoyan_meditate: { src: '/assets/sprites/xiaoyan_meditate.png', naturalDir: 1,  baseHeight: 74 },
   xuner:            { src: '/assets/sprites/xuner.png',            naturalDir: 1,  baseHeight: 82 },
   xiaoyu:           { src: '/assets/sprites/xiaoyu.png',           naturalDir: 1,  baseHeight: 84 },
   yafei:            { src: '/assets/sprites/yafei.png',            naturalDir: 1,  baseHeight: 84 },
   yaolao:           { src: '/assets/sprites/yaolao.png',           naturalDir: 1,  baseHeight: 90 },
-  ruolin:           { src: '/assets/sprites/ruolin.png',           naturalDir: 1,  baseHeight: 90 },
-  xiaoning:         { src: '/assets/sprites/xiaoning.png',         naturalDir: -1, baseHeight: 84 },
-  liuxi:            { src: '/assets/sprites/liuxi.png',            naturalDir: -1, baseHeight: 84 },
+  ruolin:           { src: '/assets/sprites/ruolin.png',           naturalDir: 1,  baseHeight: 90, legSplitY: 0.78, legSplitX: 0.48, riggable: true },
+  xiaoning:         { src: '/assets/sprites/xiaoning.png',         naturalDir: -1, baseHeight: 84, legSplitY: 0.74, legSplitX: 0.52, riggable: true },
+  liuxi:            { src: '/assets/sprites/liuxi.png',            naturalDir: -1, baseHeight: 84, legSplitY: 0.80, legSplitX: 0.52, riggable: true },
 };
 
 const _spriteCache = new Map();
@@ -173,7 +173,75 @@ function drawIllustratedSprite(ctx, entry, opts) {
     ctx.filter = 'drop-shadow(0 0 8px rgba(255, 71, 87, 0.85))';
   }
 
-  ctx.drawImage(img, -drawW * 0.5, -drawH, drawW, drawH);
+  // 60FPS 实时分体骨骼摆腿（左腿/右腿/上身三层独立驱动，彻底告别静态贴图平移）
+  const shouldRigLegs = meta.riggable && !isSpirit && (isMoving || pose === 'dash') && pose !== 'meditate' && pose !== 'attack';
+  if (shouldRigLegs) {
+    const natW = img.naturalWidth;
+    const natH = img.naturalHeight;
+    const splitYRatio = meta.legSplitY || 0.74;
+    const splitXRatio = meta.legSplitX || 0.5;
+    const overlapRatio = 0.045; // 上身衣摆略微盖住大腿根部，杜绝接缝撕裂
+
+    const syLeg = Math.floor(natH * splitYRatio);
+    const shLeg = natH - syLeg;
+    const sxSplit = Math.floor(natW * splitXRatio);
+
+    const dyLegTop = -drawH * (1 - splitYRatio);
+    const dhLeg = drawH * (1 - splitYRatio);
+    const dwLeft = drawW * splitXRatio;
+    const dwRight = drawW - dwLeft;
+    const leftPivotX = -drawW * 0.5 + dwLeft * 0.55;
+    const rightPivotX = -drawW * 0.5 + dwLeft + dwRight * 0.45;
+
+    const gaitSpeed = isSprinting ? 17.5 : 12.0;
+    const phase = t * gaitSpeed;
+    const swing = Math.sin(phase);
+    const swingOpp = -swing;
+
+    const drawLeg = (isLeft, sVal) => {
+      const srcX = isLeft ? 0 : sxSplit;
+      const srcW = isLeft ? sxSplit : (natW - sxSplit);
+      const dstW = isLeft ? dwLeft : dwRight;
+      const pX = isLeft ? leftPivotX : rightPivotX;
+      ctx.save();
+      if (meta.verticalWalk) {
+        // 正面/背面行走：双腿前后交替抬步与透视缩放
+        const liftY = Math.max(0, sVal) * (isSprinting ? 10 : 7) * s;
+        const depthScale = 1 + sVal * (isSprinting ? 0.11 : 0.075);
+        ctx.translate(pX, dyLegTop - liftY);
+        ctx.scale(1 + sVal * 0.03, depthScale);
+      } else {
+        // 侧面跑动：围绕胯部枢轴大幅度反向摆腿 + 抬膝
+        const legAng = sVal * (isSprinting ? 0.42 : 0.30);
+        const liftY = Math.max(0, sVal) * (isSprinting ? 7.5 : 4.5) * s;
+        ctx.translate(pX, dyLegTop - liftY);
+        ctx.rotate(legAng);
+      }
+      ctx.drawImage(img, srcX, syLeg, srcW, shLeg, -dstW * 0.5, 0, dstW, dhLeg);
+      ctx.restore();
+    };
+
+    // 先画后腿，再画前腿，产生真实前后交错层次
+    if (swing >= 0) {
+      drawLeg(false, swingOpp);
+      drawLeg(true, swing);
+    } else {
+      drawLeg(true, swing);
+      drawLeg(false, swingOpp);
+    }
+
+    // 再画上身（衣摆覆盖胯部接缝），随步伐反向微幅扭转起伏
+    const shUpper = Math.min(natH, Math.floor(natH * (splitYRatio + overlapRatio)));
+    const dhUpper = drawH * (shUpper / natH);
+    const torsoSway = Math.sin(phase) * (meta.verticalWalk ? 0.025 : 0.04);
+    ctx.save();
+    ctx.translate(0, dyLegTop);
+    ctx.rotate(torsoSway);
+    ctx.drawImage(img, 0, 0, natW, shUpper, -drawW * 0.5, -drawH * splitYRatio, drawW, dhUpper);
+    ctx.restore();
+  } else {
+    ctx.drawImage(img, -drawW * 0.5, -drawH, drawW, drawH);
+  }
   if ('filter' in ctx) ctx.filter = 'none';
   ctx.restore();
 
@@ -248,8 +316,7 @@ export function drawCharacterModel(ctx, opts) {
       } else if (opts.pose === 'dash') {
         resolvedKey = 'xiaoyan_run';
       } else if (opts.isMoving) {
-        const strideSpeed = opts.isSprinting ? 14 : 9.5;
-        resolvedKey = Math.sin((performance.now() / 1000) * strideSpeed) > -0.15 ? 'xiaoyan_run' : 'xiaoyan';
+        resolvedKey = 'xiaoyan_run';
       }
     }
     const entry = getLoadedSprite(resolvedKey) || getLoadedSprite(opts.spriteKey);

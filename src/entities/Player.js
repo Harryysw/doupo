@@ -104,6 +104,8 @@ export class Player extends Entity {
     this.animComboStep = 0;
     this.parryFlashTimer = 0;
     this.dashAfterimages = [];
+    this.stepDust = [];
+    this.stepDustTimer = 0;
 
     // 闪避与无敌帧状态
     this.iFrameTimer = 0;
@@ -511,6 +513,14 @@ export class Player extends Entity {
     if (this.animSwingTimer > 0) this.animSwingTimer = Math.max(0, this.animSwingTimer - dt);
     if (this.parryFlashTimer > 0) this.parryFlashTimer = Math.max(0, this.parryFlashTimer - dt);
     if (this.combatFaceTimer > 0) this.combatFaceTimer = Math.max(0, this.combatFaceTimer - dt);
+    for (let i = this.stepDust.length - 1; i >= 0; i--) {
+      const d = this.stepDust[i];
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.r += dt * 7;
+      d.life -= dt;
+      if (d.life <= 0) this.stepDust.splice(i, 1);
+    }
     for (let i = this.dashAfterimages.length - 1; i >= 0; i--) {
       this.dashAfterimages[i].life -= dt;
       if (this.dashAfterimages[i].life <= 0) this.dashAfterimages.splice(i, 1);
@@ -555,7 +565,24 @@ export class Player extends Entity {
     const isMoving = dx !== 0 || dy !== 0;
     if (isMoving) {
       this.moveFacingAngle = Math.atan2(dy, dx);
-      if (!this.isMeditating) globalEvents.emit('playSfx', 'step');
+      if (!this.isMeditating) {
+        globalEvents.emit('playSfx', 'step');
+        this.stepDustTimer -= dt;
+        if (this.stepDustTimer <= 0) {
+          this.stepDustTimer = this.isSprinting ? 0.14 : 0.22;
+          const side = Math.random() > 0.5 ? 6 : -6;
+          this.stepDust.push({
+            x: this.x + side - Math.cos(this.moveFacingAngle) * 8,
+            y: this.y + 11 - Math.sin(this.moveFacingAngle) * 3,
+            vx: -Math.cos(this.moveFacingAngle) * 18 + (Math.random() - 0.5) * 16,
+            vy: -Math.random() * 14 - 4,
+            r: this.isSprinting ? 4.8 : 3.4,
+            life: 0.32,
+            maxLife: 0.32
+          });
+          if (this.stepDust.length > 14) this.stepDust.shift();
+        }
+      }
     }
     if (this.isMeditating) {
       if (isMoving || input.mouse.leftJustPressed || input.isActionJustPressed('dash')) {
@@ -980,6 +1007,15 @@ export class Player extends Entity {
       ctx.beginPath();
       ctx.arc(this.x, this.y, this.radius + 9, this.aimAngle - Math.PI * 0.45, this.aimAngle + Math.PI * 0.45);
       ctx.stroke();
+    }
+
+    // 脚底迈步扬尘粒子
+    for (const d of this.stepDust) {
+      const a = (d.life / d.maxLife) * 0.42;
+      ctx.fillStyle = `rgba(215, 200, 175, ${a.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // 闪避残影（2.5D 人形青光残影）
