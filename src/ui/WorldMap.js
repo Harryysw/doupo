@@ -1,9 +1,11 @@
 import { globalEvents } from '../core/EventBus.js';
 
+const ESTATE_SCENES = new Set(['xiao_plaza', 'xiao_hall', 'xiao_mountain', 'xiao_cave', 'xiao_arena']);
+
 /**
- * 乌坦城生动地理舆图控制器
- * - 按 [M] 随时打开为【随身舆图（只读查看模式）】：查看当前方位、已解锁区域与主线指引，不可原地凭空瞬移
- * - 步行至各场景出口门禁 / 城门驿道时以【行旅模式】打开：可前往已解锁的乌坦城各处据点
+ * 双层级地理舆图控制器（🏯 萧家府邸内图 ↔ 🏙️ 乌坦城势力全图）
+ * - 按 [M] 打开为【随身舆图（仅查看模式）】：自动匹配当前所在层级，不可凭空原地瞬移
+ * - 步行至场景驿道出口时以【行旅模式】打开：可跨区前往已解锁据点
  */
 export class WorldMap {
   constructor(sceneManager, storyManager, settingsManager = null) {
@@ -11,12 +13,16 @@ export class WorldMap {
     this.storyManager = storyManager;
     this.settingsManager = settingsManager;
     this.modalEl = document.getElementById('world-map-modal');
+    this.titleEl = document.getElementById('world-map-title');
     this.closeBtnEl = document.getElementById('btn-close-map');
     this.noticeEl = document.getElementById('map-notice');
     this.nodeEls = document.querySelectorAll('.geo-node');
+    this.layerBtns = document.querySelectorAll('.map-layer-btn');
+    this.layerPanels = document.querySelectorAll('.map-layer-panel');
 
     this.isOpen = false;
     this.travelMode = false;
+    this.activeLayer = 'estate';
     this.gameMenu = null;
 
     this._bindEvents();
@@ -26,10 +32,31 @@ export class WorldMap {
     this.gameMenu = gameMenu;
   }
 
+  setLayer(layer) {
+    this.activeLayer = layer === 'city' ? 'city' : 'estate';
+    if (this.titleEl) {
+      this.titleEl.innerText = this.activeLayer === 'estate'
+        ? '萧家府邸 · 内院舆图'
+        : '乌坦城 · 势力地理全图';
+    }
+    this.layerBtns.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.layer === this.activeLayer);
+    });
+    this.layerPanels.forEach((panel) => {
+      panel.classList.toggle('hidden', panel.dataset.layerPanel !== this.activeLayer);
+    });
+  }
+
   _bindEvents() {
     if (this.closeBtnEl) {
       this.closeBtnEl.addEventListener('click', () => this.close());
     }
+
+    this.layerBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.setLayer(btn.dataset.layer);
+      });
+    });
 
     window.addEventListener('keydown', (e) => {
       if (this.gameMenu && (this.gameMenu.isOpen || this.gameMenu.listeningAction)) return;
@@ -44,7 +71,7 @@ export class WorldMap {
         } else if (this.sceneManager && !this.sceneManager.isModalBusy()) {
           const label = this.settingsManager ? this.settingsManager.formatKeyCode(mapCode) : 'M';
           this.open(
-            `🗺️ 乌坦城随身舆图（仅查看 · 按 [${label}] 关闭）：欲前往他处，请先步行至当前场景的出口门禁`,
+            `🗺️ 双层随身舆图（仅查看 · 按 [${label}] 关闭）：可自由切换府邸/全城视图；启程请步行至大门或驿道`,
             false
           );
         }
@@ -53,6 +80,12 @@ export class WorldMap {
 
     this.nodeEls.forEach((node) => {
       node.addEventListener('click', () => {
+        // 跨层级切换节点（如：萧家南大门 → 乌坦城全图；萧家府邸 → 萧家内院图）
+        if (node.dataset.switchLayer) {
+          this.setLayer(node.dataset.switchLayer);
+          return;
+        }
+
         if (!node.classList.contains('unlocked')) {
           if (this.noticeEl) this.noticeEl.innerText = '⚠️ 该区域尚未随剧情发展开放！';
           return;
@@ -68,7 +101,7 @@ export class WorldMap {
 
         if (!this.travelMode) {
           if (this.noticeEl) {
-            this.noticeEl.innerText = '🚶 随身舆图仅作方位查看，不可凭空瞬移！请步行至本场景的【出口门禁】后再启程前往。';
+            this.noticeEl.innerText = '🚶 随身舆图仅作方位查看，不可凭空瞬移！请直接步行穿过对应大门，或至驿道出口启程。';
           }
           return;
         }
@@ -84,9 +117,11 @@ export class WorldMap {
     });
   }
 
-  open(noticeText = '🚪 你已抵达场景出口，请点击已点亮据点启程前往：', allowTravel = true) {
+  open(noticeText = '🚪 你已抵达驿道出口，可切换【萧家府邸 / 乌坦城】并点击已点亮据点启程前往：', allowTravel = true) {
     this.isOpen = true;
     this.travelMode = !!allowTravel;
+    const currentScene = this.sceneManager ? this.sceneManager.currentSceneId : 'xiao_plaza';
+    this.setLayer(ESTATE_SCENES.has(currentScene) ? 'estate' : 'city');
     globalEvents.emit('pauseGame');
     globalEvents.emit('resetInput');
     if (this.noticeEl) this.noticeEl.innerText = noticeText;
@@ -115,8 +150,17 @@ export class WorldMap {
 
     const currentScene = this.sceneManager.currentSceneId;
     const questTargetScene = this.storyManager.getCurrentQuestTargetScene();
+    const inEstate = ESTATE_SCENES.has(currentScene);
+    const questInEstate = ESTATE_SCENES.has(questTargetScene);
 
     this.nodeEls.forEach((node) => {
+      if (node.dataset.switchLayer) {
+        const isEstateGroup = node.dataset.group === 'estate';
+        node.classList.toggle('current', isEstateGroup && inEstate);
+        node.classList.toggle('quest-target', isEstateGroup ? (questInEstate && !inEstate) : (!questInEstate && inEstate));
+        return;
+      }
+
       const sceneId = node.dataset.scene;
       const isUnlocked = this.storyManager.isSceneUnlocked(sceneId);
       const isCurrent = sceneId === currentScene;

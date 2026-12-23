@@ -331,7 +331,7 @@ export function getXiaoPlazaScene(storyManager) {
     doors: [
       {
         id: 'door_to_hall',
-        name: '步入 · 迎客正堂大门 ▶',
+        name: '正北大门 · 步入萧家迎客正堂 ▶',
         x: 0,
         y: -390,
         radius: 32,
@@ -342,14 +342,50 @@ export function getXiaoPlazaScene(storyManager) {
         lockedReason: '年度斗气测验尚未完成，请先至中央【漆黑测验魔石碑】前测试！'
       },
       {
-        id: 'door_to_mountain',
-        name: '走入通道 · 打开乌坦城地理全图 🗺️',
+        id: 'door_to_mountain_direct',
+        name: '西北山径 · 前往萧家后山 ▶',
+        x: -500,
+        y: -150,
+        radius: 34,
+        targetScene: 'xiao_mountain',
+        targetSpawn: { x: 0, y: 340 },
+        isExitToWorldMap: false,
+        requirePhase: StoryPhase.PHASE_2_POST_DIVORCE,
+        lockedReason: '云岚宗咄咄逼人，父亲在大堂一人支撑，请先去正堂解决退婚风波！'
+      },
+      {
+        id: 'door_to_arena_direct',
+        name: '东侧拱门 · 步入成人礼演武场 ▶',
+        x: 500,
+        y: 0,
+        radius: 34,
+        targetScene: 'xiao_arena',
+        targetSpawn: { x: -380, y: 0 },
+        isExitToWorldMap: false,
+        requirePhase: StoryPhase.PHASE_5_MARKET_TRADED,
+        lockedReason: '成人礼大比尚未开启，请先前往乌坦城拍卖筑基灵液并提升修为！'
+      },
+      {
+        id: 'door_to_wutan_gate',
+        name: '萧家南大门 · 跨出萧府步入乌坦城主街 ▶',
         x: 0,
         y: 400,
         radius: 36,
+        targetScene: 'wutan_street',
+        targetSpawn: { x: 0, y: -320 },
+        isExitToWorldMap: false,
+        requirePhase: StoryPhase.PHASE_4_ALCHEMY_SUCCESS,
+        lockedReason: '退婚后须先在后山与隐秘溶洞苦修炼成【筑基灵液】，再出萧家大门闯荡乌坦城！'
+      },
+      {
+        id: 'door_to_estate_map',
+        name: '府门驿道 · 打开双层地理舆图 🗺️',
+        x: -500,
+        y: 200,
+        radius: 34,
         isExitToWorldMap: true,
         requirePhase: StoryPhase.PHASE_2_POST_DIVORCE,
-        lockedReason: '云岚宗咄咄逼人，父亲在大堂一人支撑，请先去正堂解决退婚风波！'
+        lockedReason: '云岚宗正在正堂逼婚，请先去迎客正堂解决退婚风波！'
       }
     ],
     props: [],

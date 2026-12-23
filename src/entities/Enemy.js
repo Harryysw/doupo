@@ -80,20 +80,24 @@ export class Enemy extends Entity {
 
     // 萧宁专属原著机制：半血服用【增气散】进入 6 秒狂暴，结束后触发 3.5 秒药力反噬（虚弱易伤 ×1.5）
     if (this.type === 'xiaoning') {
-      if (!this.xiaoningEnraged && this.hp <= this.maxHp * 0.6) {
+      if (!this.xiaoningEnraged && this.hp <= this.maxHp * 0.55) {
         this.xiaoningEnraged = true;
         this.xiaoningEnrageTimer = 6.0;
         this.speed = Math.round(this.speed * 1.28);
         this.attackCooldown = Math.max(1.0, this.attackCooldown * 0.78);
+        this.isWindingUp = false;
+        this.stunTimer = Math.max(this.stunTimer, 0.35);
+        globalEvents.emit('triggerSlowMo', { duration: 0.22, scale: 0.28 });
+        globalEvents.emit('triggerScreenShake', 12);
         globalEvents.emit('spawnDamageText', {
           x: this.x,
-          y: this.y - this.radius - 26,
-          text: '服用增气散 · 狂暴!',
+          y: this.y - this.radius - 28,
+          text: '可恶！暗吞【增气散】· 狂暴!!',
           color: '#ff4757',
-          size: 18
+          size: 19
         });
-        globalEvents.emit('spawnEffect', { type: 'blast', x: this.x, y: this.y, radius: 90, color: '#ff4757' });
-        globalEvents.emit('yaolaoVoice', '这小子吞了增气散要连冲了！抓准时机按右键弹反打断他，或闪避熬过六秒等他药力反噬！');
+        globalEvents.emit('spawnEffect', { type: 'blast', x: this.x, y: this.y, radius: 110, color: '#ff4757' });
+        globalEvents.emit('yaolaoVoice', '小心！这小子眼看打不过竟暗吞了增气散！按右键精准弹反打断他的三连冲，或熬过六秒等药力反噬！');
       } else if (this.xiaoningEnrageTimer > 0) {
         this.xiaoningEnrageTimer -= dt;
         if (this.xiaoningEnrageTimer <= 0) {

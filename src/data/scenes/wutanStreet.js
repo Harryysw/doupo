@@ -157,17 +157,19 @@ export function getWutanStreetScene(storyManager) {
     ],
     doors: [
       {
-        id: 'door_to_map_north',
-        name: '走向城门 · 打开乌坦城地理全图 🗺️',
+        id: 'door_back_xiao_estate',
+        name: '正北长街 · 返回萧家大门 (进入萧家府邸) ◀',
         x: 0,
         y: -400,
         radius: 36,
-        isExitToWorldMap: true
+        targetScene: 'xiao_plaza',
+        targetSpawn: { x: 0, y: 320 },
+        isExitToWorldMap: false
       },
       {
         id: 'door_to_auction',
-        name: '推门 · 步入米特尔拍卖行内厅 ▶',
-        x: 480,
+        name: '东侧朱楼 · 步入米特尔拍卖行内厅 ▶',
+        x: 500,
         y: 0,
         radius: 32,
         targetScene: 'wutan_auction',
@@ -175,16 +177,36 @@ export function getWutanStreetScene(storyManager) {
         isExitToWorldMap: false
       },
       {
-        id: 'door_to_arena',
-        name: '南下 · 前往萧家成人大比演武台 ▶',
+        id: 'door_to_jialie',
+        name: '西侧暗巷 · 暗夜潜入加列别院 (柳席卧房) ▶',
+        x: -500,
+        y: 0,
+        radius: 34,
+        targetScene: 'jialie_dungeon',
+        targetSpawn: { x: 0, y: -320 },
+        isExitToWorldMap: false,
+        requirePhase: StoryPhase.PHASE_6_ARENA_VICTORY,
+        lockedReason: '加列别院守卫森严，请先在萧家成人礼扬名并炼成【凝血散】动摇其根基后再夜袭！'
+      },
+      {
+        id: 'door_to_canaan_exam',
+        name: '城南彩旗校场 · 前往迦南学院招生点 ▶',
         x: 0,
         y: 400,
-        radius: 32,
-        targetScene: 'xiao_arena',
+        radius: 34,
+        targetScene: 'canaan_exam',
         targetSpawn: { x: 0, y: 240 },
         isExitToWorldMap: false,
-        requirePhase: StoryPhase.PHASE_5_MARKET_TRADED,
-        lockedReason: '家族成人礼大比在即，请先到东侧米特尔拍卖行将灵液换取金币与救命丹药！'
+        requirePhase: StoryPhase.PHASE_7_DUNGEON_CLEARED,
+        lockedReason: '迦南学院招生大典将于斩杀柳席、化解加列家危机后的次日正式开启！'
+      },
+      {
+        id: 'door_to_city_map',
+        name: '城中驿站 · 打开乌坦城双层舆图 🗺️',
+        x: -440,
+        y: -340,
+        radius: 34,
+        isExitToWorldMap: true
       }
     ],
     spawns: [],

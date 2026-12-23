@@ -205,83 +205,105 @@
       </div>
     </div>
 
-    <!-- 乌坦城生动地理舆图弹窗 (走到出口自动呼出) -->
+    <!-- 双层级地理舆图弹窗：萧家府邸内图 ↔ 乌坦城势力全图 -->
     <div id="world-map-modal" class="hidden">
       <div class="world-map-card">
         <div class="world-map-header">
           <div>
-            <h2>乌坦城 · 区域地理全图</h2>
-            <div id="map-notice" class="world-map-tip">🚪 你已抵达场景出口，请点击已点亮据点神行前往：</div>
+            <h2 id="world-map-title">萧家府邸 · 内院舆图</h2>
+            <div id="map-notice" class="world-map-tip">🗺️ 随身舆图（仅查看）：欲前往他处，请步行至当前场景出口门禁</div>
           </div>
-          <button id="btn-close-map" class="map-close-btn">✕ 暂留此地</button>
+          <div class="map-header-actions">
+            <div class="map-layer-tabs">
+              <button class="map-layer-btn active" data-layer="estate">🏯 萧家府邸</button>
+              <button class="map-layer-btn" data-layer="city">🏙️ 乌坦城全图</button>
+            </div>
+            <button id="btn-close-map" class="map-close-btn">✕ 暂留此地</button>
+          </div>
         </div>
-        
-        <!-- 地理方位平面视口 -->
-        <div class="geo-map-viewport">
-          <!-- 背景连接道路 SVG -->
+
+        <!-- 层级一：萧家府邸内图 -->
+        <div class="geo-map-viewport map-layer-panel" data-layer-panel="estate">
           <svg class="geo-map-routes" viewBox="0 0 1000 650">
-            <!-- 北部山道 -->
-            <path d="M 280 340 L 400 120 L 720 110" class="map-route-line mountain" />
-            <!-- 正堂连廊 -->
-            <path d="M 280 340 L 220 230" class="map-route-line" />
-            <!-- 主城大道 -->
-            <path d="M 280 340 L 560 340 L 800 240" class="map-route-line street" />
-            <!-- 南部演武与地牢道路 -->
-            <path d="M 560 340 L 460 520 L 800 520" class="map-route-line dungeon" />
-            <path d="M 800 520 L 900 380" class="map-route-line street" />
+            <!-- 广场 → 正北正堂 -->
+            <path d="M 480 350 L 480 140" class="map-route-line" />
+            <!-- 广场 → 西北后山 → 瀑布溶洞 -->
+            <path d="M 480 350 L 210 210 L 210 90" class="map-route-line mountain" />
+            <!-- 广场 → 东侧演武场 -->
+            <path d="M 480 350 L 800 350" class="map-route-line street" />
+            <!-- 广场 → 正南萧家大门 (出府进乌坦城) -->
+            <path d="M 480 350 L 480 560" class="map-route-line street" />
           </svg>
 
-          <!-- 北部：高山与溶洞 -->
-          <div class="geo-node" style="top: 14%; left: 40%;" data-scene="xiao_mountain">
-            <div class="node-pin">🌲</div>
-            <div class="node-label">萧家后山幽谷</div>
-            <div class="node-tag">青松绝壁 · 灵药</div>
-          </div>
-          <div class="geo-node" style="top: 12%; left: 72%;" data-scene="xiao_cave">
+          <div class="geo-node" style="top: 14%; left: 21%;" data-scene="xiao_cave">
             <div class="node-pin">✨</div>
             <div class="node-label">瀑布隐秘溶洞</div>
-            <div class="node-tag">药鼎初鸣 · 洞府</div>
+            <div class="node-tag">药老炼药 · 择焚诀</div>
           </div>
-
-          <!-- 西部：萧家世家府邸 -->
-          <div class="geo-node" style="top: 32%; left: 19%;" data-scene="xiao_hall">
+          <div class="geo-node" style="top: 34%; left: 21%;" data-scene="xiao_mountain">
+            <div class="node-pin">🌲</div>
+            <div class="node-label">萧家后山幽谷</div>
+            <div class="node-tag">赤尾狼 · 初遇药老</div>
+          </div>
+          <div class="geo-node" style="top: 20%; left: 48%;" data-scene="xiao_hall">
             <div class="node-pin">🚪</div>
-            <div class="node-label">萧家正堂</div>
-            <div class="node-tag">迎客厅 · 退婚大戏</div>
+            <div class="node-label">萧家迎客正堂</div>
+            <div class="node-tag">云岚宗 · 退婚大戏</div>
           </div>
-          <div class="geo-node" style="top: 50%; left: 26%;" data-scene="xiao_plaza">
+          <div class="geo-node" style="top: 52%; left: 48%;" data-scene="xiao_plaza">
             <div class="node-pin">🏛️</div>
             <div class="node-label">萧家大院广场</div>
-            <div class="node-tag">测验魔石碑 · 宗祠</div>
+            <div class="node-tag">族内中枢 · 萧玉偏房</div>
           </div>
+          <div class="geo-node" style="top: 52%; left: 80%;" data-scene="xiao_arena">
+            <div class="node-pin">⚔️</div>
+            <div class="node-label">成人礼演武场</div>
+            <div class="node-tag">石碑验真 · 战萧宁</div>
+          </div>
+          <div class="geo-node layer-portal unlocked" style="top: 84%; left: 48%;" data-switch-layer="city">
+            <div class="node-pin">🏮</div>
+            <div class="node-label">萧家南大门</div>
+            <div class="node-tag">点击切至 → 乌坦城</div>
+          </div>
+        </div>
 
-          <!-- 中东部：乌坦繁华主城区 -->
-          <div class="geo-node" style="top: 50%; left: 56%;" data-scene="wutan_street">
+        <!-- 层级二：乌坦城势力全图 -->
+        <div class="geo-map-viewport map-layer-panel hidden" data-layer-panel="city">
+          <svg class="geo-map-routes" viewBox="0 0 1000 650">
+            <!-- 萧家府邸 → 乌坦坊市大街 -->
+            <path d="M 480 120 L 480 340" class="map-route-line street" />
+            <!-- 坊市 → 东侧米特尔拍卖场 -->
+            <path d="M 480 340 L 810 340" class="map-route-line street" />
+            <!-- 坊市 → 西侧加列别院卧房 -->
+            <path d="M 480 340 L 180 340" class="map-route-line dungeon" />
+            <!-- 坊市 → 城南迦南招生校场 -->
+            <path d="M 480 340 L 480 560" class="map-route-line street" />
+          </svg>
+
+          <div class="geo-node layer-portal unlocked" style="top: 18%; left: 48%;" data-switch-layer="estate" data-group="estate">
+            <div class="node-pin">🏯</div>
+            <div class="node-label">萧家府邸</div>
+            <div class="node-tag">点击展开 → 萧家内院</div>
+          </div>
+          <div class="geo-node" style="top: 52%; left: 48%;" data-scene="wutan_street">
             <div class="node-pin">🏮</div>
             <div class="node-label">乌坦坊市大街</div>
-            <div class="node-tag">繁华市井 · 商铺</div>
+            <div class="node-tag">全城中枢 · 凝血商战</div>
           </div>
-          <div class="geo-node" style="top: 34%; left: 80%;" data-scene="wutan_auction">
+          <div class="geo-node" style="top: 52%; left: 81%;" data-scene="wutan_auction">
             <div class="node-pin">💎</div>
             <div class="node-label">米特尔拍卖场</div>
-            <div class="node-tag">雅妃鉴宝 · 交易</div>
+            <div class="node-tag">雅妃鉴宝 · 黑铁残片</div>
           </div>
-
-          <!-- 南部：演武校场与地牢 -->
-          <div class="geo-node" style="top: 78%; left: 45%;" data-scene="xiao_arena">
-            <div class="node-pin">⚔️</div>
-            <div class="node-label">成人礼演武台</div>
-            <div class="node-tag">石碑验真 · 对决萧宁</div>
+          <div class="geo-node" style="top: 52%; left: 18%;" data-scene="jialie_dungeon">
+            <div class="node-pin">🛏️</div>
+            <div class="node-label">加列别院 · 柳席卧房</div>
+            <div class="node-tag">红帐刺杀 · 斗皇凌影</div>
           </div>
-          <div class="geo-node" style="top: 78%; left: 74%;" data-scene="jialie_dungeon">
-            <div class="node-pin">⛓️</div>
-            <div class="node-label">加列别院仓库</div>
-            <div class="node-tag">斩柳席 · 斗皇现身</div>
-          </div>
-          <div class="geo-node" style="top: 56%; left: 89%;" data-scene="canaan_exam">
+          <div class="geo-node" style="top: 84%; left: 48%;" data-scene="canaan_exam">
             <div class="node-pin">🎓</div>
             <div class="node-label">迦南招生校场</div>
-            <div class="node-tag">切磋若琳 · 出城历练</div>
+            <div class="node-tag">破水幕考校 · 远行</div>
           </div>
         </div>
       </div>

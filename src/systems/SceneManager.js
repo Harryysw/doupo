@@ -282,10 +282,15 @@ export class SceneManager {
           size: 15
         });
       }
+    } else if (action === 'startXiaoNingDuel') {
+      this._pendingXiaoNingDuel = true;
+    } else if (action === 'waitXiaoNingDuel') {
+      this._pendingXiaoNingDuel = false;
     } else if (action === 'startRuolinExam') {
       this._pendingRuolinExam = true;
     } else if (action === 'waitRuolinExam') {
       this._pendingRuolinExam = false;
+    this._pendingXiaoNingDuel = false;
     }
   }
 
@@ -944,7 +949,7 @@ export class SceneManager {
         (npc.id === 'test_stone_arena' && !this.storyManager.hasFlag('arena_verified')) ||
         (npc.id === 'xiaoyu_bathhouse_door' && !this.storyManager.hasFlag('xiaoyu_bath_done')) ||
         npc.id === 'liuxi_stealth_target' ||
-        npc.id === 'ruolin_npc';
+        npc.id === 'ruolin_npc' || (npc.id === 'xiaoning_npc' && this.storyManager.hasFlag('arena_verified'));
 
       if (npc.id === 'xuner_plaza' || npc.id === 'xuner_mountain') {
         this.storyManager.addFlag('talked_xuner');
@@ -966,9 +971,13 @@ export class SceneManager {
           }
           if (npc.id === 'test_stone_arena' && this.storyManager.isPhase(StoryPhase.PHASE_5_MARKET_TRADED) && !this.storyManager.hasFlag('arena_verified')) {
             this.storyManager.addFlag('arena_verified');
-            this.storyManager.setObjective('成人礼擂台战：1v1 击败服用【增气散】的萧宁（右键弹反打断狂暴连冲，虚弱时爆发输出）！');
-            npc.isQuestTarget = false;
-            // 移除战前站台萧宁 NPC，正式摆开对峙架势
+            this.storyManager.setObjective('萧宁已当众向你下战书！调息后走上擂台找【萧宁】对话应战 (按 [F] 交互)');
+            this._refreshCurrentScene();
+            this._autoSave();
+          }
+
+          if (npc.id === 'xiaoning_npc' && this._pendingXiaoNingDuel && !this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY)) {
+            this._pendingXiaoNingDuel = false;
             const xnIdx = this.npcs.findIndex((n) => n.id === 'xiaoning_npc');
             if (xnIdx !== -1) this.npcs.splice(xnIdx, 1);
             if (this.player) {
@@ -976,15 +985,16 @@ export class SceneManager {
               this.player.y = 110;
               this.player.facingAngle = -Math.PI / 2;
             }
+            this.storyManager.setObjective('成人礼切磋战：1v1 击败斗之力八段的萧宁（压低血量后留意他暗中使诈！）');
             if (this.currentSceneData && this.currentSceneData.arenaBattleSpawns) {
               this._spawnEnemies(this.currentSceneData.arenaBattleSpawns);
               globalEvents.emit('triggerScreenShake', 12);
               globalEvents.emit('triggerSlowMo', { duration: 0.22, scale: 0.35 });
               globalEvents.emit('showDuelBanner', {
-                subtitle: '成人礼 · 演武对决',
+                subtitle: '成人礼 · 青年切磋',
                 leftTitle: '斗之力七段 · 萧炎',
-                rightTitle: '增气散 · 萧宁',
-                hint: '右键精准弹反可打断狂暴连冲 · 吸吐对冲破架势！',
+                rightTitle: '斗之力八段 · 萧宁',
+                hint: '萧宁开局凭八段修为硬拼，血量压低后小心他暗吞丹药狂暴！',
                 accentColor: '#ffa502'
               });
             }

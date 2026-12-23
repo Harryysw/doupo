@@ -2,8 +2,10 @@ import { StoryPhase } from '../../core/StoryManager.js';
 
 /**
  * 场景 6：萧家演武场 · 成人礼大比
- * - 萧宁战前以 NPC 形态立于擂台，先铺垫嘲讽再于魔石碑验真后跃台开战，消除凭空刷怪的突兀感
- * - 战后自动触发「萧玉欲上台护短 → 薰儿淡笑冷眼挡下」完整群像过场（并承接第一幕月夜浴房伏笔）
+ * 严格还原原著节奏：
+ * 1. 先摸测验魔石碑爆出「斗之力，七段」震惊全族
+ * 2. 大长老宣布进入成人礼「青年子弟擂台切磋」，嫉妒的萧宁当众点名向萧炎下战书（此时仍为安全区，不突兀开打）
+ * 3. 玩家调息后亲自走上擂台与萧宁对话应战；开局萧宁凭八段硬打，血量跌破 55% 颜面尽失才暗吞【增气散】狂暴！
  */
 export function getXiaoArenaScene(storyManager) {
   const isDefeated = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY) : false;
@@ -49,18 +51,25 @@ export function getXiaoArenaScene(storyManager) {
           text: '“轰——！短短一年连跳四段？！这根本不是天才，这是妖孽啊！大长老的脸色都绿了！”'
         },
         {
+          speaker: '大长老',
+          avatar: '老',
+          avatarBg: '#57606f',
+          focusPos: { x: 0, y: -250 },
+          text: '【强压心中惊骇，沉声宣布】“测验既毕！按萧家族规，成人礼随即进入【青年子弟擂台切磋】环节，凡有心较量者，皆可上台挑战！”'
+        },
+        {
           speaker: '萧宁',
           avatar: '宁',
           avatarBg: '#8854d0',
           focusPos: { x: 0, y: -120 },
-          text: '【双目赤红，趁乱将一枚【增气散】吞入腹中，周身青光骤然暴涨，纵身跃上擂台中央！】“我不信！魔石碑坏了不成？擂台拳脚见真章，萧炎，滚过来尝尝我的【木石拳】！”',
-          shake: 8
+          shake: 6,
+          text: '【眼中嫉火翻涌，冷笑着大步踏上擂台中央，伸手直指萧炎！】“萧炎！一年前你不过三段废物，今日侥幸涨了几段便想在薰儿面前抢尽风头？我萧宁【斗之力八段】，今日当着全族的面点名向你下战书——敢不敢上台与我一战？！”'
         },
         {
           speaker: '药老',
           avatar: '药',
           avatarBg: '#3742fa',
-          text: '“炎儿留意！这小子偷服了【增气散】，血量压低后会狂暴连冲三段，右键精准弹反可打断他的冲锋并叠暗劲；待药力反噬陷入虚弱时，用【[Q] 吸掌 → [R] 吹火掌】一举击溃！”'
+          text: '“桀桀，这小子沉不住气了。他虽是八段斗之气，但根基虚浮。炎儿先调息稳住状态，准备好便走上擂台找【萧宁】应战吧——切记留意他打不过时暗中使诈！”'
         }
       ]
     },
@@ -73,7 +82,7 @@ export function getXiaoArenaScene(storyManager) {
       x: -290,
       y: -210,
       promptText: '致意交谈',
-      ambientBubble: isDefeated ? '萧家三少爷，果真深藏不露～' : '今日萧家大比，可真热闹呀～',
+      ambientBubble: isDefeated ? '萧家三少爷，果真深藏不露～' : (isVerified ? '一年连跳四段，真精彩呢～' : '今日萧家大比，可真热闹呀～'),
       dialogues: [
         {
           speaker: '雅妃',
@@ -81,7 +90,9 @@ export function getXiaoArenaScene(storyManager) {
           avatarBg: '#e84118',
           text: isDefeated
             ? '【美眸闪烁异彩，掩唇轻笑】“一年连跳四段，还把服用增气散的萧宁打得毫无还手之力……萧炎弟弟，姐姐越来越好奇你背后的高人了呢～”'
-            : '“听说萧家今年成人礼热闹非凡，姐姐特意来贵宾席观礼，萧炎弟弟可要好好表现哦。”'
+            : isVerified
+              ? '【掩唇轻笑，美眸流转】“斗之力七段……萧炎弟弟藏得可真深呀！那个萧宁已经气急败坏下战书了，姐姐在贵宾席拭目以待哦～”'
+              : '“听说萧家今年成人礼热闹非凡，姐姐特意来贵宾席观礼，萧炎弟弟可要好好表现哦。”'
         }
       ]
     },
@@ -121,24 +132,61 @@ export function getXiaoArenaScene(storyManager) {
     }
   ];
 
-  // 战前铺垫：未开打前，萧宁以 NPC 身份抱臂立于擂台中央，可先对话感受挑衅氛围
-  if (!isDefeated && !isVerified) {
+  // 未击败前，萧宁以 NPC 立于擂台中央：验真前冷笑挑衅，验真后正式下战书，由玩家主动对话选择应战！
+  if (!isDefeated) {
     npcs.push({
       id: 'xiaoning_npc',
-      name: '萧宁 (八段斗之气)',
+      name: isVerified ? '萧宁 (擂台下战书)' : '萧宁 (八段斗之气)',
       avatar: '宁',
       avatarBg: '#8854d0',
       color: '#a55eea',
       x: 0,
       y: -120,
-      promptText: '听他挑衅',
-      ambientBubble: '废物，敢上魔石碑验真吗？',
-      dialogues: [
+      promptText: isVerified ? '登台应战 · 接受挑战' : '听他挑衅',
+      isQuestTarget: isVerified,
+      ambientBubble: isVerified ? '萧炎！敢不敢上台接我战书？！' : '废物，敢上魔石碑验真吗？',
+      dialogues: isVerified ? [
         {
           speaker: '萧宁',
           avatar: '宁',
           avatarBg: '#8854d0',
-          text: '【抱臂斜睨着你，嘴角挂着轻蔑冷笑】“哟，这不是昔日的大天才么？听说你近来偷偷摸摸修炼，怎么，还不快去北边【测验魔石碑】亮亮底细？等会儿擂台上，我可不会看在族长面子上留手！”'
+          text: '【双拳紧握、指节咔咔作响，冷笑挑衅】“怎么，真敢上台？七段终究是七段，面对我八段斗之气的【木石拳】，今日我便当着薰儿的面撕碎你这所谓的天才神话！”',
+          choices: [
+            {
+              label: '“奉陪到底！废话少说，出招吧！”',
+              tag: '登台应战 · 1v1 成人礼切磋',
+              action: 'startXiaoNingDuel',
+              nextDialogues: [
+                {
+                  speaker: '萧宁',
+                  avatar: '宁',
+                  avatarBg: '#8854d0',
+                  shake: 8,
+                  text: '【狞笑一声，斗气涌动双拳】“好胆！看我三招之内把你轰下擂台——接我一记【木石拳】！”'
+                }
+              ]
+            },
+            {
+              label: '“稍等片刻，我先调息稳住气息。”',
+              tag: '暂缓开战 · 自由准备',
+              action: 'waitXiaoNingDuel',
+              nextDialogues: [
+                {
+                  speaker: '萧宁',
+                  avatar: '宁',
+                  avatarBg: '#8854d0',
+                  text: '【嗤笑抱臂】“哼，临阵怯场么？给你半盏茶工夫，莫让我等太久！”'
+                }
+              ]
+            }
+          ]
+        }
+      ] : [
+        {
+          speaker: '萧宁',
+          avatar: '宁',
+          avatarBg: '#8854d0',
+          text: '【抱臂斜睨着你，嘴角挂着轻蔑冷笑】“哟，这不是昔日的大天才么？听说你近来偷偷摸摸修炼，怎么，还不快去北边【测验魔石碑】亮亮底细？等会儿青年切磋，我可不会看在族长面子上留手！”'
         }
       ]
     });
@@ -157,27 +205,26 @@ export function getXiaoArenaScene(storyManager) {
     npcs,
     doors: [
       {
+        id: 'door_back_plaza',
+        name: '西侧拱门 · 返回萧家大院广场 ◀',
+        x: -460,
+        y: 0,
+        radius: 34,
+        targetScene: 'xiao_plaza',
+        targetSpawn: { x: 390, y: 0 },
+        isExitToWorldMap: false
+      },
+      {
         id: 'door_to_map',
-        name: '走出演武场 · 乌坦城驿道出口 🗺️',
+        name: '走出演武场 · 府邸驿道舆图 🗺️',
         x: 0,
         y: -360,
         radius: 36,
         isExitToWorldMap: true
-      },
-      {
-        id: 'door_to_dungeon',
-        name: '暗夜潜行 · 突袭加列别院 ▶',
-        x: 0,
-        y: 350,
-        radius: 32,
-        targetScene: 'jialie_dungeon',
-        targetSpawn: { x: 0, y: -340 },
-        isExitToWorldMap: false,
-        requirePhase: StoryPhase.PHASE_6_ARENA_VICTORY,
-        lockedReason: '请先在魔石碑验明境界，并在演武台上正面击垮萧宁！'
       }
     ],
-    spawns: !isDefeated && isVerified ? arenaBattleSpawns : [],
+    // 验真后仍不直接刷敌对怪，必须由玩家主动找萧宁对话应战才开打
+    spawns: [],
     arenaBattleSpawns,
     onEnterCutscene: !isDefeated && !isVerified ? {
       dialogues: [
@@ -186,14 +233,14 @@ export function getXiaoArenaScene(storyManager) {
           avatar: '老',
           avatarBg: '#57606f',
           focusPos: { x: 0, y: -250 },
-          text: '“族规严明！成人礼考核，先至正北【测验魔石碑】前亮明境界(按 [F] 交互)，再登擂台比武决胜！米特尔拍卖场的雅妃小姐也在贵宾席观礼，莫丢我萧家颜面！”'
+          text: '“族规严明！成人礼考核，先至正北【测验魔石碑】前亮明境界(按 [F] 交互)，再行青年子弟切磋！米特尔拍卖场的雅妃小姐也在贵宾席观礼，莫丢我萧家颜面！”'
         },
         {
           speaker: '萧宁',
           avatar: '宁',
           avatarBg: '#8854d0',
           focusPos: { x: 0, y: -120 },
-          text: '【站在擂台中央冷笑勾手】“萧炎，磨蹭什么？先去摸石碑验明境界，然后上台领教我的【木石拳】吧！”'
+          text: '【站在擂台边抱臂冷笑】“萧炎，磨蹭什么？先去北边魔石碑验明境界，看看你这一年是不是又在原地踏步！”'
         }
       ]
     } : null,
@@ -202,7 +249,7 @@ export function getXiaoArenaScene(storyManager) {
         speaker: '萧宁',
         avatar: '宁',
         avatarBg: '#8854d0',
-        text: '【狂吐鲜血倒飞出擂台，增气散药力彻底反噬】“噗……吸吐对冲的劲气……你怎么可能掌握两部玄阶斗技……！”',
+        text: '【狂吐鲜血倒飞出擂台，增气散药力彻底反噬】“噗……连偷服增气散都败在你手里……吸吐对冲的劲气，你怎么可能掌握两部玄阶斗技……！”',
         shake: 10
       },
       {
@@ -218,7 +265,7 @@ export function getXiaoArenaScene(storyManager) {
         avatar: '薰',
         avatarBg: '#2ed573',
         focusPos: { x: 140, y: -120 },
-        text: '【莲步轻移悄然挡在擂台前，紫眸罕见地泛起一抹冷意】“萧玉表姐，擂台切磋拳脚无眼，萧宁偷服增气散在先，表姐还是莫要坏了族规才好。”'
+        text: '【莲步轻移悄然挡在擂台前，紫眸罕见地泛起一抹冷意】“萧玉表姐，擂台切磋拳脚无眼，萧宁打不过偷服增气散在先，表姐还是莫要坏了族规才好。”'
       },
       {
         speaker: '萧玉',

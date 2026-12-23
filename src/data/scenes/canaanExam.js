@@ -173,11 +173,21 @@ export function getCanaanExamScene(storyManager) {
     npcs,
     doors: [
       {
-        id: 'door_back_map',
-        name: '返回乌坦城 · 乌坦城驿道出口 🗺️',
+        id: 'door_back_street',
+        name: '校场大门 · 返回乌坦城主街 ◀',
         x: 0,
         y: 350,
         radius: 36,
+        targetScene: 'wutan_street',
+        targetSpawn: { x: 0, y: 310 },
+        isExitToWorldMap: false
+      },
+      {
+        id: 'door_back_map',
+        name: '校场驿站 · 打开乌坦城双层舆图 🗺️',
+        x: -420,
+        y: 300,
+        radius: 34,
         isExitToWorldMap: true
       }
     ],

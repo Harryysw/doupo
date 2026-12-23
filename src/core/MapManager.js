@@ -89,6 +89,11 @@ export class MapManager {
     // 2. 绘制装饰网格或地砖
     this._drawFloorPattern(ctx);
 
+    // 2.5 场景专属地景装饰（如加列别院柳席卧房的紫檀红帐大床与暖红烛影）
+    if (this.currentTheme === 'bedchamber') {
+      this._drawBedchamberDecor(ctx);
+    }
+
     // 3. 绘制实心阻挡物 (墙壁、石柱、山岩、栅栏)
     for (const obs of this.obstacles) {
       const left = obs.x - obs.width / 2;
@@ -127,6 +132,7 @@ export class MapManager {
       case 'wutan_auction': return '#241418'; // 米特尔绯红鉴宝厅
       case 'arena':
       case 'xiao_arena': return '#261617'; // 演武场红石擂台
+      case 'bedchamber': return '#1c1015'; // 加列别院暖暗红木卧房
       case 'dungeon':
       case 'jialie_dungeon': return '#0d1016'; // 加列幽暗黑岩暗牢
       default: return '#16181e';
@@ -149,6 +155,7 @@ export class MapManager {
       case 'wutan_auction': return 'rgba(232, 65, 24, 0.75)';
       case 'arena':
       case 'xiao_arena': return 'rgba(255, 71, 87, 0.8)';
+      case 'bedchamber': return 'rgba(232, 65, 24, 0.72)';
       case 'dungeon':
       case 'jialie_dungeon': return 'rgba(155, 89, 182, 0.75)';
       default: return '#ffa502';
@@ -173,5 +180,69 @@ export class MapManager {
       ctx.lineTo(b.maxX, y);
       ctx.stroke();
     }
+  }
+
+  _drawBedchamberDecor(ctx) {
+    ctx.save();
+    // 暖红地毯
+    ctx.fillStyle = 'rgba(165, 38, 48, 0.24)';
+    ctx.fillRect(-150, -75, 300, 190);
+    ctx.strokeStyle = 'rgba(255, 195, 113, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-146, -71, 292, 182);
+
+    // 雕花紫檀红帐大床（位于 x=0, y=20）
+    const bx = -76;
+    const by = -32;
+    const bw = 152;
+    const bh = 96;
+
+    // 暖色烛火光晕
+    const glow = ctx.createRadialGradient(0, 16, 10, 0, 16, 175);
+    glow.addColorStop(0, 'rgba(255, 140, 66, 0.22)');
+    glow.addColorStop(1, 'rgba(255, 140, 66, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 16, 175, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 紫檀木床架
+    ctx.fillStyle = '#3d1c1a';
+    ctx.fillRect(bx - 6, by - 6, bw + 12, bh + 12);
+    ctx.strokeStyle = '#c49a6c';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(bx - 6, by - 6, bw + 12, bh + 12);
+
+    // 锦缎红被褥
+    ctx.fillStyle = '#8b1e2d';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = '#b32d3d';
+    ctx.fillRect(bx + 10, by + 26, bw - 20, bh - 34);
+
+    // 金丝绣枕
+    ctx.fillStyle = '#f3d285';
+    ctx.fillRect(bx + 22, by + 6, 44, 16);
+    ctx.fillRect(bx + bw - 66, by + 6, 44, 16);
+
+    // 四角红纱帐柱
+    ctx.fillStyle = '#e84118';
+    const posts = [
+      [bx - 4, by - 4],
+      [bx + bw + 4, by - 4],
+      [bx - 4, by + bh + 4],
+      [bx + bw + 4, by + bh + 4]
+    ];
+    for (const [px, py] of posts) {
+      ctx.beginPath();
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 卧榻标签
+    ctx.font = '12px sans-serif';
+    ctx.fillStyle = 'rgba(255, 220, 175, 0.72)';
+    ctx.textAlign = 'center';
+    ctx.fillText('红帐雕花床榻', 0, by + bh + 22);
+    ctx.restore();
   }
 }
