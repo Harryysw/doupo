@@ -111,6 +111,8 @@ export class Player extends Entity {
 
     // 朝向与奔跑状态
     this.aimAngle = 0;
+    this.moveFacingAngle = Math.PI / 2; // 平时移动/站立朝向（与鼠标出招朝向解耦，彻底消除太空步）
+    this.combatFaceTimer = 0;
     this.isSprinting = false;
     this.sprintMultiplier = 1.48;
   }
@@ -508,13 +510,14 @@ export class Player extends Entity {
     if (this.parryCounterReadyTimer > 0) this.parryCounterReadyTimer = Math.max(0, this.parryCounterReadyTimer - dt);
     if (this.animSwingTimer > 0) this.animSwingTimer = Math.max(0, this.animSwingTimer - dt);
     if (this.parryFlashTimer > 0) this.parryFlashTimer = Math.max(0, this.parryFlashTimer - dt);
+    if (this.combatFaceTimer > 0) this.combatFaceTimer = Math.max(0, this.combatFaceTimer - dt);
     for (let i = this.dashAfterimages.length - 1; i >= 0; i--) {
       this.dashAfterimages[i].life -= dt;
       if (this.dashAfterimages[i].life <= 0) this.dashAfterimages.splice(i, 1);
     }
     if (this.iFrameTimer > 0.08 && Math.hypot(this.vx || 0, this.vy || 0) > 120) {
       if (this.dashAfterimages.length === 0 || Math.hypot(this.x - this.dashAfterimages[0].x, this.y - this.dashAfterimages[0].y) > 18) {
-        this.dashAfterimages.unshift({ x: this.x, y: this.y, angle: this.aimAngle, life: 0.22, maxLife: 0.22 });
+        this.dashAfterimages.unshift({ x: this.x, y: this.y, angle: this.moveFacingAngle, life: 0.22, maxLife: 0.22 });
         if (this.dashAfterimages.length > 4) this.dashAfterimages.pop();
       }
     }
@@ -550,6 +553,10 @@ export class Player extends Entity {
     // 5. 若处于打坐吐纳态：移动、闪避或出招立即收功起身
     const { dx, dy } = input.getMovementVector();
     const isMoving = dx !== 0 || dy !== 0;
+    if (isMoving) {
+      this.moveFacingAngle = Math.atan2(dy, dx);
+      if (!this.isMeditating) globalEvents.emit('playSfx', 'step');
+    }
     if (this.isMeditating) {
       if (isMoving || input.mouse.leftJustPressed || input.isActionJustPressed('dash')) {
         this.stopMeditating();
@@ -817,6 +824,8 @@ export class Player extends Entity {
       this.parryWindowTimer = 0;
       this.parryCounterReadyTimer = 1.6;
       this.parryFlashTimer = 0.28;
+    this.combatFaceTimer = 0.36;
+    globalEvents.emit('playerParry');
       this.iFrameTimer = 0.24;
       this.gainDouqi(30);
       this.gainSoul(12);
@@ -1039,11 +1048,15 @@ export class Player extends Entity {
       ctx.restore();
     }
 
+    const visualFacing = (this.combatFaceTimer > 0 || this.isCharging || this.isBlocking || this.parryFlashTimer > 0)
+      ? this.aimAngle
+      : this.moveFacingAngle;
+
     drawCharacterModel(ctx, {
       spriteKey: 'xiaoyan',
       x: this.x,
       y: this.y,
-      facingAngle: this.aimAngle,
+      facingAngle: visualFacing,
       robeColor: '#1b1f2a',
       robeDark: '#12151d',
       trimColor: '#ffa502',

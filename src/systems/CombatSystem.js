@@ -104,6 +104,7 @@ export class CombatSystem {
           if (ed <= h.radius * 1.6 + e.radius) {
             const blastDmg = Math.round(58 * mult);
             e.takeDamage(blastDmg, true, '#ff4757', 42, true);
+            globalEvents.emit('playSfx', 'fire');
             if (typeof e.addDarkForceMark === 'function') e.addDarkForceMark(2);
             e.buffs.push({
               type: 'burn',
@@ -223,6 +224,7 @@ export class CombatSystem {
 
     if (hitAny) {
       globalEvents.emit('triggerHitstop', stepConfig.hitstop);
+      globalEvents.emit('enemyHit', { heavy: Boolean(stepConfig.isHeavy || stepConfig.damageMultiplier >= 1.35) });
       globalEvents.emit('triggerScreenShake', stepConfig.screenShake);
       if (isCharged || isParryCounter) {
         globalEvents.emit('triggerSlowMo', { duration: 0.09, scale: 0.35 });
@@ -354,6 +356,7 @@ export class CombatSystem {
               : p.angle + Math.PI;
             this.player.parryWindowTimer = 0;
             this.player.parryCounterReadyTimer = 1.4;
+            globalEvents.emit('playerParry');
             this.player.gainDouqi(30);
             globalEvents.emit('triggerSlowMo', { duration: 0.13, scale: 0.25 });
             globalEvents.emit('triggerScreenShake', 10);

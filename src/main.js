@@ -1,3 +1,4 @@
+import { audioManager } from './core/AudioManager.js';
 import { Engine } from './core/Engine.js';
 import { Camera } from './core/Camera.js';
 import { Input } from './core/Input.js';
@@ -128,11 +129,15 @@ function initGame() {
     input.reset();
   });
 
+  audioManager.init();
+  let sceneFadeAlpha = 0.65;
+
   globalEvents.on('sceneChanged', () => {
     combatSystem.clearProjectiles();
     skillSystem.clearEffects();
     vfxSystem.clear();
     camera.clearFocus();
+    sceneFadeAlpha = 1.0;
   });
 
   globalEvents.on('questObjectiveChanged', (text) => {
@@ -178,26 +183,40 @@ function initGame() {
 
     mapManager.draw(ctx);
 
-    for (const prop of props) {
-      prop.draw(ctx);
-    }
-
-    for (const npc of npcs) {
-      npc.draw(ctx);
-    }
-
+    // 地面层技能阵法/预警先于人物绘制
     skillSystem.draw(ctx);
+
+    // 2.5D 全局 Y 轴深度排序（画家算法：走到NPC、石碑、柱子或敌人身后会被自然遮挡）
+    const renderables = [];
+    for (const prop of props) {
+      renderables.push({ sortY: prop.y + (prop.height ? prop.height * 0.45 : (prop.radius || 0)), draw: () => prop.draw(ctx) });
+    }
+    for (const npc of npcs) {
+      renderables.push({ sortY: npc.y + 12, draw: () => npc.draw(ctx) });
+    }
+    for (const enemy of enemies) {
+      if (!enemy.isDead) renderables.push({ sortY: enemy.y + 12, draw: () => enemy.draw(ctx) });
+    }
+    renderables.push({ sortY: player.y + 12, draw: () => player.draw(ctx) });
+    renderables.sort((a, b) => a.sortY - b.sortY);
+    for (const item of renderables) {
+      item.draw();
+    }
+
     vfxSystem.draw(ctx);
     combatSystem.draw(ctx);
-
-    for (const enemy of enemies) {
-      enemy.draw(ctx);
-    }
-
-    player.draw(ctx);
     damageTexts.draw(ctx);
 
     camera.restore(ctx);
+
+    // 切场景 0.28s 柔和墨韵淡入过渡
+    if (sceneFadeAlpha > 0) {
+      sceneFadeAlpha = Math.max(0, sceneFadeAlpha - dt * 3.6);
+      ctx.save();
+      ctx.fillStyle = `rgba(10, 12, 18, ${sceneFadeAlpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    }
   });
 
   // 5. 启动初始场景与游戏引擎循环

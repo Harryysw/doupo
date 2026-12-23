@@ -10,6 +10,9 @@
 // =========================================================================
 const SPRITE_META = {
   xiaoyan:          { src: '/assets/sprites/xiaoyan.png',          naturalDir: 1,  baseHeight: 84 },
+  xiaoyan_front:    { src: '/assets/sprites/xiaoyan_front.png',    naturalDir: 0,  baseHeight: 84 },
+  xiaoyan_back:     { src: '/assets/sprites/xiaoyan_back.png',     naturalDir: 0,  baseHeight: 84 },
+  xiaoyan_run:      { src: '/assets/sprites/xiaoyan_run.png',      naturalDir: 1,  baseHeight: 84 },
   xiaoyan_attack:   { src: '/assets/sprites/xiaoyan_attack.png',   naturalDir: 1,  baseHeight: 88 },
   xiaoyan_meditate: { src: '/assets/sprites/xiaoyan_meditate.png', naturalDir: 1,  baseHeight: 74 },
   xuner:            { src: '/assets/sprites/xuner.png',            naturalDir: 1,  baseHeight: 82 },
@@ -159,7 +162,7 @@ function drawIllustratedSprite(ctx, entry, opts) {
   ctx.save();
   ctx.translate(offsetX, 12 * s + offsetY);
   ctx.rotate(rot);
-  const flipX = (dir === meta.naturalDir) ? 1 : -1;
+  const flipX = (meta.naturalDir === 0 || dir === meta.naturalDir) ? 1 : -1;
   ctx.scale(flipX * sx, sy);
 
   if (isGhost && 'filter' in ctx) {
@@ -232,8 +235,22 @@ export function drawCharacterModel(ctx, opts) {
   if (opts.spriteKey) {
     let resolvedKey = opts.spriteKey;
     if (resolvedKey === 'xiaoyan') {
-      if (opts.pose === 'meditate') resolvedKey = 'xiaoyan_meditate';
-      else if (opts.pose === 'attack' || opts.pose === 'charge' || opts.pose === 'parry') resolvedKey = 'xiaoyan_attack';
+      const ang = opts.facingAngle || 0;
+      const sinA = Math.sin(ang);
+      if (opts.pose === 'meditate') {
+        resolvedKey = 'xiaoyan_meditate';
+      } else if (opts.pose === 'attack' || opts.pose === 'charge' || opts.pose === 'parry') {
+        resolvedKey = 'xiaoyan_attack';
+      } else if (sinA < -0.58) {
+        resolvedKey = 'xiaoyan_back';
+      } else if (sinA > 0.58) {
+        resolvedKey = 'xiaoyan_front';
+      } else if (opts.pose === 'dash') {
+        resolvedKey = 'xiaoyan_run';
+      } else if (opts.isMoving) {
+        const strideSpeed = opts.isSprinting ? 14 : 9.5;
+        resolvedKey = Math.sin((performance.now() / 1000) * strideSpeed) > -0.15 ? 'xiaoyan_run' : 'xiaoyan';
+      }
     }
     const entry = getLoadedSprite(resolvedKey) || getLoadedSprite(opts.spriteKey);
     if (entry) {
