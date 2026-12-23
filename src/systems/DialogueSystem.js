@@ -289,8 +289,14 @@ export class DialogueSystem {
     this._clearChoices();
     if (this.nameEl) this.nameEl.innerText = item.speaker;
     if (this.avatarEl) {
-      this.avatarEl.innerText = item.avatar || '话';
-      this.avatarEl.style.backgroundColor = item.avatarBg || '#3742fa';
+      const charInfo = resolveCharacterBySpeaker(item.speaker);
+      if (charInfo && charInfo.portraitSrc) {
+        this.avatarEl.innerHTML = `<img src="${charInfo.portraitSrc}" alt="${charInfo.name}" class="avatar-portrait-img" />`;
+        this.avatarEl.style.backgroundColor = 'transparent';
+      } else {
+        this.avatarEl.innerText = item.avatar || '话';
+        this.avatarEl.style.backgroundColor = item.avatarBg || '#3742fa';
+      }
     }
 
     this._renderPortrait(item);

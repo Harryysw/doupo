@@ -1,3 +1,4 @@
+import { drawCharacterModel, drawSpecialEntityModel } from '../core/SpriteRenderer.js';
 import { Entity } from './Entity.js';
 import { EnemiesConfig } from '../data/enemies.config.js';
 import { globalEvents } from '../core/EventBus.js';
@@ -479,13 +480,33 @@ export class Enemy extends Entity {
       ctx.setLineDash([]);
     }
 
-    // 敌人本体
-    let drawColor = this.color;
-    if (this.hitFlashTimer > 0) drawColor = '#ffffff';
-    else if (this.chargeState === 'recovery') drawColor = '#7f8fa6'; // 冲锋后破绽期变灰提示
-
-    ctx.fillStyle = drawColor;
-    ctx.fillRect(this.x - this.radius, this.y - this.radius, this.radius * 2, this.radius * 2);
+    // 2.5D 敌人精绘建模（木桩/赤尾狼/萧宁/柳席专属造型）
+    if (this.type === 'dummy' || this.type === 'wolf') {
+      drawSpecialEntityModel(ctx, this.type, {
+        x: this.x,
+        y: this.y,
+        radius: this.radius,
+        facingAngle: this.aimAngle || 0,
+        color: this.hitFlashTimer > 0 ? '#ffffff' : this.color
+      });
+    } else {
+      const isEnragedXN = this.type === 'xiaoning' && this.xiaoningEnrageTimer > 0;
+      const robeColor = this.hitFlashTimer > 0
+        ? '#ffffff'
+        : (this.chargeState === 'recovery' ? '#57606f' : (this.type === 'liuxi' ? '#3d1e4d' : (this.type === 'xiaoning' ? '#3b2563' : this.color)));
+      const trimColor = this.type === 'liuxi' ? '#c56cf0' : (isEnragedXN ? '#ff4757' : '#d1d8e0');
+      drawCharacterModel(ctx, {
+        x: this.x,
+        y: this.y,
+        radius: this.radius,
+        facingAngle: this.aimAngle || 0,
+        robeColor,
+        trimColor,
+        hairColor: '#181920',
+        isMoving: Math.hypot(this.vx || 0, this.vy || 0) > 12,
+        auraColor: isEnragedXN ? 'rgba(255, 71, 87, 0.8)' : (this.type === 'liuxi' ? 'rgba(197, 108, 240, 0.5)' : null)
+      });
+    }
 
     // 头顶血条与精英名称
     if (this.type !== 'dummy') {

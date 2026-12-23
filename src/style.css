@@ -2645,3 +2645,14 @@ body {
   border-style: dashed;
   border-color: #70a1ff;
 }
+
+/* HUD 与对话框精绘人物头像立绘 */
+.avatar, #dialogue-avatar {
+  overflow: hidden;
+}
+.avatar-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

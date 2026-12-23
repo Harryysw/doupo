@@ -1,3 +1,4 @@
+import { TextureManager } from './TextureManager.js';
 /**
  * 地图与场景几何碰撞管理器
  * 负责各区域的物理边界、障碍物与实心道具阻挡、投射物撞墙检测及场景主题底色渲染
@@ -6,6 +7,7 @@ export class MapManager {
   constructor() {
     this.currentSceneId = 'xiao_plaza';
     this.currentTheme = 'plaza';
+    this.textures = new TextureManager();
     this.obstacles = []; // [{ x, y, width, height, color }]
     this.zoneBounds = { minX: -600, maxX: 600, minY: -450, maxY: 450 };
   }
@@ -82,9 +84,14 @@ export class MapManager {
     ctx.save();
     const b = this.zoneBounds;
 
-    // 1. 绘制地板底色
+    // 1. 绘制地板底色与程序化无缝地砖贴图
     ctx.fillStyle = this._getZoneBgColor();
     ctx.fillRect(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+    const pat = this.textures.getPattern(ctx, this.currentTheme);
+    if (pat) {
+      ctx.fillStyle = pat;
+      ctx.fillRect(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+    }
 
     // 2. 绘制装饰网格或地砖
     this._drawFloorPattern(ctx);
@@ -92,6 +99,29 @@ export class MapManager {
     // 2.5 场景专属地景装饰（如加列别院柳席卧房的紫檀红帐大床与暖红烛影）
     if (this.currentTheme === 'bedchamber') {
       this._drawBedchamberDecor(ctx);
+    } else if (this.currentTheme === 'arena') {
+      // 演武场中央鎏金比武圈
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 195, 18, 0.32)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 210, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 107, 129, 0.18)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 150, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (this.currentTheme === 'hall') {
+      // 迎客正堂中央红毯走道
+      ctx.save();
+      ctx.fillStyle = 'rgba(155, 28, 38, 0.34)';
+      ctx.fillRect(-75, b.minY + 30, 150, b.maxY - b.minY - 60);
+      ctx.strokeStyle = 'rgba(241, 196, 15, 0.4)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-71, b.minY + 34, 142, b.maxY - b.minY - 68);
+      ctx.restore();
     }
 
     // 3. 绘制实心阻挡物 (墙壁、石柱、山岩、栅栏)

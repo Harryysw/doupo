@@ -1,3 +1,4 @@
+import { drawCharacterModel } from '../core/SpriteRenderer.js';
 import { Entity } from './Entity.js';
 import { SkillsConfig } from '../data/skills.config.js';
 import { RealmsConfig, REALM_ORDER, isRealmAtLeast } from '../data/realms.config.js';
@@ -945,33 +946,23 @@ export class Player extends Entity {
       ctx.stroke();
     }
 
-    // 身体主体
-    ctx.fillStyle = this.hitFlashTimer > 0 ? '#ffffff' : this.color;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 玄重尺视觉表现（背负：背后玄黑厚尺；持握：朝向瞄准方向的阔面巨尺）
-    if (this.hasHeavyRuler && !this.isMeditating) {
-      ctx.save();
-      ctx.translate(this.x, this.y);
-      if (this.heavyRulerMode === 'wield') {
-        ctx.rotate(this.aimAngle);
-        ctx.fillStyle = '#1e272e';
-        ctx.strokeStyle = '#ffa502';
-        ctx.lineWidth = 1.6;
-        ctx.fillRect(8, -5, 32, 10);
-        ctx.strokeRect(8, -5, 32, 10);
-      } else {
-        ctx.rotate(this.aimAngle + Math.PI);
-        ctx.fillStyle = '#1e272e';
-        ctx.strokeStyle = 'rgba(255, 165, 2, 0.7)';
-        ctx.lineWidth = 1.2;
-        ctx.fillRect(4, -4, 22, 8);
-        ctx.strokeRect(4, -4, 22, 8);
-      }
-      ctx.restore();
-    }
+    // 2.5D 萧炎人物精绘建模（黑金劲装 + 高马尾 + 玄重尺背负/持握双形态）
+    const isMoving = Math.hypot(this.vx || 0, this.vy || 0) > 15;
+    const weaponMode = (this.hasHeavyRuler && !this.isMeditating)
+      ? (this.heavyRulerMode === 'wield' ? 'ruler_wield' : 'ruler_carry')
+      : null;
+    drawCharacterModel(ctx, {
+      x: this.x,
+      y: this.y,
+      radius: this.radius,
+      facingAngle: this.aimAngle,
+      robeColor: this.hitFlashTimer > 0 ? '#ffffff' : '#1b1e26',
+      trimColor: this.hitFlashTimer > 0 ? '#ffffff' : '#ffa502',
+      hairColor: '#111318',
+      isMoving,
+      weapon: weaponMode,
+      auraColor: this.parryCounterReadyTimer > 0 ? 'rgba(255, 211, 42, 0.85)' : null
+    });
 
     // 瞄准方向指针
     if (!this.isMeditating && !(this.hasHeavyRuler && this.heavyRulerMode === 'wield')) {

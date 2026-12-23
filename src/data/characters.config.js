@@ -14,7 +14,7 @@ export const CharactersConfig = {
     color: '#ff4757',
     accent: '#ffa502',
     avatar: '炎',
-    portraitSrc: null, // 预留立绘路径: '/assets/portraits/xiaoyan.png'
+    portraitSrc: '/assets/portraits/xiaoyan.jpg', // 预留立绘路径: '/assets/portraits/xiaoyan.png'
     unlockPhase: 0,
     bio: '昔日震动乌坦城的修炼天才，却因古戒暗中吸收斗气沦为三年废柴。纳兰退婚之日写下血书“莫欺少年穷”，得药老传道后开启逆天崛起之路。'
   },
@@ -29,7 +29,7 @@ export const CharactersConfig = {
     color: '#2ed573',
     accent: '#7bed9f',
     avatar: '薰',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/xuner.jpg',
     unlockPhase: 0,
     bio: '一袭紫裙清雅脱俗，自幼寄居萧家。在萧炎跌入谷底受尽白眼之时，始终不离不弃，坚信萧炎哥哥终有一日会重回巅峰。'
   },
@@ -44,7 +44,7 @@ export const CharactersConfig = {
     color: '#3742fa',
     accent: '#70a1ff',
     avatar: '药',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/yaolao.jpg',
     unlockPhase: 3,
     bio: '栖身于萧炎黑色骨戒中的灵魂体，曾吸收萧炎三年斗气得以苏醒。收萧炎为徒，传授炼药术、八极崩与焚诀，亦师亦父。'
   },
@@ -119,7 +119,7 @@ export const CharactersConfig = {
     color: '#e84118',
     accent: '#ff6b81',
     avatar: '雅',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/yafei.jpg',
     unlockPhase: 4,
     bio: '一袭红裙风姿绰约，八面玲珑、眼光毒辣。一眼识破黑袍萧炎背后蕴含的炼药大师价值，果断高价收购筑基灵液结下善缘。'
   },
@@ -149,7 +149,7 @@ export const CharactersConfig = {
     color: '#8854d0',
     accent: '#a29bfe',
     avatar: '宁',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/xiaoning.jpg',
     unlockPhase: 5,
     bio: '嫉妒萧炎受薰儿青睐，在成人礼大比上暗服增气散强行冲击境界，施展木石拳挑衅，却被萧炎一记八极崩暗劲重创。'
   },
@@ -194,7 +194,7 @@ export const CharactersConfig = {
     color: '#8e44ad',
     accent: '#c56cf0',
     avatar: '柳',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/liuxi.jpg',
     unlockPhase: 4,
     bio: '贪婪好色的一品炼药师，受加列毕重金招揽炼制回春散围剿萧家坊市，甚至对萧薰儿起了歹念，最终在加列别院被黑袍萧炎暗夜斩杀。'
   },
@@ -224,7 +224,7 @@ export const CharactersConfig = {
     color: '#0984e3',
     accent: '#74b9ff',
     avatar: '琳',
-    portraitSrc: null,
+    portraitSrc: '/assets/portraits/ruolin.jpg',
     unlockPhase: 7,
     bio: '负责乌坦城招生的迦南学院温柔导师，外柔内刚、爱才如命。亲眼见证萧炎以一星斗者之姿展现出惊人实战天赋后，破例特批一年假期准其外出历练。'
   },

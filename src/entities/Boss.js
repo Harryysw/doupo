@@ -1,3 +1,4 @@
+import { drawCharacterModel } from '../core/SpriteRenderer.js';
 import { Enemy } from './Enemy.js';
 import { EnemiesConfig } from '../data/enemies.config.js';
 import { globalEvents } from '../core/EventBus.js';
@@ -292,18 +293,28 @@ export class Boss extends Enemy {
     }
 
     // 2. Boss 本体 (破韧时闪蓝光)
-    let bodyColor = this.color;
-    if (this.isPoiseBroken) {
-      bodyColor = '#3742fa';
-    }
-    ctx.fillStyle = this.hitFlashTimer > 0 ? '#ffffff' : bodyColor;
-    ctx.fillRect(this.x - this.radius, this.y - this.radius, this.radius * 2, this.radius * 2);
+    const isRuolin = this.type === 'ruolin';
+    drawCharacterModel(ctx, {
+      x: this.x,
+      y: this.y,
+      radius: this.radius,
+      facingAngle: this.aimAngle || Math.PI / 2,
+      robeColor: this.hitFlashTimer > 0 ? '#ffffff' : (this.isPoiseBroken ? '#2f3542' : (isRuolin ? '#1a5f8a' : this.color)),
+      trimColor: isRuolin ? '#74b9ff' : '#ffa502',
+      hairColor: '#161822',
+      isFemale: isRuolin,
+      isBoss: true,
+      isMoving: Math.hypot(this.vx || 0, this.vy || 0) > 10,
+      auraColor: !this.isPoiseBroken ? (isRuolin ? 'rgba(0, 210, 255, 0.78)' : 'rgba(255, 165, 2, 0.75)') : null
+    });
 
-    // 3. 霸体护盾边框
+    // 3. 霸体/水幕护盾光环
     if (!this.isPoiseBroken) {
-      ctx.strokeStyle = this.isEnraged ? 'rgba(255, 71, 87, 0.9)' : 'rgba(255, 165, 2, 0.75)';
-      ctx.lineWidth = 3.5;
-      ctx.strokeRect(this.x - this.radius - 4, this.y - this.radius - 4, (this.radius + 4) * 2, (this.radius + 4) * 2);
+      ctx.strokeStyle = isRuolin ? 'rgba(0, 210, 255, 0.85)' : (this.isEnraged ? 'rgba(255, 71, 87, 0.9)' : 'rgba(255, 165, 2, 0.75)');
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 8, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     ctx.restore();

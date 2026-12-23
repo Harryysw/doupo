@@ -1,3 +1,4 @@
+import { drawCharacterModel, drawSpecialEntityModel } from '../core/SpriteRenderer.js';
 import { Entity } from './Entity.js';
 
 /**
@@ -53,15 +54,30 @@ export class NPC extends Entity {
       ctx.stroke();
     }
 
-    // NPC 身体
-    ctx.fillStyle = this.color;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = this.isQuestTarget ? '#ffd32a' : 'rgba(255, 255, 255, 0.45)';
-    ctx.lineWidth = this.isQuestTarget ? 2.5 : 2;
-    ctx.stroke();
+    // 2.5D NPC / 场景地标精绘建模
+    const idLower = (this.id || '').toLowerCase();
+    if (idLower.includes('test_stone')) {
+      drawSpecialEntityModel(ctx, 'stele', { x: this.x, y: this.y, radius: this.radius, color: this.color });
+    } else if (idLower.includes('bathhouse')) {
+      drawSpecialEntityModel(ctx, 'bath_door', { x: this.x, y: this.y, radius: this.radius, color: this.color });
+    } else if (idLower.includes('cauldron') || idLower.includes('alchemy')) {
+      drawSpecialEntityModel(ctx, 'cauldron', { x: this.x, y: this.y, radius: this.radius, color: this.color });
+    } else {
+      const isSpirit = idLower.includes('yaolao') || (this.name || '').includes('药老');
+      const isFemale = /xuner|xiaoyu|xiaomei|yafei|ruolin|nalan/.test(idLower) || /薰儿|萧玉|萧媚|雅妃|若琳|纳兰/.test(this.name || '');
+      drawCharacterModel(ctx, {
+        x: this.x,
+        y: this.y,
+        radius: this.radius,
+        facingAngle: Math.PI / 2,
+        robeColor: isSpirit ? '#dfe6e9' : this.color,
+        trimColor: this.isQuestTarget ? '#ffd32a' : (isSpirit ? '#74b9ff' : '#f5f6fa'),
+        hairColor: isSpirit ? '#f1f2f6' : '#181a22',
+        isFemale,
+        isSpirit,
+        alpha: isSpirit ? 0.88 : 1
+      });
+    }
 
     // 头顶名字标签
     ctx.fillStyle = this.isQuestTarget ? '#ffd32a' : '#f1f2f6';
