@@ -5,7 +5,11 @@ import { StoryPhase } from '../../core/StoryManager.js';
  */
 export function getXiaoMountainScene(storyManager) {
   const hasMetYaoLao = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_3_MOUNTAIN_TRAINED) : false;
+  const isAlchemyDone = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS) : false;
+  const isArenaWon = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY) : false;
+  const isDungeonCleared = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_7_DUNGEON_CLEARED) : false;
   const borrowedFromXuner = storyManager ? storyManager.hasFlag('borrowed_from_xuner') : false;
+  const borrowPromise = storyManager ? storyManager.hasFlag('xuner_borrow_promise') : false;
 
   const xunerDialogues = hasMetYaoLao && !borrowedFromXuner
     ? [
@@ -49,9 +53,17 @@ export function getXiaoMountainScene(storyManager) {
           speaker: '萧薰儿',
           avatar: '薰',
           avatarBg: '#2ed573',
-          text: hasMetYaoLao
-            ? '“钱袋收好啦，萧炎哥哥。南面瀑布后的溶洞清静隐蔽，也可以随时在这后山按 [G] 打坐吐纳、挥拳练桩提升斗技熟练度哦。”'
-            : '“大厅里退婚的血书，薰儿都听说了。萧炎哥哥一身傲骨，那纳兰嫣然日后定会悔断肝肠！”'
+          text: isDungeonCleared
+            ? '【轻挽青丝，温柔含笑】“萧炎哥哥如今已经踏入斗者，连加列家的风波也平息了。明天迦南学院招生，薰儿在城南校场等你哦。”'
+            : isArenaWon
+              ? '【美眸闪动着欣喜笑意】“成人礼上萧炎哥哥实在太耀眼了！离突破一星斗者只差一步之遥，若累了便在后山按 [G] 打坐调息一会儿吧。”'
+              : isAlchemyDone
+                ? '“萧炎哥哥气息沉稳了好多呢！乌坦城坊市鱼龙混杂，外出采买与寄拍时记得披好黑袍、万事小心哦。”'
+                : hasMetYaoLao
+                  ? (borrowPromise
+                    ? '【眉眼弯弯，轻声叮嘱】“钱袋收好啦，萧炎哥哥可别忘了答应薰儿的话——平平安安便好。南面瀑布后的溶洞清静隐蔽，也可以在这后山按 [G] 打坐、挥拳练桩哦。”'
+                    : '【浅笑收起那张字迹遒劲的借条】“钱袋收好啦，借条薰儿也替你收着呢。南面瀑布后的溶洞清静隐蔽，也可以随时在这后山按 [G] 打坐吐纳、挥拳练桩哦。”')
+                  : '“大厅里退婚的血书，薰儿都听说了。萧炎哥哥一身傲骨，那纳兰嫣然日后定会悔断肝肠！”'
         }
       ];
 

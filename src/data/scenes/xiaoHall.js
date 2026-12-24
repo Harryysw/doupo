@@ -8,6 +8,9 @@ import { StoryPhase } from '../../core/StoryManager.js';
 export function getXiaoHallScene(storyManager) {
   const phase = storyManager ? storyManager.phase : StoryPhase.PHASE_1_DIVORCE;
   const isDivorcePending = phase <= StoryPhase.PHASE_1_DIVORCE;
+  const isArenaWon = phase >= StoryPhase.PHASE_6_ARENA_VICTORY;
+  const isDungeonCleared = phase >= StoryPhase.PHASE_7_DUNGEON_CLEARED;
+  const isGraduated = phase >= StoryPhase.PHASE_8_ACADEMY_GRADUATED;
   const npcs = [];
 
   if (isDivorcePending) {
@@ -68,7 +71,11 @@ export function getXiaoHallScene(storyManager) {
         speaker: '萧家大长老',
         avatar: '长',
         avatarBg: '#7f8c8d',
-        text: '【脸色铁青哼了一声】“逞了一时英雄气概，把聚气散推了回去，三年后你若败了，萧家颜面何存！”'
+        text: isDungeonCleared
+          ? '【神色复杂，罕见地收起了倨傲】“加列家一夜倾覆，你又已晋升斗者……看来当初老夫确实看走了眼。去迦南学院好生历练吧，莫负了萧家血脉。”'
+          : isArenaWon
+            ? '【轻咳两声，眼神闪烁着不敢直视】“咳……成人礼上你确有几分本事，连宁儿都不是对手。不过云岚宗非同小可，切莫骄傲自满！”'
+            : '【脸色铁青哼了一声】“逞了一时英雄气概，把聚气散推了回去，三年后你若败了，萧家颜面何存！”'
       }
     ]
   });
@@ -87,7 +94,13 @@ export function getXiaoHallScene(storyManager) {
         speaker: '萧战',
         avatar: '战',
         avatarBg: '#eb4d4b',
-        text: '“炎儿，好！好一个三十年河东，三十年河西！这才是老夫的种！去后山透透气吧，有为父在，家族这帮老顽固翻不了天！”'
+        text: isGraduated
+          ? '【欣慰拍了拍你的肩头，眼中满是骄傲】“拿到了迦南学院的假条与玉牌，雏鹰终究要展翅高飞了。魔兽山脉凶险，万事保重，萧家永远是你的家！”'
+          : isDungeonCleared
+            ? '【大笑抚掌，眉宇间意气风发】“哈哈哈哈！加列毕那老狐狸灰头土脸退缩，我萧家坊市也重振声威！炎儿，明日迦南学院招生，放心去闯吧！”'
+            : isArenaWon
+              ? '【望着你欣慰大笑，眼角笑纹舒展】“好小子！成人礼上一战震动全族，那些长老再也说不出半句闲话了！继续稳扎稳打冲击斗者，为父等着看你扬名帝国！”'
+              : '“炎儿，好！好一个三十年河东，三十年河西！这才是老夫的种！去后山透透气吧，有为父在，家族这帮老顽固翻不了天！”'
       }
     ]
   });

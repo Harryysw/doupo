@@ -9,6 +9,7 @@ import { StoryPhase } from '../../core/StoryManager.js';
  */
 export function getJialieDungeonScene(storyManager) {
   const isDungeonCleared = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_7_DUNGEON_CLEARED) : false;
+  const dungeonIntroDone = storyManager ? storyManager.hasFlag('dungeon_intro_done') : false;
 
   const npcs = [];
   if (!isDungeonCleared) {
@@ -91,7 +92,8 @@ export function getJialieDungeonScene(storyManager) {
     // 潜行阶段不直接刷敌对怪，由玩家摸到床榻前掀帐背刺后再切入 1v1
     spawns: [],
     isFinalBossZone: false,
-    onEnterCutscene: !isDungeonCleared ? {
+    onEnterCutscene: !isDungeonCleared && !dungeonIntroDone ? {
+      onCompleteAction: 'markDungeonIntro',
       dialogues: [
         {
           speaker: '旁白',

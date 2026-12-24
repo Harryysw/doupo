@@ -11,6 +11,7 @@ export function getCanaanExamScene(storyManager) {
   const bathBottle = storyManager ? storyManager.hasFlag('xiaoyu_bath_bottle') : false;
   const bathPraise = storyManager ? storyManager.hasFlag('xiaoyu_bath_praise') : false;
   const giftReceived = storyManager ? storyManager.hasFlag('xiaoyu_gift_received') : false;
+  const canaanIntroDone = storyManager ? storyManager.hasFlag('canaan_intro_done') : false;
 
   const xiaoyuOpeningText = bathBottle
     ? '【抱臂立在彩旗下，见你走近耳根一红，忽然从袖中摸出一只眼熟的小瓷瓶塞回你怀里，压低声音咬牙道】“诺！上次翻窗逃跑落在我窗台上的破瓶子，还你！敢把那晚的事说出去半个字，我打断你的腿！”'
@@ -37,7 +38,9 @@ export function getCanaanExamScene(storyManager) {
           speaker: '萧玉',
           avatar: '玉',
           avatarBg: '#e17055',
-          text: '【把玩着衣角，别扭地轻哼一声】“香囊和回春散可别弄丢了！待会儿跟若琳导师切磋记得稳着点，别给咱们萧家丢脸！”'
+          text: isGraduated
+            ? '【抱臂轻哼，耳尖微红却藏不住关切】“既然已经拿了若琳导师的一年份假条，去魔兽山脉历练就机灵点，香囊戴好了——一年后迦南学院见，不许迟到！”'
+            : '【把玩着衣角，别扭地轻哼一声】“香囊和回春散可别弄丢了！待会儿跟若琳导师切磋记得稳着点，别给咱们萧家丢脸！”'
         }
       ] : [
         {
@@ -195,7 +198,8 @@ export function getCanaanExamScene(storyManager) {
     // 进校场不直接刷敌对 Boss，待玩家主动找若琳导师对话确认后再正式展开水幕开战
     spawns: [],
     isFinalBossZone: true,
-    onEnterCutscene: !isGraduated ? {
+    onEnterCutscene: !isGraduated && !canaanIntroDone ? {
+      onCompleteAction: 'markCanaanIntro',
       dialogues: [
         {
           speaker: '旁白',

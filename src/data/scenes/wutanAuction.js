@@ -9,6 +9,8 @@ import { StoryPhase } from '../../core/StoryManager.js';
  */
 export function getWutanAuctionScene(storyManager) {
   const isTraded = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_5_MARKET_TRADED) : false;
+  const isArenaWon = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY) : false;
+  const isDungeonCleared = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_7_DUNGEON_CLEARED) : false;
   const boughtHerbs = storyManager ? storyManager.hasFlag('bought_herbs') : false;
 
   const npcs = [
@@ -27,9 +29,13 @@ export function getWutanAuctionScene(storyManager) {
           speaker: '雅妃',
           avatar: '雅',
           avatarBg: '#e84118',
-          text: isTraded
-            ? '【红唇微勾，美眸顾盼生辉】“方才大厅里萧战族长花四万金币拍下筑基灵液、又把加列毕坑得脸色铁青，真是精彩呢～先生持我米特尔贵宾卡，两侧药材柜台随时八折为您留货！”'
-            : '“先生若是身揣珍稀药液，不妨先请谷尼大师掌眼鉴定。”'
+          text: isDungeonCleared
+            ? '【红唇轻挑，美眸流光溢彩】“柳席一夜暴毙、加列药坊彻底垮台，乌坦城的风向彻底变了呢～先生日后若去了迦南学院或魔兽山脉，可别忘了回米特尔拍卖场看看姐姐哦。”'
+            : isArenaWon
+              ? '【掩唇轻笑，眼波流转】“萧家成人礼上姐姐可看得分明呢～黑袍先生如今名动全城，两侧药材与丹药柜台依然为您留着八折贵宾价哦。”'
+              : isTraded
+                ? '【红唇微勾，美眸顾盼生辉】“方才大厅里萧战族长花四万金币拍下筑基灵液、又把加列毕坑得脸色铁青，真是精彩呢～先生持我米特尔贵宾卡，两侧药材柜台随时八折为您留货！”'
+                : '“先生若是身揣珍稀药液，不妨先请谷尼大师掌眼鉴定。”'
         }
       ]
     }

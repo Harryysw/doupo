@@ -10,6 +10,7 @@ import { StoryPhase } from '../../core/StoryManager.js';
 export function getXiaoArenaScene(storyManager) {
   const isDefeated = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY) : false;
   const isVerified = storyManager ? storyManager.hasFlag('arena_verified') : false;
+  const arenaIntroDone = storyManager ? storyManager.hasFlag('arena_intro_done') : false;
   const bathDone = storyManager ? storyManager.hasFlag('xiaoyu_bath_done') : false;
   const bathPraise = storyManager ? storyManager.hasFlag('xiaoyu_bath_praise') : false;
 
@@ -226,7 +227,8 @@ export function getXiaoArenaScene(storyManager) {
     // 验真后仍不直接刷敌对怪，必须由玩家主动找萧宁对话应战才开打
     spawns: [],
     arenaBattleSpawns,
-    onEnterCutscene: !isDefeated && !isVerified ? {
+    onEnterCutscene: !isDefeated && !isVerified && !arenaIntroDone ? {
+      onCompleteAction: 'markArenaIntro',
       dialogues: [
         {
           speaker: '大长老',

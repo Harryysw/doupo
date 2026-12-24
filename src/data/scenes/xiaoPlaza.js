@@ -6,7 +6,11 @@ import { StoryPhase } from '../../core/StoryManager.js';
 export function getXiaoPlazaScene(storyManager) {
   const phase = storyManager ? storyManager.phase : StoryPhase.PHASE_0_PROLOGUE;
   const arenaWon = phase >= StoryPhase.PHASE_6_ARENA_VICTORY;
+  const dungeonCleared = phase >= StoryPhase.PHASE_7_DUNGEON_CLEARED;
   const ningxueDelivered = storyManager ? storyManager.hasFlag('ningxue_delivered') : false;
+  const plazaIntroDone = storyManager ? storyManager.hasFlag('plaza_intro_done') : false;
+  const xiaomeiPrologueDone = storyManager ? storyManager.hasFlag('xiaomei_prologue_done') : false;
+  const xiaomeiChoseSharp = storyManager ? storyManager.hasFlag('xiaomei_choice_sharp') : false;
 
   const npcs = [];
 
@@ -78,9 +82,20 @@ export function getXiaoPlazaScene(storyManager) {
       color: '#fd79a8',
       x: -240,
       y: -80,
-      promptText: '打招呼',
-      ambientBubble: '七段啦，离那废物远点…',
-      dialogues: [
+      promptText: xiaomeiPrologueDone ? '擦肩而过' : '打招呼',
+      ambientBubble: xiaomeiPrologueDone
+        ? (xiaomeiChoseSharp ? '哼，嘴硬有什么用…' : '他刚才居然那么平静…')
+        : '七段啦，离那废物远点…',
+      dialogues: xiaomeiPrologueDone ? [
+        {
+          speaker: '萧媚',
+          avatar: '媚',
+          avatarBg: '#e84393',
+          text: xiaomeiChoseSharp
+            ? '【轻哼一声别过脸去】“话已说尽，表哥还是快去魔石碑前测验吧，莫让测验员等急了。”'
+            : '【轻轻拢了拢袖口，神色有些不自然】“……测验员已经在催了，表哥快去石碑前吧。”'
+        }
+      ] : [
         {
           speaker: '萧媚',
           avatar: '媚',
@@ -295,17 +310,43 @@ export function getXiaoPlazaScene(storyManager) {
       ]
     });
     if (bathDone) {
+      const xiaoyuPlazaTalked = storyManager ? storyManager.hasFlag('xiaoyu_plaza_talked') : false;
       npcs.push({
         id: 'xiaoyu_plaza',
-        name: '萧玉（羞恼未消）',
+        name: arenaWon ? '萧玉（口硬心软）' : '萧玉（羞恼未消）',
         avatar: '玉',
         avatarBg: '#e17055',
         color: '#e17055',
         x: 315,
         y: -185,
-        promptText: '硬着头皮搭话',
-        ambientBubble: '那小混蛋的眼神……真是气死我了！',
-        dialogues: [
+        promptText: arenaWon ? '与表姐闲聊' : (xiaoyuPlazaTalked ? '再逗两句' : '硬着头皮搭话'),
+        ambientBubble: dungeonCleared
+          ? '明日招生校场见，不许迟到！'
+          : arenaWon
+            ? '哼，大比赢了也别太得意…'
+            : (xiaoyuPlazaTalked ? '少在我眼前晃悠！' : '那小混蛋的眼神……真是气死我了！'),
+        dialogues: dungeonCleared ? [
+          {
+            speaker: '萧玉',
+            avatar: '玉',
+            avatarBg: '#e17055',
+            text: '【抱臂立于廊下，一袭高叉绯红劲装勾勒出修长身段，见你走近耳尖仍微微一红】“听说加列家彻底垮台了？明天城南校场【迦南学院招生】，本学姐先去替若琳导师搭把手，你小子记得早点过来！”'
+          }
+        ] : arenaWon ? [
+          {
+            speaker: '萧玉',
+            avatar: '玉',
+            avatarBg: '#e17055',
+            text: '【抱着胳膊别过脸去，却藏不住眼底那一丝惊讶】“成人礼上倒真让你小子出尽了风头……不过别以为打赢萧宁就能目中无人！等迦南学院招生时，看本学姐怎么收拾你！”'
+          }
+        ] : xiaoyuPlazaTalked ? [
+          {
+            speaker: '萧玉',
+            avatar: '玉',
+            avatarBg: '#e17055',
+            text: '【瞪了你一眼，耳尖却又不受控地泛红】“还杵在这里看什么看？赶紧修炼去，成人礼大比上要是丢了人，看我怎么笑话你！”'
+          }
+        ] : [
           {
             speaker: '萧玉',
             avatar: '玉',
@@ -418,7 +459,8 @@ export function getXiaoPlazaScene(storyManager) {
     ],
     props: [],
     spawns: [],
-    onEnterCutscene: phase === StoryPhase.PHASE_0_PROLOGUE ? {
+    onEnterCutscene: phase === StoryPhase.PHASE_0_PROLOGUE && !plazaIntroDone ? {
+      onCompleteAction: 'markPlazaIntro',
       dialogues: [
         {
           speaker: '旁白',

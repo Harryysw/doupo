@@ -32,6 +32,7 @@ export class SceneManager {
     this.doors = [];
 
     this.dungeonWave = 0;
+    this._needsSceneRefreshAfterDialogue = false;
 
     // UI 挂载
     this.stageTitleEl = document.getElementById('stage-title');
@@ -217,20 +218,28 @@ export class SceneManager {
   _handleDialogueChoice(action) {
     if (!action || !this.player) return;
 
-    if (action === 'moodCalm') {
-      this.player.addBond('yaolao', 5);
-      globalEvents.emit('spawnDamageText', {
-        x: this.player.x,
-        y: this.player.y - 26,
-        text: '心境沉稳 · 药老好感 +5',
-        color: '#70a1ff',
-        size: 15
-      });
-    } else if (action === 'moodSharp') {
-      this.player.gainExp(25, '雪耻战意');
+    if (action === 'moodCalm' || action === 'moodSharp') {
+      if (!this.storyManager.hasFlag('xiaomei_prologue_done')) {
+        this.storyManager.addFlag('xiaomei_prologue_done');
+        this.storyManager.addFlag(action === 'moodCalm' ? 'xiaomei_choice_calm' : 'xiaomei_choice_sharp');
+        if (action === 'moodCalm') {
+          this.player.addBond('yaolao', 5);
+          globalEvents.emit('spawnDamageText', {
+            x: this.player.x,
+            y: this.player.y - 26,
+            text: '心境沉稳 · 药老好感 +5',
+            color: '#70a1ff',
+            size: 15
+          });
+        } else {
+          this.player.gainExp(25, '雪耻战意');
+        }
+        this._needsSceneRefreshAfterDialogue = true;
+      }
     } else if (action === 'borrowIou' || action === 'borrowPromise') {
       if (!this.storyManager.hasFlag('borrowed_from_xuner')) {
         this.storyManager.addFlag('borrowed_from_xuner');
+        this.storyManager.addFlag(action === 'borrowPromise' ? 'xuner_borrow_promise' : 'xuner_borrow_iou');
         if (this.inventorySystem) {
           this.inventorySystem.addCoins(100);
         }
@@ -243,7 +252,7 @@ export class SceneManager {
           color: '#2ed573',
           size: 16
         });
-        this._autoSave();
+        this._needsSceneRefreshAfterDialogue = true;
       }
     } else if (action === 'chooseFenJue') {
       this._grantFenJueAndRuler();
@@ -272,13 +281,14 @@ export class SceneManager {
           color: cfg.color,
           size: 16
         });
+        this._needsSceneRefreshAfterDialogue = true;
       }
     } else if (action === 'xiaoyuApologize' || action === 'xiaoyuTease') {
-      const isTease = action === 'xiaoyuTease';
-      const bondDelta = isTease ? 18 : 10;
-      this.player.addBond('xiaoyu', bondDelta);
       if (!this.storyManager.hasFlag('xiaoyu_gift_received')) {
+        const isTease = action === 'xiaoyuTease';
+        const bondDelta = isTease ? 18 : 10;
         this.storyManager.addFlag('xiaoyu_gift_received');
+        this.player.addBond('xiaoyu', bondDelta);
         this.player.bonusMaxHp = (this.player.bonusMaxHp || 0) + 15;
         this.player.maxHp += 15;
         this.player.hp = Math.min(this.player.maxHp, this.player.hp + 15);
@@ -292,14 +302,7 @@ export class SceneManager {
           color: isTease ? '#ff6b81' : '#fab1a0',
           size: 15
         });
-      } else {
-        globalEvents.emit('spawnDamageText', {
-          x: this.player.x,
-          y: this.player.y - 26,
-          text: `${isTease ? '反客为主' : '诚恳致歉'} · 萧玉羁绊 +${bondDelta}`,
-          color: isTease ? '#ff6b81' : '#fab1a0',
-          size: 15
-        });
+        this._needsSceneRefreshAfterDialogue = true;
       }
     } else if (action === 'startXiaoNingDuel') {
       this._pendingXiaoNingDuel = true;
@@ -633,6 +636,31 @@ export class SceneManager {
 
     if (action === 'markStreetIntro') {
       this.storyManager.addFlag('street_intro_done');
+      this._autoSave();
+      return;
+    }
+
+    if (action === 'markPlazaIntro') {
+      this.storyManager.addFlag('plaza_intro_done');
+      this._autoSave();
+      return;
+    }
+
+    if (action === 'markArenaIntro') {
+      this.storyManager.addFlag('arena_intro_done');
+      this._autoSave();
+      return;
+    }
+
+    if (action === 'markDungeonIntro') {
+      this.storyManager.addFlag('dungeon_intro_done');
+      this._autoSave();
+      return;
+    }
+
+    if (action === 'markCanaanIntro') {
+      this.storyManager.addFlag('canaan_intro_done');
+      this._autoSave();
       return;
     }
 
@@ -892,6 +920,7 @@ export class SceneManager {
           return;
         }
         if (this.player.isRealmAtLeast('qi_9')) {
+          this.storyManager.addFlag('qi_pill_refined');
           this.inventorySystem.addItem('qi_pill', 1, false);
           this.dialogueSystem.start(
             [
@@ -1087,12 +1116,13 @@ export class SceneManager {
             });
           }
 
-          if (npc.id === 'xiaoyu_bathhouse_door' && this.storyManager.hasFlag('xiaoyu_bath_done')) {
-            this._refreshCurrentScene();
-            this._autoSave();
+          if (npc.id === 'xiaoyu_plaza' && !this.storyManager.hasFlag('xiaoyu_plaza_talked')) {
+            this.storyManager.addFlag('xiaoyu_plaza_talked');
+            this._needsSceneRefreshAfterDialogue = true;
           }
 
-          if (npc.id === 'xiaoyu_exam' && this.storyManager.hasFlag('xiaoyu_gift_received')) {
+          if (this._needsSceneRefreshAfterDialogue) {
+            this._needsSceneRefreshAfterDialogue = false;
             this._refreshCurrentScene();
             this._autoSave();
           }

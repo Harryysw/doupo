@@ -8,8 +8,14 @@ import { StoryPhase } from '../../core/StoryManager.js';
  */
 export function getXiaoCaveScene(storyManager) {
   const isAlchemyDone = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS) : false;
+  const isTraded = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_5_MARKET_TRADED) : false;
   const isArenaWon = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY) : false;
+  const isDungeonCleared = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_7_DUNGEON_CLEARED) : false;
+  const isGraduated = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_8_ACADEMY_GRADUATED) : false;
   const isDouZhe = storyManager ? storyManager.hasFlag('douzhe_breakthrough_done') : false;
+  const boughtIronPlate = storyManager ? storyManager.hasFlag('bought_iron_plate') : false;
+  const ningxueDelivered = storyManager ? storyManager.hasFlag('ningxue_delivered') : false;
+  const qiPillRefined = storyManager ? storyManager.hasFlag('qi_pill_refined') : false;
 
   const needQiPill = isArenaWon && !isDouZhe;
 
@@ -32,23 +38,43 @@ export function getXiaoCaveScene(storyManager) {
         color: '#70a1ff',
         x: 0,
         y: -110,
-        promptText: needQiPill ? '请老师亲炼四品【聚气散】' : '请教修炼要诀',
-        isQuestTarget: needQiPill,
+        promptText: needQiPill
+          ? (qiPillRefined ? '询问聚气散服法' : '请老师亲炼四品【聚气散】')
+          : '请教修炼要诀',
+        isQuestTarget: needQiPill && !qiPillRefined,
         ambientBubble: needQiPill
-          ? '达到九段便来找为师炼【聚气散】！'
-          : isAlchemyDone
-            ? '多去坊市地摊转转，或许有好东西～'
-            : '看好了，为师亲手开炉炼液！',
+          ? (qiPillRefined ? '快服下聚气散凝气成旋！' : '达到九段便来找为师炼【聚气散】！')
+          : isGraduated
+            ? '魔兽山脉历练在即，稳扎稳打！'
+            : isDungeonCleared
+              ? '明日去迦南学院校场会会若琳吧！'
+              : isDouZhe
+                ? (ningxueDelivered ? '商战已胜，趁夜潜入加列别院！' : '按 [L] 亲手炼一炉【凝血散】吧！')
+                : isTraded
+                  ? (boughtIronPlate ? '玄阶斗技到手，赴演武台扬名吧！' : '别忘了去坊市地摊淘那块黑铁片！')
+                  : isAlchemyDone
+                    ? '多去坊市地摊转转，再去拍卖场寄拍！'
+                    : '看好了，为师亲手开炉炼液！',
         dialogues: [
           {
             speaker: '药老',
             avatar: '药',
             avatarBg: '#3742fa',
-            text: isDouZhe
-              ? '“已转修《焚诀》并觉醒【斗气凡火】，从今往后你便可以按 [L] 打开炼药炉亲手炼制【凝血散】了！按 [X] 还可随时切换玄重尺的背负淬体与持握重斩形态！”'
-              : isAlchemyDone
-                ? '“炎儿，纳戒里备好了两瓶【筑基灵液】，先浸泡淬体并按 [G] 打坐冲击斗之气七段！等进了乌坦坊市，别光顾着去拍卖场——多留意路边古玩地摊，顺便再去米特尔拍卖场寄拍灵液！”'
-                : '“退后几步看仔细了，为师今日便让你见识见识何为炼药术！”'
+            text: isGraduated
+              ? '“好徒儿，迦南学院的假条已经到手，乌坦城只是起点。多按 [K] 参悟精进斗技、备足丹药，接下来魔兽山脉的历练才真正精彩！”'
+              : isDungeonCleared
+                ? '“柳席已伏诛，那位古族斗皇也替你震慑了加列毕。休整妥当便去城南【迦南学院招生点】接受若琳导师的破水幕考校吧，按 [X] 切换玄重尺持握重斩正好克制水幕！”'
+                : isDouZhe
+                  ? (ningxueDelivered
+                    ? '“萧家药铺的【凝血散】已彻底打垮加列药坊！今夜便是除掉柳席的最佳时机，潜入西侧暗巷【加列别院】时别忘了先手背刺，再用 [R] 吹火掌引燃毒雾！”'
+                    : '“已转修《焚诀》并觉醒【斗气凡火】，按 [L] 打开炼药炉亲手炼制一份【凝血散】交予乌坦坊市萧家药铺管事，彻底断了加列家的财路！”')
+                  : isTraded
+                    ? (boughtIronPlate
+                      ? '“拍卖场大赚了一笔，玄阶斗技【吸掌】与【吹火掌】也都到手了！休整妥当便去【萧家演武台】大比验真，让全族见识你的蜕变！”'
+                      : '“拍卖场的事已办妥，不过乌坦城街道西侧那个古玩地摊上还有块暗藏玄阶斗技的【神秘黑铁片】，花 20 金币淘下来再去成人礼演武台，稳操胜券！”')
+                    : isAlchemyDone
+                      ? '“炎儿，纳戒里备好了两瓶【筑基灵液】，先浸泡淬体并按 [G] 打坐冲击斗之气七段！等进了乌坦坊市，别光顾着去拍卖场——多留意路边古玩地摊，顺便再去米特尔拍卖场寄拍灵液！”'
+                      : '“退后几步看仔细了，为师今日便让你见识见识何为炼药术！”'
           }
         ]
       }
