@@ -1028,6 +1028,7 @@ export class Player extends Entity {
         hairColor: '#00d2ff',
         skinColor: '#74b9ff',
         pose: 'dash',
+        hasHeavyRuler: this.hasHeavyRuler,
         weapon: weaponMode,
         alpha: (ghost.life / ghost.maxLife) * 0.35
       });
@@ -1094,6 +1095,7 @@ export class Player extends Entity {
       isMoving,
       isSprinting: this.isSprinting,
       isHitFlash: this.hitFlashTimer > 0,
+      hasHeavyRuler: this.hasHeavyRuler,
       weapon: weaponMode,
       pose,
       poseProgress,

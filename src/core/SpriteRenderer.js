@@ -9,15 +9,24 @@
 // 高精度透明底国风玄幻全身立绘精灵管理器 (支持主角三态切换与全动态2.5D特效)
 // =========================================================================
 const SPRITE_META = {
-  xiaoyan:                 { src: '/assets/sprites/xiaoyan.png',                 naturalDir: 1,  baseHeight: 76, frames: 1 },
-  xiaoyan_front:           { src: '/assets/sprites/xiaoyan_front.png',           naturalDir: 0,  baseHeight: 76, frames: 1 },
-  xiaoyan_back:            { src: '/assets/sprites/xiaoyan_back.png',            naturalDir: 0,  baseHeight: 76, frames: 1 },
-  xiaoyan_run:             { src: '/assets/sprites/xiaoyan_run.png',             naturalDir: 1,  baseHeight: 76, frames: 1 },
-  xiaoyan_walk_side_sheet: { src: '/assets/sprites/xiaoyan_walk_side_sheet.png', naturalDir: 1,  baseHeight: 76, frames: 4 },
-  xiaoyan_walk_down_sheet: { src: '/assets/sprites/xiaoyan_walk_down_sheet.png', naturalDir: 0,  baseHeight: 76, frames: 4 },
-  xiaoyan_walk_up_sheet:   { src: '/assets/sprites/xiaoyan_walk_up_sheet.png',   naturalDir: 0,  baseHeight: 76, frames: 4 },
-  xiaoyan_attack:          { src: '/assets/sprites/xiaoyan_attack.png',          naturalDir: 1,  baseHeight: 78, frames: 1 },
-  xiaoyan_meditate:        { src: '/assets/sprites/xiaoyan_meditate.png',        naturalDir: 1,  baseHeight: 68, frames: 1 },
+  xiaoyan:                      { src: '/assets/sprites/xiaoyan.png',                      naturalDir: 1,  baseHeight: 76, frames: 1 },
+  xiaoyan_front:                { src: '/assets/sprites/xiaoyan_front.png',                naturalDir: 0,  baseHeight: 76, frames: 1 },
+  xiaoyan_back:                 { src: '/assets/sprites/xiaoyan_back.png',                 naturalDir: 0,  baseHeight: 76, frames: 1 },
+  xiaoyan_run:                  { src: '/assets/sprites/xiaoyan_run.png',                  naturalDir: 1,  baseHeight: 76, frames: 1 },
+  xiaoyan_walk_side_sheet:      { src: '/assets/sprites/xiaoyan_walk_side_sheet.png',      naturalDir: 1,  baseHeight: 76, frames: 4 },
+  xiaoyan_walk_down_sheet:      { src: '/assets/sprites/xiaoyan_walk_down_sheet.png',      naturalDir: 0,  baseHeight: 76, frames: 4 },
+  xiaoyan_walk_up_sheet:        { src: '/assets/sprites/xiaoyan_walk_up_sheet.png',        naturalDir: 0,  baseHeight: 76, frames: 4 },
+  xiaoyan_attack:               { src: '/assets/sprites/xiaoyan_attack.png',               naturalDir: 1,  baseHeight: 78, frames: 1 },
+  xiaoyan_meditate:             { src: '/assets/sprites/xiaoyan_meditate.png',             naturalDir: 1,  baseHeight: 68, frames: 1 },
+  xiaoyan_bare:                 { src: '/assets/sprites/xiaoyan_bare.png',                 naturalDir: 1,  baseHeight: 76, frames: 1 },
+  xiaoyan_bare_front:           { src: '/assets/sprites/xiaoyan_bare_front.png',           naturalDir: 0,  baseHeight: 76, frames: 1 },
+  xiaoyan_bare_back:            { src: '/assets/sprites/xiaoyan_bare_back.png',            naturalDir: 0,  baseHeight: 76, frames: 1 },
+  xiaoyan_bare_run:             { src: '/assets/sprites/xiaoyan_bare_run.png',             naturalDir: 1,  baseHeight: 76, frames: 1 },
+  xiaoyan_bare_walk_side_sheet: { src: '/assets/sprites/xiaoyan_bare_walk_side_sheet.png', naturalDir: 1,  baseHeight: 76, frames: 4 },
+  xiaoyan_bare_walk_down_sheet: { src: '/assets/sprites/xiaoyan_bare_walk_down_sheet.png', naturalDir: 0,  baseHeight: 76, frames: 4 },
+  xiaoyan_bare_walk_up_sheet:   { src: '/assets/sprites/xiaoyan_bare_walk_up_sheet.png',   naturalDir: 0,  baseHeight: 76, frames: 4 },
+  xiaoyan_bare_attack:          { src: '/assets/sprites/xiaoyan_bare_attack.png',          naturalDir: 1,  baseHeight: 78, frames: 1 },
+  xiaoyan_bare_meditate:        { src: '/assets/sprites/xiaoyan_bare_meditate.png',        naturalDir: 1,  baseHeight: 68, frames: 1 },
   xuner:                   { src: '/assets/sprites/xuner.png',                   naturalDir: 1,  baseHeight: 74, frames: 1 },
   xiaomei:                 { src: '/assets/sprites/xiaomei.png',                 naturalDir: 1,  baseHeight: 73, frames: 1 },
   nalan:                   { src: '/assets/sprites/nalan.png',                   naturalDir: 1,  baseHeight: 75, frames: 1 },
@@ -238,26 +247,33 @@ export function drawCharacterModel(ctx, opts) {
   // 优先使用高精度透明底国风全身角色精灵（主角支持待机/挥尺攻击/盘膝打坐三态切换）
   if (opts.spriteKey) {
     let resolvedKey = opts.spriteKey;
+    let fallbackKey = opts.spriteKey;
     if (resolvedKey === 'xiaoyan') {
+      const hasRuler = Boolean(opts.hasHeavyRuler || opts.weapon === 'ruler_carry' || opts.weapon === 'ruler_wield');
+      const isWieldingRuler = opts.weapon === 'ruler_wield';
+      const prefix = hasRuler ? 'xiaoyan' : 'xiaoyan_bare';
+      fallbackKey = prefix;
       const ang = opts.facingAngle || 0;
       const sinA = Math.sin(ang);
       if (opts.pose === 'meditate') {
-        resolvedKey = 'xiaoyan_meditate';
+        resolvedKey = `${prefix}_meditate`;
       } else if (opts.pose === 'attack' || opts.pose === 'charge' || opts.pose === 'parry') {
-        resolvedKey = 'xiaoyan_attack';
+        resolvedKey = isWieldingRuler ? 'xiaoyan_attack' : 'xiaoyan_bare_attack';
       } else if (opts.pose === 'dash') {
-        resolvedKey = 'xiaoyan_run';
+        resolvedKey = `${prefix}_run`;
       } else if (opts.isMoving) {
-        if (sinA < -0.58) resolvedKey = 'xiaoyan_walk_up_sheet';
-        else if (sinA > 0.58) resolvedKey = 'xiaoyan_walk_down_sheet';
-        else resolvedKey = 'xiaoyan_walk_side_sheet';
+        if (sinA < -0.58) resolvedKey = `${prefix}_walk_up_sheet`;
+        else if (sinA > 0.58) resolvedKey = `${prefix}_walk_down_sheet`;
+        else resolvedKey = `${prefix}_walk_side_sheet`;
       } else if (sinA < -0.58) {
-        resolvedKey = 'xiaoyan_back';
+        resolvedKey = `${prefix}_back`;
       } else if (sinA > 0.58) {
-        resolvedKey = 'xiaoyan_front';
+        resolvedKey = `${prefix}_front`;
+      } else {
+        resolvedKey = prefix;
       }
     }
-    const entry = getLoadedSprite(resolvedKey) || getLoadedSprite(opts.spriteKey);
+    const entry = getLoadedSprite(resolvedKey) || getLoadedSprite(fallbackKey);
     if (entry) {
       drawIllustratedSprite(ctx, entry, opts);
       return;
