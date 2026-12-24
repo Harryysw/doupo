@@ -1248,9 +1248,7 @@ export class SceneManager {
         color: '#2ed573'
       });
 
-      if (this.currentSceneId === 'xiao_mountain') {
-        this._checkMountainTrialProgress();
-      }
+
     }
 
     // C. 场景出口与门禁
@@ -1279,19 +1277,6 @@ export class SceneManager {
       if (doorCfg.targetScene) {
         this.loadScene(doorCfg.targetScene, doorCfg.targetSpawn);
       }
-    }
-  }
-
-  _checkMountainTrialProgress() {
-    if (this.storyManager.isPhaseAtLeast(StoryPhase.PHASE_3_MOUNTAIN_TRAINED)) return;
-
-    if (this.storyManager.isMountainTrialReady()) {
-      this.storyManager.setPhase(
-        StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
-        '灵草已齐、赤尾狼已除！指间黑戒异动，请前往南侧瀑布进入【隐秘溶洞】'
-      );
-    } else {
-      this.storyManager.setObjective(this.storyManager.getMountainTrialObjective());
     }
   }
 

@@ -1,64 +1,55 @@
-# 《斗破苍穹：破茧》- 俯视角动作RPG游戏
+# 《斗破苍穹：破茧》- 俯视角动作 RPG 游戏
 
 > “三十年河东，三十年河西，莫欺少年穷！”
 
 基于天蚕土豆原著《斗破苍穹》改编的 2D 俯视角动作角色扮演游戏（Top-Down Action RPG）。  
-本项目以精简且具备强沉浸感的方式还原萧炎从“斗之力三段”废柴少年，到收服陨落心炎、决战云岚之巅的逆袭成长史。
+当前版本已完成 **第一章：乌坦城篇（完整垂直切片）**——涵盖 **9 大可探索场景**、**9 个主线阶段（Phase 0 ~ 8）**、从“斗之气三段”到“一星斗者”的完整成长与动作战斗闭环。
 
----
+## 📁 项目架构与规范
 
-## 📁 游戏项目架构与规范
-
-为了保证项目的长期可维护性与团队协作标准，项目实行**代码、策划案、剧本文档、美术资产分层管理**：
+项目实行**源码、策划文档、审计报告与自动化测试分层管理**：
 
 ```text
-├── docs/                        # 【游戏设计与策划文档库】
-│   ├── 01_outline/              # 主线大纲与立项书
-│   │   ├── project_charter.md   # 游戏立项愿景、定位与边界
-│   │   └── story_outline.md     # 乌坦城至决战云山全六章剧情大纲
-│   ├── 02_design/               # 系统与数值策划
-│   │   ├── combat_system.md     # 战斗判定、卡肉(Hitstop)、霸体与物理规则
-│   │   ├── skills_table.md      # 斗技成长池与参数表
-│   │   └── alchemy_system.md    # 药老传道与交互控火炼药机制
-│   └── 03_levels/               # 关卡详细策划案
-│       └── stage_01_wutan.md    # 第一关：乌坦城风云（四幕全流程）
+├── docs/                           # 【策划与工程报告】
+│   ├── 01_outline/                 # 立项书与六章主线大纲
+│   ├── 02_design/                  # 战斗、斗技、炼药系统设计文档
+│   ├── 03_levels/                  # 第一章乌坦城篇关卡设计案（含原著/改编标注）
+│   └── reports/                    # T0 源码审计报告与发布验收清单
 │
-├── assets/                      # 【美术、特效与音频资源库】
-│   └── README.md                # 资产导入规范、命名与风格指引
+├── public/assets/                  # 【美术精灵表与立绘资源】
+├── src/                            # 【客户端游戏源码（原生 ESM + Vite + Canvas）】
+│   ├── core/                       # 引擎、相机、输入、地图碰撞、事件总线、存档、剧情状态机
+│   ├── data/                       # 静态配置（skills, enemies, realms, items, recipes, quests）
+│   │   └── scenes/                 # 乌坦城篇 9 大场景生成器（SceneRegistry）
+│   ├── entities/                   # Player / Enemy / Boss / NPC / Prop
+│   ├── systems/                    # SceneManager / Combat / Skill / Alchemy / Cultivation / Inventory / Dialogue / VFX
+│   └── ui/                         # HUD / GameMenu / WorldMap / DamageText
 │
-├── src/                         # 【客户端游戏源码】
-│   ├── core/                    # 内核引擎（循环、摄像机、输入、事件总线）
-│   ├── data/                    # 策划配置驱动表 (skills, enemies, stages)
-│   ├── entities/                # 实体系统（Player, Enemy, Boss, NPC）
-│   ├── systems/                 # 玩法系统（Combat, Skill, Dialogue, Alchemy, Wave）
-│   └── ui/                      # HUD、跳字浮层、模态弹窗
-│
-├── index.html                   # 视口入口
-└── package.json                 # 开发构建与依赖配置 (Vite)
+├── tests/                          # 【Vitest 单元测试套件】
+├── index.html                      # 视口入口
+└── package.json                    # Vite 构建与 Vitest 测试脚本
 ```
 
----
-
-## 🚀 启动与测试指南
+## 🚀 启动、测试与构建
 
 ### 环境要求
-* Node.js (推荐 v18+)
-* 现代浏览器 (Chrome / Edge / Firefox)
+- Node.js (推荐 v18+)
+- 现代浏览器 (Chrome / Edge / Firefox)
 
-### 本地启动
+### 常用命令
 ```bash
-# 1. 安装开发依赖 (首次运行)
+# 1. 安装开发依赖
 npm install
 
-# 2. 启动本地热重载服务器
+# 2. 启动本地热重载开发服务器 (http://localhost:5173)
 npm run dev
 
-# 3. 访问浏览器
-http://localhost:5173
-```
+# 3. 运行 Vitest 自动化单元测试
+npm run test
 
-### 生产环境打包
-```bash
+# 4. 监听模式运行测试
+npm run test:watch
+
+# 5. 生产环境打包 (输出至 dist/)
 npm run build
 ```
-产物将输出至 `dist/` 目录，可直接交付用于 Electron PC 端包装或 Capacitor 移动端封装。
