@@ -54,10 +54,24 @@ export class MapManager {
     const dist = Math.hypot(dx, dy);
 
     if (dist < entity.radius) {
-      const overlap = entity.radius - dist;
       if (dist === 0) {
-        entity.x += overlap;
+        // 实体中心落入障碍矩形内部时，按四边最小穿透轴推出，避免突兀单向横弹
+        const penLeft = Math.abs(entity.x - (rx - halfW));
+        const penRight = Math.abs((rx + halfW) - entity.x);
+        const penTop = Math.abs(entity.y - (ry - halfH));
+        const penBottom = Math.abs((ry + halfH) - entity.y);
+        const minPen = Math.min(penLeft, penRight, penTop, penBottom);
+        if (minPen === penTop) {
+          entity.y = ry - halfH - entity.radius;
+        } else if (minPen === penBottom) {
+          entity.y = ry + halfH + entity.radius;
+        } else if (minPen === penLeft) {
+          entity.x = rx - halfW - entity.radius;
+        } else {
+          entity.x = rx + halfW + entity.radius;
+        }
       } else {
+        const overlap = entity.radius - dist;
         entity.x += (dx / dist) * overlap;
         entity.y += (dy / dist) * overlap;
       }

@@ -203,14 +203,11 @@ export class SceneManager {
       }
     ];
 
-    // 若当前已有对话在播，延后一帧避免覆盖
+    // 若当前已有对话在播，挂起待当前对话结束后由主循环安全拉起（消除 setTimeout 时序竞态）
     if (this.dialogueSystem.isActive) {
-      setTimeout(() => {
-        if (!this.storyManager.hasFlag('fenjue_chosen')) {
-          this.dialogueSystem.start(fenJueDialogues, null, { isCutscene: true });
-        }
-      }, 200);
+      this._pendingFenJueCutscene = fenJueDialogues;
     } else {
+      this._pendingFenJueCutscene = null;
       this.dialogueSystem.start(fenJueDialogues, null, { isCutscene: true });
     }
   }
@@ -706,6 +703,16 @@ export class SceneManager {
   }
 
   update(dt, input) {
+    // 若挂起了《焚诀》抉择过场且当前对话已结束，立即无缝拉起
+    if (this._pendingFenJueCutscene && this.dialogueSystem && !this.dialogueSystem.isActive) {
+      const queued = this._pendingFenJueCutscene;
+      this._pendingFenJueCutscene = null;
+      if (!this.storyManager.hasFlag('fenjue_chosen')) {
+        this.dialogueSystem.start(queued, null, { isCutscene: true });
+        return;
+      }
+    }
+
     // 安全区按 [G] 盘膝打坐吐纳
     if (input.isActionJustPressed('meditate') && this.player && !this.player.isDead && !this.isModalBusy()) {
       if (this.hasActiveHostiles()) {
