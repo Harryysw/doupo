@@ -2668,6 +2668,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  pointer-events: auto;
   z-index: 950;
 }
 #cultivation-modal.hidden { display: none; }
@@ -2722,6 +2723,8 @@ body {
   display: block;
   width: 100%;
   height: auto;
+  pointer-events: auto;
+  touch-action: none;
 }
 .cultivation-bar-wrap {
   display: flex;

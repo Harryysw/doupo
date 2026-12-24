@@ -36,14 +36,15 @@ const SKILL_LORE = {
 
 export class CultivationSystem {
   constructor() {
-    this.modalEl = document.getElementById('cultivation-modal');
-    this.canvas = document.getElementById('cultivation-canvas');
+    const hasDom = typeof document !== 'undefined';
+    this.modalEl = hasDom ? document.getElementById('cultivation-modal') : null;
+    this.canvas = hasDom ? document.getElementById('cultivation-canvas') : null;
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
-    this.titleEl = document.getElementById('cultivation-title');
-    this.tipEl = document.getElementById('cultivation-tip');
-    this.progressFillEl = document.getElementById('cultivation-progress');
-    this.statusEl = document.getElementById('cultivation-status');
-    this.cancelBtn = document.getElementById('cultivation-cancel-btn');
+    this.titleEl = hasDom ? document.getElementById('cultivation-title') : null;
+    this.tipEl = hasDom ? document.getElementById('cultivation-tip') : null;
+    this.progressFillEl = hasDom ? document.getElementById('cultivation-progress') : null;
+    this.statusEl = hasDom ? document.getElementById('cultivation-status') : null;
+    this.cancelBtn = hasDom ? document.getElementById('cultivation-cancel-btn') : null;
 
     this.isActive = false;
     this.isFinished = false;
@@ -68,13 +69,34 @@ export class CultivationSystem {
     this._bindEvents();
   }
 
+  _updateCursorFromClient(clientX, clientY) {
+    if (!this.isActive || !this.canvas) return;
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    const nx = ((clientX - rect.left) / rect.width) * this.w;
+    const ny = ((clientY - rect.top) / rect.height) * this.h;
+    this.cursor.x = Math.max(0, Math.min(this.w, nx));
+    this.cursor.y = Math.max(0, Math.min(this.h, ny));
+  }
+
   _bindEvents() {
-    if (this.canvas) {
-      this.canvas.addEventListener('mousemove', (e) => {
+    if (typeof window !== 'undefined') {
+      const onPointerMove = (e) => {
         if (!this.isActive) return;
-        const rect = this.canvas.getBoundingClientRect();
-        this.cursor.x = ((e.clientX - rect.left) / rect.width) * this.w;
-        this.cursor.y = ((e.clientY - rect.top) / rect.height) * this.h;
+        this._updateCursorFromClient(e.clientX, e.clientY);
+      };
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('keydown', (e) => {
+        if (this.isActive && !this.isFinished && e.code === 'Escape') {
+          e.preventDefault();
+          this.cancel();
+        }
+      });
+    }
+    if (this.canvas) {
+      this.canvas.addEventListener('pointermove', (e) => {
+        this._updateCursorFromClient(e.clientX, e.clientY);
       });
     }
     if (this.cancelBtn) {
