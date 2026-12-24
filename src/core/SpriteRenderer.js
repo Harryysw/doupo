@@ -9,22 +9,28 @@
 // 高精度透明底国风玄幻全身立绘精灵管理器 (支持主角三态切换与全动态2.5D特效)
 // =========================================================================
 const SPRITE_META = {
-  xiaoyan:                 { src: '/assets/sprites/xiaoyan.png',                 naturalDir: 1,  baseHeight: 84, frames: 1 },
-  xiaoyan_front:           { src: '/assets/sprites/xiaoyan_front.png',           naturalDir: 0,  baseHeight: 84, frames: 1 },
-  xiaoyan_back:            { src: '/assets/sprites/xiaoyan_back.png',            naturalDir: 0,  baseHeight: 84, frames: 1 },
-  xiaoyan_run:             { src: '/assets/sprites/xiaoyan_run.png',             naturalDir: 1,  baseHeight: 84, frames: 1 },
-  xiaoyan_walk_side_sheet: { src: '/assets/sprites/xiaoyan_walk_side_sheet.png', naturalDir: 1,  baseHeight: 84, frames: 4 },
-  xiaoyan_walk_down_sheet: { src: '/assets/sprites/xiaoyan_walk_down_sheet.png', naturalDir: 0,  baseHeight: 84, frames: 4 },
-  xiaoyan_walk_up_sheet:   { src: '/assets/sprites/xiaoyan_walk_up_sheet.png',   naturalDir: 0,  baseHeight: 84, frames: 4 },
-  xiaoyan_attack:          { src: '/assets/sprites/xiaoyan_attack.png',          naturalDir: 1,  baseHeight: 88, frames: 1 },
-  xiaoyan_meditate:        { src: '/assets/sprites/xiaoyan_meditate.png',        naturalDir: 1,  baseHeight: 74, frames: 1 },
-  xuner:                   { src: '/assets/sprites/xuner.png',                   naturalDir: 1,  baseHeight: 82, frames: 1 },
-  xiaoyu:                  { src: '/assets/sprites/xiaoyu.png',                  naturalDir: 1,  baseHeight: 84, frames: 1 },
-  yafei:                   { src: '/assets/sprites/yafei.png',                   naturalDir: 1,  baseHeight: 84, frames: 1 },
-  yaolao:                  { src: '/assets/sprites/yaolao.png',                  naturalDir: 1,  baseHeight: 90, frames: 1 },
-  ruolin:                  { src: '/assets/sprites/ruolin.png',                  naturalDir: 1,  baseHeight: 90, frames: 1 },
-  xiaoning:                { src: '/assets/sprites/xiaoning.png',                naturalDir: -1, baseHeight: 84, frames: 1 },
-  liuxi:                   { src: '/assets/sprites/liuxi.png',                   naturalDir: -1, baseHeight: 84, frames: 1 },
+  xiaoyan:                 { src: '/assets/sprites/xiaoyan.png',                 naturalDir: 1,  baseHeight: 76, frames: 1 },
+  xiaoyan_front:           { src: '/assets/sprites/xiaoyan_front.png',           naturalDir: 0,  baseHeight: 76, frames: 1 },
+  xiaoyan_back:            { src: '/assets/sprites/xiaoyan_back.png',            naturalDir: 0,  baseHeight: 76, frames: 1 },
+  xiaoyan_run:             { src: '/assets/sprites/xiaoyan_run.png',             naturalDir: 1,  baseHeight: 76, frames: 1 },
+  xiaoyan_walk_side_sheet: { src: '/assets/sprites/xiaoyan_walk_side_sheet.png', naturalDir: 1,  baseHeight: 76, frames: 4 },
+  xiaoyan_walk_down_sheet: { src: '/assets/sprites/xiaoyan_walk_down_sheet.png', naturalDir: 0,  baseHeight: 76, frames: 4 },
+  xiaoyan_walk_up_sheet:   { src: '/assets/sprites/xiaoyan_walk_up_sheet.png',   naturalDir: 0,  baseHeight: 76, frames: 4 },
+  xiaoyan_attack:          { src: '/assets/sprites/xiaoyan_attack.png',          naturalDir: 1,  baseHeight: 78, frames: 1 },
+  xiaoyan_meditate:        { src: '/assets/sprites/xiaoyan_meditate.png',        naturalDir: 1,  baseHeight: 68, frames: 1 },
+  xuner:                   { src: '/assets/sprites/xuner.png',                   naturalDir: 1,  baseHeight: 74, frames: 1 },
+  xiaomei:                 { src: '/assets/sprites/xiaomei.png',                 naturalDir: 1,  baseHeight: 73, frames: 1 },
+  nalan:                   { src: '/assets/sprites/nalan.png',                   naturalDir: 1,  baseHeight: 75, frames: 1 },
+  xiaoyu:                  { src: '/assets/sprites/xiaoyu.png',                  naturalDir: 1,  baseHeight: 77, frames: 1 },
+  yafei:                   { src: '/assets/sprites/yafei.png',                   naturalDir: 1,  baseHeight: 77, frames: 1 },
+  xiaozhan:                { src: '/assets/sprites/xiaozhan.png',                naturalDir: 1,  baseHeight: 80, frames: 1 },
+  geye:                    { src: '/assets/sprites/geye.png',                    naturalDir: 1,  baseHeight: 78, frames: 1 },
+  jialieao:                { src: '/assets/sprites/jialieao.png',                naturalDir: 1,  baseHeight: 76, frames: 1 },
+  clansman:                { src: '/assets/sprites/clansman.png',                naturalDir: 1,  baseHeight: 75, frames: 1 },
+  yaolao:                  { src: '/assets/sprites/yaolao.png',                  naturalDir: 1,  baseHeight: 82, frames: 1 },
+  ruolin:                  { src: '/assets/sprites/ruolin.png',                  naturalDir: 1,  baseHeight: 80, frames: 1 },
+  xiaoning:                { src: '/assets/sprites/xiaoning.png',                naturalDir: -1, baseHeight: 77, frames: 1 },
+  liuxi:                   { src: '/assets/sprites/liuxi.png',                   naturalDir: -1, baseHeight: 77, frames: 1 },
 };
 
 const _spriteCache = new Map();
@@ -195,16 +201,20 @@ function drawIllustratedSprite(ctx, entry, opts) {
 
   // 4. 攻击刃风由 VFXSystem 统一渲染月牙渐细刀光，不再在人物外画等宽圆弧
 
-  // 5. 格挡/弹反前方斗气盾弧
+  // 5. 格挡/弹反柔光斗气护罩（柔和半透明径向光晕，告别生硬线条）
   if ((pose === 'block' || pose === 'parry') && !isGhost) {
     ctx.save();
-    ctx.translate(0, -18 * s);
+    ctx.translate(0, -drawH * 0.42);
     const isParry = pose === 'parry';
-    ctx.strokeStyle = isParry ? 'rgba(255, 211, 42, 0.95)' : 'rgba(0, 229, 255, 0.85)';
-    ctx.lineWidth = isParry ? 5 : 3.5;
+    const shieldR = (isParry ? 42 : 34) * s;
+    const sg = ctx.createRadialGradient(0, 0, shieldR * 0.2, 0, 0, shieldR);
+    sg.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    sg.addColorStop(0.68, isParry ? 'rgba(255, 211, 42, 0.24)' : 'rgba(0, 229, 255, 0.16)');
+    sg.addColorStop(1, 'rgba(0, 229, 255, 0)');
+    ctx.fillStyle = sg;
     ctx.beginPath();
-    ctx.arc(0, 0, (isParry ? 38 : 30) * s, facingAngle - 0.72, facingAngle + 0.72);
-    ctx.stroke();
+    ctx.arc(0, 0, shieldR, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 

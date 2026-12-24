@@ -77,6 +77,12 @@ export class NPC extends Entity {
       else if (idLower.includes('ruolin') || (this.name || '').includes('若琳')) { nRobe = '#1b6ca8'; nDark = '#12466e'; nTrim = '#81ecec'; nWeapon = 'water_ribbon'; spriteKey = 'ruolin'; }
       else if (idLower.includes('xiaoning') || (this.name || '').includes('萧宁')) { nRobe = '#3c2468'; nDark = '#261645'; nTrim = '#d1d8e0'; nWeapon = 'fists_wood'; spriteKey = 'xiaoning'; }
       else if (idLower.includes('liuxi') || (this.name || '').includes('柳席')) { nRobe = '#3a1b4a'; nDark = '#251030'; nTrim = '#c56cf0'; nWeapon = 'poison_censer'; spriteKey = 'liuxi'; }
+      else if (idLower.includes('nalan') || (this.name || '').includes('纳兰')) { spriteKey = 'nalan'; }
+      else if (idLower.includes('xiaomei') || (this.name || '').includes('萧媚')) { spriteKey = 'xiaomei'; }
+      else if (idLower.includes('xiaozhan') || (this.name || '').includes('萧战')) { spriteKey = 'xiaozhan'; }
+      else if (idLower.includes('geye') || (this.name || '').includes('葛叶')) { spriteKey = 'geye'; }
+      else if (idLower.includes('jialieao') || (this.name || '').includes('加列奥')) { spriteKey = 'jialieao'; }
+      else { spriteKey = 'clansman'; }
       this._hasSprite = Boolean(spriteKey);
 
       drawCharacterModel(ctx, {
@@ -101,7 +107,7 @@ export class NPC extends Entity {
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
     ctx.shadowBlur = 4;
-    const labelOffset = this._hasSprite ? 78 : (this.radius + 28);
+    const labelOffset = this._hasSprite ? 72 : (this.radius + 28);
     ctx.fillText(this.name, this.x, this.y - labelOffset);
 
     // 动态风评议论气泡（路过自动浮现，营造活着的乌坦城）

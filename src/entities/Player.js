@@ -677,7 +677,7 @@ export class Player extends Entity {
         }
       }
 
-      // 9b. 按住左键超过 0.18s 进入蓄力态，满 0.42s 松开（或满 0.78s 自动释放）打出蓄力重劈/破风拳
+      // 9b. 按住左键超过 0.18s 进入蓄力态，满 0.42s 松开（或满 0.78s 自动释放）打出蓄力重劈/碎石掌
       if (input.mouse.leftDown) {
         this.chargeTimer += dt;
         if (this.chargeTimer >= 0.18) {
@@ -781,7 +781,7 @@ export class Player extends Entity {
     globalEvents.emit('spawnDamageText', {
       x: this.x,
       y: this.y - 30,
-      text: isWielding ? '玄重尺·崩山劈!' : '寸劲·破风拳!',
+      text: isWielding ? '玄重尺·重劈!' : '碎石掌·蓄力!',
       color: isWielding ? '#ffa502' : '#70a1ff',
       size: 16
     });
@@ -1000,15 +1000,7 @@ export class Player extends Entity {
       ctx.stroke();
     }
 
-    // 右键斗气格挡护盾弧 / 完美弹反金芒
-    if (this.isBlocking || this.parryWindowTimer > 0) {
-      const isParryFlash = this.parryWindowTimer > 0;
-      ctx.strokeStyle = isParryFlash ? '#ffd32a' : 'rgba(0, 240, 255, 0.85)';
-      ctx.lineWidth = isParryFlash ? 5 : 3.5;
-      ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius + 9, this.aimAngle - Math.PI * 0.45, this.aimAngle + Math.PI * 0.45);
-      ctx.stroke();
-    }
+    // 格挡与弹反斗气护罩已交由 SpriteRenderer 柔和径向光晕绘制，移除生硬线条
 
     // 脚底迈步扬尘粒子
     for (const d of this.stepDust) {
