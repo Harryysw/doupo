@@ -118,33 +118,6 @@ export function getXiaoPlazaScene(storyManager) {
       ]
     });
 
-    if (bathDone) {
-      npcs.push({
-        id: 'xiaoyu_plaza',
-        name: '萧玉（羞恼未消）',
-        avatar: '玉',
-        avatarBg: '#e17055',
-        color: '#e17055',
-        x: 315,
-        y: -185,
-        promptText: '硬着头皮搭话',
-        ambientBubble: '那小混蛋的眼神……真是气死我了！',
-        dialogues: [
-          {
-            speaker: '萧玉',
-            avatar: '玉',
-            avatarBg: '#e17055',
-            text: '【换好一袭收腰高叉绯红劲装，正抱臂立在廊下透气，修长双腿在长靴衬托下格外惹眼。见你走来，她耳尖瞬间又染上一层薄红，俏脸一沉】“你还敢往我面前凑？别以为刚回族我就不敢收拾你——等成人礼大比上，看你是不是还只会躲在薰儿背后！”'
-          },
-          {
-            speaker: '萧炎',
-            avatar: '炎',
-            avatarBg: '#ff4757',
-            text: '【轻咳一声移开目光，嘴角却忍不住微微一扬】“表姐放心，这次大比……一定不会让你失望。”'
-          }
-        ]
-      });
-    }
   } else {
     npcs.push({
       id: 'test_stone_prologue',
@@ -321,6 +294,33 @@ export function getXiaoPlazaScene(storyManager) {
         }
       ]
     });
+    if (bathDone) {
+      npcs.push({
+        id: 'xiaoyu_plaza',
+        name: '萧玉（羞恼未消）',
+        avatar: '玉',
+        avatarBg: '#e17055',
+        color: '#e17055',
+        x: 315,
+        y: -185,
+        promptText: '硬着头皮搭话',
+        ambientBubble: '那小混蛋的眼神……真是气死我了！',
+        dialogues: [
+          {
+            speaker: '萧玉',
+            avatar: '玉',
+            avatarBg: '#e17055',
+            text: '【换好一袭收腰高叉绯红劲装，正抱臂立在廊下透气，修长双腿在长靴衬托下格外惹眼。见你走来，她耳尖瞬间又染上一层薄红，俏脸一沉】“你还敢往我面前凑？别以为刚回族我就不敢收拾你——等成人礼大比上，看你是不是还只会躲在薰儿背后！”'
+          },
+          {
+            speaker: '萧炎',
+            avatar: '炎',
+            avatarBg: '#ff4757',
+            text: '【轻咳一声移开目光，嘴角却忍不住微微一扬】“表姐放心，这次大比……一定不会让你失望。”'
+          }
+        ]
+      });
+    }
   }
 
   npcs.push({
