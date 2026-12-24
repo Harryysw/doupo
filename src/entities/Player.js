@@ -100,8 +100,9 @@ export class Player extends Entity {
     this.comboIndex = 0;
     this.comboResetTimer = 0;
     this.animSwingTimer = 0;
-    this.animSwingDuration = 0.24;
+    this.animSwingDuration = 0.28;
     this.animComboStep = 0;
+    this.animAttackStyle = 'combo_1';
     this.parryFlashTimer = 0;
     this.dashAfterimages = [];
     this.stepDust = [];
@@ -726,13 +727,21 @@ export class Player extends Entity {
     });
   }
 
+  playSkillAnimation(style, duration = 0.38) {
+    this.animAttackStyle = style;
+    this.animSwingDuration = duration;
+    this.animSwingTimer = duration;
+    this.combatFaceTimer = Math.max(this.combatFaceTimer || 0, duration + 0.16);
+  }
+
   _performBasicAttack() {
     const cfg = SkillsConfig.attack;
     const step = cfg.steps[this.comboIndex];
     this.cooldowns.attack = cfg.cooldown;
-    this.animSwingDuration = 0.22;
-    this.animSwingTimer = 0.22;
+    this.animSwingDuration = 0.28;
+    this.animSwingTimer = 0.28;
     this.animComboStep = this.comboIndex;
+    this.animAttackStyle = ['combo_1', 'combo_2', 'combo_3'][this.comboIndex] || 'combo_1';
 
     if (step.lunge) {
       this.applyImpulse(Math.cos(this.aimAngle) * step.lunge, Math.sin(this.aimAngle) * step.lunge);
@@ -753,9 +762,10 @@ export class Player extends Entity {
   _performChargedAttack() {
     const isWielding = this.hasHeavyRuler && this.heavyRulerMode === 'wield';
     this.cooldowns.attack = 0.42;
-    this.animSwingDuration = 0.30;
-    this.animSwingTimer = 0.30;
+    this.animSwingDuration = 0.38;
+    this.animSwingTimer = 0.38;
     this.animComboStep = 2;
+    this.animAttackStyle = 'heavy';
     this.iFrameTimer = Math.max(this.iFrameTimer, isWielding ? 0.18 : 0.10);
     this.applyImpulse(Math.cos(this.aimAngle) * 260, Math.sin(this.aimAngle) * 260);
 
@@ -790,9 +800,10 @@ export class Player extends Entity {
   _performParryCounter() {
     const isWielding = this.hasHeavyRuler && this.heavyRulerMode === 'wield';
     this.cooldowns.attack = 0.35;
-    this.animSwingDuration = 0.28;
-    this.animSwingTimer = 0.28;
+    this.animSwingDuration = 0.34;
+    this.animSwingTimer = 0.34;
     this.animComboStep = 2;
+    this.animAttackStyle = 'parry';
     this.iFrameTimer = Math.max(this.iFrameTimer, 0.22);
     this.applyImpulse(Math.cos(this.aimAngle) * 320, Math.sin(this.aimAngle) * 320);
 
@@ -1100,6 +1111,7 @@ export class Player extends Entity {
       pose,
       poseProgress,
       comboStep: this.animComboStep,
+      attackStyle: this.animAttackStyle,
       auraColor: this.parryCounterReadyTimer > 0
         ? 'rgba(255, 211, 42, 0.85)'
         : (this.isCharging && this.chargeTimer >= 0.42 ? 'rgba(255, 159, 26, 0.9)' : null)

@@ -27,6 +27,19 @@ const SPRITE_META = {
   xiaoyan_bare_walk_up_sheet:   { src: '/assets/sprites/xiaoyan_bare_walk_up_sheet.png',   naturalDir: 0,  baseHeight: 76, frames: 4 },
   xiaoyan_bare_attack:          { src: '/assets/sprites/xiaoyan_bare_attack.png',          naturalDir: 1,  baseHeight: 78, frames: 1 },
   xiaoyan_bare_meditate:        { src: '/assets/sprites/xiaoyan_bare_meditate.png',        naturalDir: 1,  baseHeight: 68, frames: 1 },
+  xiaoyan_run_side_sheet:       { src: '/assets/sprites/xiaoyan_run_side_sheet.png',       naturalDir: 1,  baseHeight: 76, frames: 4 },
+  xiaoyan_run_down_sheet:       { src: '/assets/sprites/xiaoyan_run_down_sheet.png',       naturalDir: 0,  baseHeight: 76, frames: 4 },
+  xiaoyan_run_up_sheet:         { src: '/assets/sprites/xiaoyan_run_up_sheet.png',         naturalDir: 0,  baseHeight: 76, frames: 4 },
+  xiaoyan_bare_run_side_sheet:  { src: '/assets/sprites/xiaoyan_bare_run_side_sheet.png',  naturalDir: 1,  baseHeight: 76, frames: 4 },
+  xiaoyan_bare_run_down_sheet:  { src: '/assets/sprites/xiaoyan_bare_run_down_sheet.png',  naturalDir: 0,  baseHeight: 76, frames: 4 },
+  xiaoyan_bare_run_up_sheet:    { src: '/assets/sprites/xiaoyan_bare_run_up_sheet.png',    naturalDir: 0,  baseHeight: 76, frames: 4 },
+  xiaoyan_bare_combo_1_sheet:   { src: '/assets/sprites/xiaoyan_bare_combo_1_sheet.png',   naturalDir: 1,  baseHeight: 80, frames: 4, mode: 'oneshot' },
+  xiaoyan_bare_combo_2_sheet:   { src: '/assets/sprites/xiaoyan_bare_combo_2_sheet.png',   naturalDir: 1,  baseHeight: 82, frames: 4, mode: 'oneshot' },
+  xiaoyan_bare_combo_3_sheet:   { src: '/assets/sprites/xiaoyan_bare_combo_3_sheet.png',   naturalDir: 1,  baseHeight: 82, frames: 4, mode: 'oneshot' },
+  xiaoyan_bare_skill_q_sheet:   { src: '/assets/sprites/xiaoyan_bare_skill_q_sheet.png',   naturalDir: 1,  baseHeight: 82, frames: 4, mode: 'oneshot' },
+  xiaoyan_bare_skill_r_sheet:   { src: '/assets/sprites/xiaoyan_bare_skill_r_sheet.png',   naturalDir: 1,  baseHeight: 82, frames: 4, mode: 'oneshot' },
+  xiaoyan_ruler_slash_1_sheet:  { src: '/assets/sprites/xiaoyan_ruler_slash_1_sheet.png',  naturalDir: 1,  baseHeight: 84, frames: 4, mode: 'oneshot' },
+  xiaoyan_ruler_slash_2_sheet:  { src: '/assets/sprites/xiaoyan_ruler_slash_2_sheet.png',  naturalDir: 1,  baseHeight: 90, frames: 4, mode: 'oneshot' },
   xuner:                   { src: '/assets/sprites/xuner.png',                   naturalDir: 1,  baseHeight: 74, frames: 1 },
   xiaomei:                 { src: '/assets/sprites/xiaomei.png',                 naturalDir: 1,  baseHeight: 73, frames: 1 },
   nalan:                   { src: '/assets/sprites/nalan.png',                   naturalDir: 1,  baseHeight: 75, frames: 1 },
@@ -95,12 +108,14 @@ function drawIllustratedSprite(ctx, entry, opts) {
     sy = 1 - breath * 0.015;
   } else if (pose === 'attack') {
     const lunge = Math.sin(poseProgress * Math.PI);
-    offsetX = Math.cos(facingAngle) * lunge * 11 * s;
-    offsetY += Math.sin(facingAngle) * lunge * 4 * s - lunge * 3;
-    const stepTilt = comboStep === 0 ? 0.14 : (comboStep === 1 ? -0.10 : 0.22);
-    rot = dir * stepTilt * lunge;
-    sx = 1 + lunge * 0.09;
-    sy = 1 - lunge * 0.05;
+    offsetX = Math.cos(facingAngle) * lunge * (frameCount > 1 ? 8 : 11) * s;
+    offsetY += Math.sin(facingAngle) * lunge * 3.5 * s;
+    if (frameCount <= 1) {
+      const stepTilt = comboStep === 0 ? 0.14 : (comboStep === 1 ? -0.10 : 0.22);
+      rot = dir * stepTilt * lunge;
+      sx = 1 + lunge * 0.09;
+      sy = 1 - lunge * 0.05;
+    }
   } else if (pose === 'charge') {
     const p = Math.min(1, poseProgress);
     const tremor = Math.sin(t * 42) * 1.4 * p;
@@ -198,8 +213,18 @@ function drawIllustratedSprite(ctx, entry, opts) {
   }
 
   if (frameCount > 1) {
-    const fps = isSprinting ? 10.5 : 7.5;
-    const frameIdx = Math.floor(t * fps) % frameCount;
+    let frameIdx = 0;
+    if (meta.mode === 'oneshot') {
+      if (pose === 'charge') {
+        frameIdx = 0;
+      } else {
+        const clamped = Math.max(0, Math.min(0.999, poseProgress));
+        frameIdx = Math.min(frameCount - 1, Math.floor(clamped * frameCount));
+      }
+    } else {
+      const fps = isSprinting ? 13.0 : 10.0;
+      frameIdx = Math.floor(t * fps) % frameCount;
+    }
     const srcX = Math.floor(frameIdx * frameW);
     ctx.drawImage(img, srcX, 0, frameW, img.naturalHeight, -drawW * 0.5, -drawH, drawW, drawH);
   } else {
@@ -258,13 +283,30 @@ export function drawCharacterModel(ctx, opts) {
       if (opts.pose === 'meditate') {
         resolvedKey = `${prefix}_meditate`;
       } else if (opts.pose === 'attack' || opts.pose === 'charge' || opts.pose === 'parry') {
-        resolvedKey = isWieldingRuler ? 'xiaoyan_attack' : 'xiaoyan_bare_attack';
+        const style = opts.attackStyle || 'combo_1';
+        if (style === 'skill_q') {
+          resolvedKey = 'xiaoyan_bare_skill_q_sheet';
+        } else if (style === 'skill_r') {
+          resolvedKey = 'xiaoyan_bare_skill_r_sheet';
+        } else if (isWieldingRuler) {
+          resolvedKey = (style === 'heavy' || style === 'parry' || opts.comboStep === 2)
+            ? 'xiaoyan_ruler_slash_2_sheet'
+            : 'xiaoyan_ruler_slash_1_sheet';
+        } else {
+          if (style === 'skill_e' || style === 'heavy' || style === 'parry' || opts.comboStep === 2) {
+            resolvedKey = 'xiaoyan_bare_combo_3_sheet';
+          } else if (style === 'combo_2' || opts.comboStep === 1) {
+            resolvedKey = 'xiaoyan_bare_combo_2_sheet';
+          } else {
+            resolvedKey = 'xiaoyan_bare_combo_1_sheet';
+          }
+        }
       } else if (opts.pose === 'dash') {
         resolvedKey = `${prefix}_run`;
       } else if (opts.isMoving) {
-        if (sinA < -0.58) resolvedKey = `${prefix}_walk_up_sheet`;
-        else if (sinA > 0.58) resolvedKey = `${prefix}_walk_down_sheet`;
-        else resolvedKey = `${prefix}_walk_side_sheet`;
+        if (sinA < -0.58) resolvedKey = `${prefix}_run_up_sheet`;
+        else if (sinA > 0.58) resolvedKey = `${prefix}_run_down_sheet`;
+        else resolvedKey = `${prefix}_run_side_sheet`;
       } else if (sinA < -0.58) {
         resolvedKey = `${prefix}_back`;
       } else if (sinA > 0.58) {

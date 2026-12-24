@@ -69,6 +69,9 @@ export class SkillSystem {
 
     if (this.player.isMeditating) this.player.stopMeditating();
     this.player.cooldowns.q = cfg.cooldown;
+    if (typeof this.player.playSkillAnimation === 'function') {
+      this.player.playSkillAnimation('skill_q', 0.38);
+    }
     globalEvents.emit('skillCast', { skillId: 'q', duration: cfg.cooldown });
 
     const mult = this.player.getEffectiveAttackMult();
@@ -142,6 +145,9 @@ export class SkillSystem {
     const tickMult = mastery.tier >= 3 ? 1.35 : 1.0;
 
     this.player.cooldowns.e = cfg.cooldown;
+    if (typeof this.player.playSkillAnimation === 'function') {
+      this.player.playSkillAnimation('skill_e', 0.42);
+    }
     globalEvents.emit('skillCast', { skillId: 'e', duration: cfg.cooldown });
 
     const mult = this.player.getEffectiveAttackMult();
@@ -237,6 +243,9 @@ export class SkillSystem {
     if (!this._tryPayDouqi(cfg.douqiCost)) return;
 
     if (this.player.isMeditating) this.player.stopMeditating();
+    if (typeof this.player.playSkillAnimation === 'function') {
+      this.player.playSkillAnimation('skill_r', 0.40);
+    }
     const mastery = this.player.getSkillMastery('r');
     const range = cfg.range + (mastery.tier >= 2 ? 40 : 0);
     const knockback = cfg.knockback + (mastery.tier >= 2 ? 80 : 0);
