@@ -10,6 +10,7 @@ export function getXiaoMountainScene(storyManager) {
   const isDungeonCleared = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_7_DUNGEON_CLEARED) : false;
   const borrowedFromXuner = storyManager ? storyManager.hasFlag('borrowed_from_xuner') : false;
   const borrowPromise = storyManager ? storyManager.hasFlag('xuner_borrow_promise') : false;
+  const boughtLiquidHerbs = storyManager ? storyManager.hasFlag('bought_liquid_herbs') : false;
 
   const xunerDialogues = hasMetYaoLao && !borrowedFromXuner
     ? [
@@ -28,7 +29,7 @@ export function getXiaoMountainScene(storyManager) {
                   speaker: '萧薰儿',
                   avatar: '薰',
                   avatarBg: '#2ed573',
-                  text: '【掩唇轻笑，收下你认真的模样】“萧炎哥哥还是这么要强呢。好呀，这笔账薰儿记下了，南面瀑布后的溶洞清静隐蔽，正适合静修呢。”'
+                  text: '【掩唇轻笑，收下你认真的模样】“萧炎哥哥还是这么要强呢。好呀，这笔账薰儿记下了——乌坦城坊市的百草药材铺药材最全，买齐灵材后再回南面瀑布后的溶洞静修吧！”'
                 }
               ]
             },
@@ -41,7 +42,7 @@ export function getXiaoMountainScene(storyManager) {
                   speaker: '萧薰儿',
                   avatar: '薰',
                   avatarBg: '#2ed573',
-                  text: '【美眸弯成月牙，耳尖微红】“薰儿不要什么十倍利息，只要萧炎哥哥平平安安、早日站在大陆巅峰便好。”'
+                  text: '【美眸弯成月牙，耳尖微红】“薰儿不要什么十倍利息，只要萧炎哥哥平平安安便好。快去乌坦城坊市买齐药材，再回南面瀑布后的溶洞静修吧！”'
                 }
               ]
             }
@@ -60,9 +61,11 @@ export function getXiaoMountainScene(storyManager) {
               : isAlchemyDone
                 ? '“萧炎哥哥气息沉稳了好多呢！乌坦城坊市鱼龙混杂，外出采买与寄拍时记得披好黑袍、万事小心哦。”'
                 : hasMetYaoLao
-                  ? (borrowPromise
-                    ? '【眉眼弯弯，轻声叮嘱】“钱袋收好啦，萧炎哥哥可别忘了答应薰儿的话——平平安安便好。南面瀑布后的溶洞清静隐蔽，也可以在这后山按 [G] 打坐、挥拳练桩哦。”'
-                    : '【浅笑收起那张字迹遒劲的借条】“钱袋收好啦，借条薰儿也替你收着呢。南面瀑布后的溶洞清静隐蔽，也可以随时在这后山按 [G] 打坐吐纳、挥拳练桩哦。”')
+                  ? (boughtLiquidHerbs
+                    ? '【眉眼弯弯，轻声叮嘱】“药材都买齐啦？南面瀑布后的溶洞清静隐蔽，快进去静修吧，薰儿替你守着山道呢。”'
+                    : (borrowPromise
+                      ? '【眉眼弯弯，轻声叮嘱】“钱袋收好啦，从北面山道打开舆图（或回广场走南大门）就能去【乌坦城坊市·百草药材铺】采买药材，买齐后再回瀑布溶洞静修哦。”'
+                      : '【浅笑收起那张字迹遒劲的借条】“钱袋收好啦，借条薰儿也替你收着呢。快从北面山道前往【乌坦城坊市·百草药材铺】买齐药材，再回瀑布溶洞静修吧。”'))
                   : '“大厅里退婚的血书，薰儿都听说了。萧炎哥哥一身傲骨，那纳兰嫣然日后定会悔断肝肠！”'
         }
       ];
@@ -203,7 +206,7 @@ export function getXiaoMountainScene(storyManager) {
           avatar: '药',
           avatarBg: '#3742fa',
           focusPos: { x: 0, y: 420 },
-          text: '“好徒儿！你天生木中带火，是绝佳炼药苗子。南边瀑布后有座隐秘溶洞，为师给你开好【筑基灵液】方子（紫叶兰草、洗髓花、一阶木系魔核），先跟旁边那小妮子凑点药材钱，再随我去洞里炼液重铸经脉！”'
+          text: '“好徒儿！你天生木中带火，是绝佳炼药苗子。为师给你开好【筑基灵液】方子（紫叶兰草、洗髓花、一阶木系魔核）——先找旁边那小妮子凑 100 金币，再去【乌坦城坊市·百草药材铺】买齐三味灵材，最后回南边瀑布后的溶洞，由为师开炉炼液！”'
         }
       ]
     } : null

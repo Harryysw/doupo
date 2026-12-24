@@ -16,6 +16,8 @@ export function getXiaoCaveScene(storyManager) {
   const boughtIronPlate = storyManager ? storyManager.hasFlag('bought_iron_plate') : false;
   const ningxueDelivered = storyManager ? storyManager.hasFlag('ningxue_delivered') : false;
   const qiPillRefined = storyManager ? storyManager.hasFlag('qi_pill_refined') : false;
+  const borrowedFromXuner = storyManager ? storyManager.hasFlag('borrowed_from_xuner') : false;
+  const hasLiquidHerbs = storyManager ? storyManager.hasFlag('bought_liquid_herbs') : false;
 
   const needQiPill = isArenaWon && !isDouZhe;
 
@@ -40,7 +42,7 @@ export function getXiaoCaveScene(storyManager) {
         y: -110,
         promptText: needQiPill
           ? (qiPillRefined ? '询问聚气散服法' : '请老师亲炼四品【聚气散】')
-          : '请教修炼要诀',
+          : (!isAlchemyDone && !hasLiquidHerbs ? '询问筑基灵液药材' : '请教修炼要诀'),
         isQuestTarget: needQiPill && !qiPillRefined,
         ambientBubble: needQiPill
           ? (qiPillRefined ? '快服下聚气散凝气成旋！' : '达到九段便来找为师炼【聚气散】！')
@@ -54,7 +56,9 @@ export function getXiaoCaveScene(storyManager) {
                   ? (boughtIronPlate ? '玄阶斗技到手，赴演武台扬名吧！' : '别忘了去坊市地摊淘那块黑铁片！')
                   : isAlchemyDone
                     ? '多去坊市地摊转转，再去拍卖场寄拍！'
-                    : '看好了，为师亲手开炉炼液！',
+                    : (hasLiquidHerbs
+                      ? '药材齐了，看好了为师开炉炼液！'
+                      : (borrowedFromXuner ? '快去乌坦坊市百草药材铺买药！' : '先找薰儿借钱，再去坊市买药！')),
         dialogues: [
           {
             speaker: '药老',
@@ -74,7 +78,11 @@ export function getXiaoCaveScene(storyManager) {
                       : '“拍卖场的事已办妥，不过乌坦城街道西侧那个古玩地摊上还有块暗藏玄阶斗技的【神秘黑铁片】，花 20 金币淘下来再去成人礼演武台，稳操胜券！”')
                     : isAlchemyDone
                       ? '“炎儿，纳戒里备好了两瓶【筑基灵液】，先浸泡淬体并按 [G] 打坐冲击斗之气七段！等进了乌坦坊市，别光顾着去拍卖场——多留意路边古玩地摊，顺便再去米特尔拍卖场寄拍灵液！”'
-                      : '“退后几步看仔细了，为师今日便让你见识见识何为炼药术！”'
+                      : (hasLiquidHerbs
+                        ? '“退后几步看仔细了，为师今日便让你见识见识何为炼药术！”'
+                        : (borrowedFromXuner
+                          ? '“银两既已筹妥，怎么空着手就进洞了？巧妇难为无米之炊啊！快返回后山出城（或走萧家广场南大门）去【乌坦城坊市·百草药材铺】，花 80 金币买齐紫叶兰草、洗髓花与一阶木系魔核，再回溶洞找为师开炉炼液！”'
+                          : '“巧妇难为无米之炊啊臭小子！炼制【筑基灵液】需紫叶兰草、洗髓花与一阶木系魔核三味灵材。先回后山找萧薰儿借 100 金币，再赴【乌坦城坊市·百草药材铺】把药买齐，最后回溶洞开炉！”'))
           }
         ]
       }
@@ -103,7 +111,7 @@ export function getXiaoCaveScene(storyManager) {
     ],
     props: [],
     spawns: [],
-    onEnterCutscene: !isAlchemyDone ? {
+    onEnterCutscene: (!isAlchemyDone && hasLiquidHerbs) ? {
       onCompleteAction: 'yaoLaoRefinesLiquid',
       dialogues: [
         {

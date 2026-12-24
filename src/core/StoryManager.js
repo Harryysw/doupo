@@ -8,8 +8,8 @@ export const StoryPhase = {
   PHASE_0_PROLOGUE: 0,        // 开局：魔石碑前测验，族人讥讽，萧媚冷落
   PHASE_1_DIVORCE: 1,         // 正堂：纳兰退婚大戏，血书休书
   PHASE_2_POST_DIVORCE: 2,    // 退婚落幕：纳兰离去，独自前往后山宣泄并初遇药老拜师
-  PHASE_3_MOUNTAIN_TRAINED: 3,// 后山已拜师：瀑布溶洞开启，控火炼制筑基灵液
-  PHASE_4_ALCHEMY_SUCCESS: 4, // 溶洞：筑基灵液出炉，突破斗之气七段，坊市开启
+  PHASE_3_MOUNTAIN_TRAINED: 3,// 后山已拜师：借钱、赴乌坦坊市买齐三味药材，再回溶洞炼制筑基灵液
+  PHASE_4_ALCHEMY_SUCCESS: 4, // 溶洞：筑基灵液出炉，突破斗之气五~七段，米特尔拍卖行开启
   PHASE_5_MARKET_TRADED: 5,   // 坊市：与雅妃交易完成，演武场开启
   PHASE_6_ARENA_VICTORY: 6,   // 演武：验真并击败萧宁，突破九段，暗牢开启
   PHASE_7_DUNGEON_CLEARED: 7, // 加列别院已破：暗夜斩柳席与斗皇凌影震慑加列毕，晋升一星斗者，开启迦南学院招生
@@ -92,7 +92,10 @@ export class StoryManager {
       case StoryPhase.PHASE_0_PROLOGUE: return 'xiao_plaza';
       case StoryPhase.PHASE_1_DIVORCE: return 'xiao_hall';
       case StoryPhase.PHASE_2_POST_DIVORCE: return 'xiao_mountain';
-      case StoryPhase.PHASE_3_MOUNTAIN_TRAINED: return 'xiao_cave';
+      case StoryPhase.PHASE_3_MOUNTAIN_TRAINED:
+        if (!this.hasFlag('borrowed_from_xuner')) return 'xiao_mountain';
+        if (!this.hasFlag('bought_liquid_herbs')) return 'wutan_street';
+        return 'xiao_cave';
       case StoryPhase.PHASE_4_ALCHEMY_SUCCESS: return 'wutan_auction';
       case StoryPhase.PHASE_5_MARKET_TRADED: return 'xiao_arena';
       case StoryPhase.PHASE_6_ARENA_VICTORY: return 'jialie_dungeon';
@@ -111,8 +114,8 @@ export class StoryManager {
       case 'xiao_mountain':
         return this.isPhaseAtLeast(StoryPhase.PHASE_2_POST_DIVORCE);
       case 'xiao_cave':
-        return this.isPhaseAtLeast(StoryPhase.PHASE_3_MOUNTAIN_TRAINED);
       case 'wutan_street':
+        return this.isPhaseAtLeast(StoryPhase.PHASE_3_MOUNTAIN_TRAINED);
       case 'wutan_auction':
         return this.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS);
       case 'xiao_arena':

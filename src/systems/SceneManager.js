@@ -245,6 +245,9 @@ export class SceneManager {
         }
         const bondDelta = action === 'borrowPromise' ? 15 : 8;
         this.player.addBond('xuner', bondDelta);
+        this.storyManager.setObjective(
+          '已向薰儿借得 100 金币！前往【乌坦城坊市·百草药材铺】买齐紫叶兰草、洗髓花、一阶木系魔核'
+        );
         globalEvents.emit('spawnDamageText', {
           x: this.player.x,
           y: this.player.y - 28,
@@ -594,7 +597,7 @@ export class SceneManager {
     if (action === 'meetYaoLaoInMountain' && this.storyManager.isPhase(StoryPhase.PHASE_2_POST_DIVORCE)) {
       this.storyManager.setPhase(
         StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
-        '已拜药老为师！可先找薰儿筹措第一副药材资金，再前往南侧瀑布进入【隐秘溶洞】'
+        '已拜药老为师！先找后山【萧薰儿】借 100 金币，再赴【乌坦城坊市·百草药材铺】买齐三味筑基灵材'
       );
       this._refreshCurrentScene();
       this._autoSave();
@@ -774,7 +777,92 @@ export class SceneManager {
     if (interact.type === 'npc') {
       const npc = interact.target;
 
-      // 1. 乌坦坊市地摊：20 金币淘【神秘黑铁片】领悟玄阶低级【吸掌】+ 药老顺势亲授【吹火掌】组成【吸吐对冲】
+      // 0. 乌坦坊市·百草药材铺：购买第一副【筑基灵液】三味灵材（80 金币），后续支持补购炼药草药
+      if (npc.id === 'herb_merchant_street') {
+        const alreadyBought = this.storyManager.hasFlag('bought_liquid_herbs');
+        if (!alreadyBought) {
+          if (!this.inventorySystem.spendCoins(80)) {
+            this.dialogueSystem.start([
+              {
+                speaker: '百草药材铺掌柜',
+                avatar: '药',
+                avatarBg: '#16a085',
+                text: '“客官，紫叶兰草、洗髓花再加一枚一阶木系魔核，三味齐配诚惠 80 金币，少一文钱可拿不走呀。”'
+              },
+              {
+                speaker: '药老',
+                avatar: '药',
+                avatarBg: '#3742fa',
+                text: '“炎儿，手头金币不够的话，先回【萧家后山】找萧薰儿借 100 金币（或砸开路边木箱凑齐）再来采购吧！”'
+              }
+            ]);
+            return;
+          }
+          this.storyManager.addFlag('bought_liquid_herbs');
+          this.inventorySystem.addItem('herb_ziye', 1, false);
+          this.inventorySystem.addItem('herb_xisui', 1, false);
+          this.inventorySystem.addItem('wood_core_1', 1, false);
+          this.storyManager.setObjective(
+            '已买齐三味筑基灵材！返回【萧家后山·瀑布隐秘溶洞】请药老开炉炼制【筑基灵液】'
+          );
+          const ironHint = this.storyManager.hasFlag('bought_iron_plate')
+            ? '眼下药材与黑铁片俱全，快回萧家后山【瀑布隐秘溶洞】，为师亲手开炉为你炼制第一炉【筑基灵液】！'
+            : '兜里若还剩 20 金币，不妨顺手把西侧地摊那块【神秘黑铁片】淘下来，再回萧家后山【瀑布隐秘溶洞】，由为师开炉炼制【筑基灵液】！';
+          this.dialogueSystem.start(
+            [
+              {
+                speaker: '百草药材铺掌柜',
+                avatar: '药',
+                avatarBg: '#16a085',
+                text: '“好嘞，收您 80 金币！这紫叶兰草、洗髓花与一阶木系魔核都是今早刚进的新鲜货，客官拿好！”'
+              },
+              {
+                speaker: '药老',
+                avatar: '药',
+                avatarBg: '#3742fa',
+                text: `“成色不错，三味主辅药材与魔核都齐活了！${ironHint}”`
+              },
+              {
+                speaker: '系统提示',
+                avatar: '★',
+                avatarBg: '#16a085',
+                text: '【灵材备齐】获得【紫叶兰草×1、洗髓花×1、一阶木系魔核×1】！请返回【瀑布隐秘溶洞】炼制【筑基灵液】！'
+              }
+            ],
+            () => {
+              this._refreshCurrentScene();
+              this._autoSave();
+            },
+            { isCutscene: true }
+          );
+          return;
+        }
+        // 已买过首副筑基灵材后，提供常规草药补给（40 金币 = 紫叶兰草×1 + 洗髓花×1）
+        if (!this.inventorySystem.spendCoins(40)) {
+          this.dialogueSystem.start([
+            {
+              speaker: '百草药材铺掌柜',
+              avatar: '药',
+              avatarBg: '#16a085',
+              text: '“紫叶兰草配洗髓花一份 40 金币，客官备齐金币随时来取！”'
+            }
+          ]);
+          return;
+        }
+        this.inventorySystem.addItem('herb_ziye', 1, false);
+        this.inventorySystem.addItem('herb_xisui', 1, false);
+        globalEvents.emit('spawnDamageText', {
+          x: this.player.x,
+          y: this.player.y - 26,
+          text: '-40🪙 购得【紫叶兰草×1 + 洗髓花×1】',
+          color: '#1abc9c',
+          size: 15
+        });
+        this._autoSave();
+        return;
+      }
+
+      // 1. 乌坦坊市地摊：20 金币淘【神秘黑铁片】进入【灵台参悟】领悟【吸掌】，并获【吹火掌】卷轴
       if (npc.id === 'stall_iron_plate') {
         if (this.storyManager.hasFlag('bought_iron_plate')) {
           this.dialogueSystem.start([
@@ -799,8 +887,9 @@ export class SceneManager {
         }
         this.storyManager.addFlag('bought_iron_plate');
         this.inventorySystem.addItem('iron_plate_q', 1, false);
-        this.player.unlockSkill('q');
-        this.player.unlockSkill('r');
+        if (!this.inventorySystem.hasItem('scroll_r', 1) && !this.player.isSkillUnlocked('r')) {
+          this.inventorySystem.addItem('scroll_r', 1, false);
+        }
         this.dialogueSystem.start(
           [
             {
@@ -820,18 +909,28 @@ export class SceneManager {
               speaker: '药老',
               avatar: '药',
               avatarBg: '#3742fa',
-              text: '“光有吸力还不够过瘾——为师再把相生相克的另一部玄阶低级斗技【吹火掌】一并传你！实战中先用【[Q] 吸掌】拉拽破招，2.2 秒内衔接【[R] 吹火掌】轰出，即可触发【吸吐对冲】连环暗劲！”'
-            },
-            {
-              speaker: '系统提示',
-              avatar: '★',
-              avatarBg: '#2ed573',
-              text: '【捡漏奇遇】获得【神秘黑铁片】！解锁玄阶低级斗技：【[Q] 吸掌】与【[R] 吹火掌】（Q→R 触发吸吐对冲 ×1.45 伤害 +35 破韧）！'
+              text: '“斗技须亲手引气行功方能融会贯通！眼下先随为师入【灵台参悟】领悟【吸掌】，相生相克的【吹火掌】卷轴我也一并放入你纳戒 [I]，参悟后随时可研习组成【吸吐对冲】！”'
             }
           ],
           () => {
             this._refreshCurrentScene();
             this._autoSave();
+            if (!this.player.isSkillUnlocked('q')) {
+              globalEvents.emit('startCultivation', {
+                skillId: 'q',
+                mode: 'learn',
+                onComplete: ({ bonusMastery }) => {
+                  this.player.unlockSkill('q');
+                  if (this.inventorySystem) this.inventorySystem.removeItem('iron_plate_q', 1);
+                  if (typeof this.player.recordSkillUse === 'function') {
+                    for (let k = 0; k < Math.max(1, Math.round((bonusMastery || 5) / 5)); k++) {
+                      this.player.recordSkillUse('q');
+                    }
+                  }
+                  this._autoSave();
+                }
+              });
+            }
           },
           { isCutscene: true }
         );
@@ -1244,6 +1343,9 @@ export class SceneManager {
 
       if (sceneData.id === 'xiao_cave') {
         if (this.inventorySystem) {
+          if (this.inventorySystem.hasItem('herb_ziye', 1)) this.inventorySystem.removeItem('herb_ziye', 1);
+          if (this.inventorySystem.hasItem('herb_xisui', 1)) this.inventorySystem.removeItem('herb_xisui', 1);
+          if (this.inventorySystem.hasItem('wood_core_1', 1)) this.inventorySystem.removeItem('wood_core_1', 1);
           this.inventorySystem.addItem('foundation_liquid', 2, false);
         }
         if (!this.player.isRealmAtLeast('qi_5')) {

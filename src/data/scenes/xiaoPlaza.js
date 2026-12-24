@@ -217,9 +217,9 @@ export function getXiaoPlazaScene(storyManager) {
           ? '【眸光盈盈含笑】“萧炎哥哥如今风华绝代，广场上那些曾经冷眼相待的族人，如今连直视你的勇气都没有了呢。”'
           : '“三十年河东，三十年河西……萧炎哥哥今天的傲骨，薰儿看在眼里。去后山静静心吧，薰儿随后也去寻你。”';
 
-  // 第一幕·萧玉细腻情感线：退婚风波后，东北角内院偏房亮起暖黄烛火与水雾（可亲手推门触发月夜误闯浴房）
+  // 第一幕·萧玉细腻情感线：炼成筑基灵液、苦修归来后，东北角内院偏房亮起暖黄烛火与水雾（贴合原著“修炼归来一身疲惫”）
   const bathDone = storyManager ? storyManager.hasFlag('xiaoyu_bath_done') : false;
-  if (phase >= StoryPhase.PHASE_2_POST_DIVORCE && phase <= StoryPhase.PHASE_7_DUNGEON_CLEARED) {
+  if (phase >= StoryPhase.PHASE_4_ALCHEMY_SUCCESS && phase <= StoryPhase.PHASE_7_DUNGEON_CLEARED) {
     npcs.push({
       id: 'xiaoyu_bathhouse_door',
       name: bathDone ? '紧闭的内院偏房' : '水雾缭绕的偏房木门',
@@ -443,8 +443,8 @@ export function getXiaoPlazaScene(storyManager) {
         targetScene: 'wutan_street',
         targetSpawn: { x: 0, y: -320 },
         isExitToWorldMap: false,
-        requirePhase: StoryPhase.PHASE_4_ALCHEMY_SUCCESS,
-        lockedReason: '退婚后须先在后山与隐秘溶洞苦修炼成【筑基灵液】，再出萧家大门闯荡乌坦城！'
+        requirePhase: StoryPhase.PHASE_3_MOUNTAIN_TRAINED,
+        lockedReason: '退婚后须先前往【萧家后山】平复心绪并拜师药老，再出萧家大门前往乌坦城采买药材！'
       },
       {
         id: 'door_to_estate_map',

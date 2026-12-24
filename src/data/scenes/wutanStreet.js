@@ -8,7 +8,9 @@ import { StoryPhase } from '../../core/StoryManager.js';
  * - 动态路人风评气泡：随剧情阶段完整呈现全城态度反转
  */
 export function getWutanStreetScene(storyManager) {
+  const isAlchemyDone = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_4_ALCHEMY_SUCCESS) : false;
   const isTraded = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_5_MARKET_TRADED) : false;
+  const boughtLiquidHerbs = storyManager ? storyManager.hasFlag('bought_liquid_herbs') : false;
   const isArenaWon = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_6_ARENA_VICTORY) : false;
   const isDungeonCleared = storyManager ? storyManager.isPhaseAtLeast(StoryPhase.PHASE_7_DUNGEON_CLEARED) : false;
   const streetIntroDone = storyManager ? storyManager.hasFlag('street_intro_done') : false;
@@ -49,6 +51,21 @@ export function getWutanStreetScene(storyManager) {
                 : '“米特尔拍卖场就在街道东侧，首席拍卖师雅妃小姐亲自坐镇。街角那个破旧地摊偶尔能淘到稀罕铁片，客官不妨去瞧瞧！”'
         }
       ]
+    },
+    {
+      id: 'herb_merchant_street',
+      name: boughtLiquidHerbs ? '百草药材铺掌柜 (灵材补给)' : '百草药材铺 · 筑基灵材套组 (80🪙)',
+      avatar: '药',
+      avatarBg: '#16a085',
+      color: '#1abc9c',
+      x: 240,
+      y: -85,
+      promptText: boughtLiquidHerbs ? '补购炼药灵材 (40🪙)' : '花 80 金币买齐三味筑基灵材',
+      isQuestTarget: !isAlchemyDone && !boughtLiquidHerbs,
+      ambientBubble: boughtLiquidHerbs
+        ? '紫叶兰草、洗髓花常年现货！'
+        : '紫叶兰草、洗髓花、一阶木系魔核，打包 80 金币！',
+      dialogues: []
     },
     {
       id: 'stall_iron_plate',
@@ -184,7 +201,9 @@ export function getWutanStreetScene(storyManager) {
         radius: 32,
         targetScene: 'wutan_auction',
         targetSpawn: { x: -300, y: 0 },
-        isExitToWorldMap: false
+        isExitToWorldMap: false,
+        requirePhase: StoryPhase.PHASE_4_ALCHEMY_SUCCESS,
+        lockedReason: '手头尚无【筑基灵液】可供寄拍！请先在百草药材铺买齐药材，回瀑布溶洞炼成灵液后再进米特尔拍卖行！'
       },
       {
         id: 'door_to_jialie',
@@ -249,8 +268,10 @@ export function getWutanStreetScene(storyManager) {
           speaker: '药老',
           avatar: '药',
           avatarBg: '#3742fa',
-          focusPos: { x: -320, y: 20 },
-          text: '“咦？炎儿且慢——左侧那个古玩地摊上，有块生锈黑铁片透着古怪斗技波动！先花 20 金币淘下来，再去东侧【米特尔拍卖场】寄拍筑基灵液！”'
+          focusPos: isAlchemyDone ? { x: -320, y: 20 } : { x: 240, y: -85 },
+          text: isAlchemyDone
+            ? '“咦？炎儿且慢——左侧那个古玩地摊上，有块生锈黑铁片透着古怪斗技波动！先花 20 金币淘下来，再去东侧【米特尔拍卖场】寄拍筑基灵液！”'
+            : '“炎儿先办正事：右侧【百草药材铺】花 80 金币买齐紫叶兰草、洗髓花与一阶木系魔核！咦，西侧那个古玩地摊上有块生锈黑铁片透着古怪斗技波动，剩下的 20 金币正好顺手淘下来，再回瀑布溶洞炼液！”'
         }
       ]
     } : null
