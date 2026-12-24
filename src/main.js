@@ -14,6 +14,7 @@ import { SkillSystem } from './systems/SkillSystem.js';
 import { VFXSystem } from './systems/VFXSystem.js';
 import { DialogueSystem } from './systems/DialogueSystem.js';
 import { AlchemySystem } from './systems/AlchemySystem.js';
+import { CultivationSystem } from './systems/CultivationSystem.js';
 import { InventorySystem } from './systems/InventorySystem.js';
 import { SceneManager } from './systems/SceneManager.js';
 
@@ -60,6 +61,7 @@ function initGame() {
 
   const dialogueSystem = new DialogueSystem(settingsManager);
   const alchemySystem = new AlchemySystem();
+  const cultivationSystem = new CultivationSystem();
 
   const sceneManager = new SceneManager(dialogueSystem, alchemySystem, mapManager, inventorySystem, storyManager);
   sceneManager.setContext(player, enemies, npcs, props);
@@ -178,6 +180,7 @@ function initGame() {
     }
     dialogueSystem.update(dt);
     alchemySystem.update(dt);
+    cultivationSystem.update(dt);
 
     camera.apply(ctx);
 

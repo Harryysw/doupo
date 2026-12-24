@@ -11,9 +11,9 @@ export const SkillsConfig = {
     cooldown: 0.26,
     comboCount: 3,
     steps: [
-      { damage: 18, poiseDamage: 8, douqiGain: 12, lunge: 130, range: 68, angleArc: Math.PI / 2.4, knockback: 220, hitstop: 2, screenShake: 2 },
-      { damage: 22, poiseDamage: 10, douqiGain: 15, lunge: 160, range: 74, angleArc: Math.PI / 2.3, knockback: 280, hitstop: 3, screenShake: 3 },
-      { damage: 36, poiseDamage: 20, douqiGain: 22, lunge: 240, range: 90, angleArc: Math.PI / 1.9, knockback: 620, hitstop: 5, screenShake: 6 }
+      { damage: 18, poiseDamage: 8, douqiGain: 5, lunge: 130, range: 68, angleArc: Math.PI / 2.4, knockback: 220, hitstop: 2, screenShake: 2 },
+      { damage: 22, poiseDamage: 10, douqiGain: 7, lunge: 160, range: 74, angleArc: Math.PI / 2.3, knockback: 280, hitstop: 3, screenShake: 3 },
+      { damage: 36, poiseDamage: 20, douqiGain: 11, lunge: 240, range: 90, angleArc: Math.PI / 1.9, knockback: 620, hitstop: 5, screenShake: 6 }
     ]
   },
 
@@ -25,7 +25,7 @@ export const SkillsConfig = {
     cooldown: 1.25,
     dashDistance: 720,
     iFrameDuration: 0.28,
-    perfectDodgeDouqiGain: 25
+    perfectDodgeDouqiGain: 15
   },
 
   // 黄阶高级斗技：吸掌（拉扯聚怪 + 克制远程弩手）
@@ -33,8 +33,8 @@ export const SkillsConfig = {
     id: 'q',
     name: '吸掌',
     key: 'KeyQ',
-    cooldown: 3.2,
-    douqiCost: 18,
+    cooldown: 5.0,
+    douqiCost: 22,
     range: 300,
     angleArc: Math.PI / 2.8, // ~64度扇形
     pullForce: 1250,
@@ -49,8 +49,8 @@ export const SkillsConfig = {
     id: 'e',
     name: '八极崩',
     key: 'KeyE',
-    cooldown: 5.5,
-    douqiCost: 35,
+    cooldown: 10.0,
+    douqiCost: 55,
     range: 92,
     angleArc: Math.PI / 2.0,
     initialDamage: 65,
@@ -71,8 +71,8 @@ export const SkillsConfig = {
     id: 'r',
     name: '吹火掌',
     key: 'KeyR',
-    cooldown: 4.5,
-    douqiCost: 28,
+    cooldown: 7.5,
+    douqiCost: 38,
     range: 340,
     angleArc: Math.PI / 2.6,
     damage: 42,

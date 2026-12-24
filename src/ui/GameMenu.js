@@ -603,6 +603,7 @@ export class GameMenu {
           <p class="skill-desc">${meta.desc}</p>
           <div class="skill-params">${paramsHtml}</div>
           ${masteryHtml}
+          ${unlocked && masteryPerks[id] ? `<button class="skill-refine-btn" data-refine-skill="${id}" style="margin-top:8px;width:100%;padding:6px 10px;border-radius:6px;border:1px solid rgba(255,195,18,0.45);background:rgba(255,195,18,0.12);color:#ffd32a;cursor:pointer;font-size:12px;font-weight:bold;">🧘 进入灵台参悟 · 磨砺熟练度</button>` : ''}
           ${!unlocked ? `<div class="skill-unlock-tip">🔒 ${meta.unlockHint}</div>` : ''}
         </div>
       `;
@@ -614,6 +615,30 @@ export class GameMenu {
       </div>
       <div class="skills-detail-grid">${cardsHtml}</div>
     `;
+
+    this.contentEl.querySelectorAll('.skill-refine-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sid = btn.dataset.refineSkill;
+        this.close();
+        globalEvents.emit('startCultivation', {
+          skillId: sid,
+          mode: 'refine',
+          onComplete: ({ flawless, bonusMastery }) => {
+            const ticks = flawless ? 6 : 3;
+            if (typeof this.player.recordSkillUse === 'function') {
+              for (let k = 0; k < ticks; k++) this.player.recordSkillUse(sid);
+            }
+            globalEvents.emit('spawnDamageText', {
+              x: this.player.x,
+              y: this.player.y - 54,
+              text: flawless ? `顿悟磨砺！熟练度大幅精进 (+${bonusMastery})` : `灵台磨砺完成！熟练度提升`,
+              color: '#ffd32a',
+              isCrit: flawless
+            });
+          }
+        });
+      });
+    });
   }
 
   // ==================== 3. 炼药炉页 ====================

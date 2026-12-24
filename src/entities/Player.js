@@ -541,7 +541,8 @@ export class Player extends Entity {
 
     // 2. 斗气与灵魂力自然回复
     if (this.douqi < this.maxDouqi) {
-      this.douqi = Math.min(this.maxDouqi, this.douqi + this.douqiRegen * dt);
+      const activeDouqiRegen = this.isMeditating ? 18 : this.douqiRegen;
+      this.douqi = Math.min(this.maxDouqi, this.douqi + activeDouqiRegen * dt);
       globalEvents.emit('playerDouqiChanged', { douqi: this.douqi, maxDouqi: this.maxDouqi });
     }
     if (this.soul < this.maxSoul) {

@@ -258,11 +258,28 @@ export class InventorySystem {
 
     if (cfg.category === 'scroll' && cfg.skillId) {
       if (player.isSkillUnlocked(cfg.skillId)) {
-        return { ok: false, message: `你已领悟该斗技，无需重复研习` };
+        return { ok: false, message: `你已领悟该斗技，可前往【斗技阁】进入灵台磨砺熟练度` };
       }
-      this.removeItem(itemId, 1);
-      player.unlockSkill(cfg.skillId);
-      return { ok: true, message: `研习成功！已领悟斗技【${cfg.name.replace('卷轴', '').trim()}】` };
+      globalEvents.emit('closeGameMenu');
+      globalEvents.emit('startCultivation', {
+        skillId: cfg.skillId,
+        mode: 'learn',
+        onComplete: ({ skillId, bonusMastery }) => {
+          this.removeItem(itemId, 1);
+          player.unlockSkill(skillId);
+          if (typeof player.recordSkillUse === 'function') {
+            for (let k = 0; k < Math.max(1, Math.round((bonusMastery || 5) / 5)); k++) {
+              player.recordSkillUse(skillId);
+            }
+          }
+          globalEvents.emit('spawnDamageText', {
+            x: player.x, y: player.y - 54,
+            text: `参悟大成 · 领悟【${cfg.name.replace('卷轴', '').trim()}】!`,
+            color: '#ffd32a', isCrit: true
+          });
+        }
+      });
+      return { ok: true, message: `已开启灵台参悟【${cfg.name.replace('卷轴', '').trim()}】...` };
     }
 
     return { ok: false, message: '该物品无法直接使用' };

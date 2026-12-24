@@ -193,29 +193,7 @@ function drawIllustratedSprite(ctx, entry, opts) {
   if ('filter' in ctx) ctx.filter = 'none';
   ctx.restore();
 
-  // 4. 攻击火焰尺芒弧光特效（配合挥尺攻击姿态）
-  if (pose === 'attack' && !isGhost) {
-    const arcAlpha = Math.sin(poseProgress * Math.PI);
-    const arcRadius = (36 + comboStep * 6) * s;
-    const sweepStart = facingAngle - (comboStep === 1 ? -0.9 : 1.05);
-    const sweepEnd = facingAngle + (comboStep === 1 ? -0.9 : 1.05);
-    ctx.save();
-    ctx.translate(0, -16 * s);
-    ctx.strokeStyle = comboStep === 2
-      ? `rgba(255, 71, 87, ${0.85 * arcAlpha})`
-      : `rgba(255, 195, 18, ${0.82 * arcAlpha})`;
-    ctx.lineWidth = (5.5 + comboStep * 2) * arcAlpha;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(0, 0, arcRadius, Math.min(sweepStart, sweepEnd), Math.max(sweepStart, sweepEnd));
-    ctx.stroke();
-    ctx.strokeStyle = `rgba(255, 255, 255, ${0.7 * arcAlpha})`;
-    ctx.lineWidth = 2.2 * arcAlpha;
-    ctx.beginPath();
-    ctx.arc(0, 0, arcRadius - 3, Math.min(sweepStart, sweepEnd) + 0.15, Math.max(sweepStart, sweepEnd) - 0.15);
-    ctx.stroke();
-    ctx.restore();
-  }
+  // 4. 攻击刃风由 VFXSystem 统一渲染月牙渐细刀光，不再在人物外画等宽圆弧
 
   // 5. 格挡/弹反前方斗气盾弧
   if ((pose === 'block' || pose === 'parry') && !isGhost) {

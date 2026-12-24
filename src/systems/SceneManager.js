@@ -87,7 +87,26 @@ export class SceneManager {
     this.storyManager.addFlag('fenjue_chosen');
     this.player.setGongfa('fenjue');
     this.player.grantHeavyRuler();
-    this.player.unlockSkill('e');
+    // 药老传授《八极崩》：进入独立【灵台参悟】亲手引气行功领悟（若暂缓则存入纳戒卷轴）
+    if (!this.player.isSkillUnlocked('e')) {
+      globalEvents.emit('startCultivation', {
+        skillId: 'e',
+        mode: 'learn',
+        onComplete: ({ bonusMastery }) => {
+          this.player.unlockSkill('e');
+          if (typeof this.player.recordSkillUse === 'function') {
+            for (let k = 0; k < Math.max(1, Math.round((bonusMastery || 5) / 5)); k++) {
+              this.player.recordSkillUse('e');
+            }
+          }
+        },
+        onCancel: () => {
+          if (this.inventorySystem && !this.inventorySystem.hasItem('scroll_e', 1)) {
+            this.inventorySystem.addItem('scroll_e', 1, false);
+          }
+        }
+      });
+    }
     this.player.addBond('yaolao', 20);
 
     if (this.inventorySystem) {

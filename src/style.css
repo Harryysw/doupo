@@ -2656,3 +2656,101 @@ body {
   object-fit: cover;
   display: block;
 }
+
+/* =========================================
+   灵台参悟 · 经脉行功独立场景弹窗
+   ========================================= */
+#cultivation-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 7, 13, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 950;
+}
+#cultivation-modal.hidden { display: none; }
+.cultivation-card {
+  width: min(740px, 94vw);
+  background: linear-gradient(160deg, rgba(20, 25, 38, 0.97), rgba(10, 12, 20, 0.98));
+  border: 1px solid rgba(255, 195, 18, 0.45);
+  border-radius: 14px;
+  padding: 20px 24px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.78), inset 0 0 28px rgba(255, 195, 18, 0.08);
+  color: #f1f2f6;
+}
+.cultivation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.cultivation-title {
+  margin: 0;
+  font-size: 20px;
+  color: #ffd32a;
+  letter-spacing: 1px;
+}
+.cultivation-cancel-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ced6e0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  padding: 5px 12px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.cultivation-cancel-btn:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.cultivation-tip {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #ffeaa7;
+  background: rgba(255, 195, 18, 0.08);
+  border-left: 3px solid #ffd32a;
+  padding: 7px 12px;
+  border-radius: 4px;
+}
+.cultivation-canvas-wrap {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 195, 18, 0.28);
+  cursor: crosshair;
+  margin-bottom: 12px;
+}
+#cultivation-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cultivation-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.cultivation-bar-label {
+  font-size: 13px;
+  color: #ffd32a;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.cultivation-bar-bg {
+  flex: 1;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.cultivation-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #00e5ff, #ffd32a, #ff6b81);
+  transition: width 0.12s ease;
+}
+.cultivation-status {
+  font-size: 13px;
+  text-align: center;
+  min-height: 20px;
+  color: #dfe4ea;
+}
