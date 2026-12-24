@@ -747,7 +747,7 @@ export class GameMenu {
             color: '#2ed573',
             size: 16
           });
-        }, { soulPower: this.player.maxSoul, soulTier: this.player.soulTier });
+        }, { soulPower: this.player.maxSoul, soulTier: this.player.soulTier, recipeName: '凝血散' });
       });
     }
 
@@ -787,7 +787,7 @@ export class GameMenu {
               });
             }
           }
-        }, { soulPower: this.player.maxSoul, soulTier: this.player.soulTier });
+        }, { soulPower: this.player.maxSoul, soulTier: this.player.soulTier, recipeName: hasMats ? '筑基灵液' : '控火演练' });
       });
     }
   }
