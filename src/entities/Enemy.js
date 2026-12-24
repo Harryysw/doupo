@@ -345,12 +345,14 @@ export class Enemy extends Entity {
       const b = this.buffs[i];
       b.timer -= dt;
 
-      // 暗劲连续引爆
+      // 暗劲连续引爆（视为重击/斗技暗劲，不受若琳水幕轻击减伤）
       if (b.type === 'darkForce' && b.timer <= 0) {
         if (b.ticks > 0) {
           b.ticks--;
           b.timer = b.interval || 0.08;
-          this.takeDamage(b.tickDamage || 16, false, '#ffffff', b.poiseDamage || 6);
+          globalEvents.emit('darkForceDetonate', { x: this.x, y: this.y, remainingTicks: b.ticks });
+          this.takeDamage(b.tickDamage || 16, false, '#ffffff', b.poiseDamage || 6, true);
+          if (this.isDead) break;
           this.hitFlashTimer = 0.07;
           if (b.ticks === 0) {
             globalEvents.emit('triggerScreenShake', 8);

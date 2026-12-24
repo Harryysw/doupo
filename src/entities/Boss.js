@@ -2,6 +2,7 @@ import { drawCharacterModel } from '../core/SpriteRenderer.js';
 import { Enemy } from './Enemy.js';
 import { EnemiesConfig } from '../data/enemies.config.js';
 import { globalEvents } from '../core/EventBus.js';
+import { calculateBossIncomingDamage } from '../systems/combat/DamageCalculator.js';
 
 /**
  * 关底 Boss 实体类 (加列怒 · 一星斗师)
@@ -159,16 +160,16 @@ export class Boss extends Enemy {
   takeDamage(amount, canStun = true, customTextColor = null, poiseDamage = null, isHeavy = false) {
     if (this.isDead) return;
 
-    // 若琳水幕护体机制：未破幕时轻击被水幕减免 60%，逼迫玩家用蓄力重劈、弹反水球或八极崩破幕
-    let rawAmount = amount;
-    let shielded = false;
-    if (this.type === 'ruolin' && !this.isPoiseBroken && !isHeavy) {
-      rawAmount = amount * 0.4;
-      shielded = true;
-    }
-
-    // 破韧瘫痪状态受到 1.4 倍易伤
-    const actualDamage = Math.max(1, Math.round(this.isPoiseBroken ? rawAmount * 1.4 : rawAmount));
+    // 统一结算若琳水幕轻击减伤与破韧 1.4x 易伤
+    const calc = calculateBossIncomingDamage({
+      rawAmount: amount,
+      isRuolin: this.type === 'ruolin',
+      isPoiseBroken: this.isPoiseBroken,
+      isHeavy,
+      poiseDamage
+    });
+    const shielded = calc.shielded;
+    const actualDamage = calc.actualDamage;
     this.hp = Math.max(0, this.hp - actualDamage);
     this.hitFlashTimer = 0.1;
 
@@ -196,7 +197,7 @@ export class Boss extends Enemy {
 
     // 独立削韧计算（避免高伤一发瞬破）
     if (!this.isPoiseBroken) {
-      const pDmg = poiseDamage !== null ? poiseDamage : Math.round(amount * 0.35);
+      const pDmg = calc.actualPoiseDamage;
       this.poise = Math.max(0, this.poise - pDmg);
       if (this.poise <= 0) {
         this.isPoiseBroken = true;

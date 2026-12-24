@@ -1,5 +1,6 @@
 import { SkillsConfig } from '../data/skills.config.js';
 import { globalEvents } from '../core/EventBus.js';
+import { calculateSkillDamage } from './combat/DamageCalculator.js';
 
 /**
  * 斗技系统 (含四阶熟练度质变 + 吸吐对冲组合技 + 八极崩暗劲叠层引爆 + 吹火掌引燃毒雾)
@@ -121,8 +122,13 @@ export class SkillSystem {
           e.vy = -Math.sin(angle) * cfg.pullForce;
           e.stunTimer = Math.max(e.stunTimer, stunDuration);
         }
-        const qDmg = Math.round(cfg.damage * mult * (e.weakenedTimer > 0 ? 1.5 : 1.0));
-        e.takeDamage(qDmg, false, '#00f0ff', cfg.poiseDamage || 12, true);
+        const qCalc = calculateSkillDamage({
+          baseDamage: cfg.damage,
+          attackMult: mult,
+          isWeakened: e.weakenedTimer > 0,
+          basePoise: cfg.poiseDamage || 12
+        });
+        e.takeDamage(qCalc.damage, false, '#00f0ff', qCalc.poiseDamage, true);
       }
     }
 
@@ -181,9 +187,16 @@ export class SkillSystem {
         e.darkForceMarks = 0;
         maxDetonatedMarks = Math.max(maxDetonatedMarks, marks);
 
-        const markDmgMult = 1 + marks * 0.18;
-        const initDmg = Math.round(cfg.initialDamage * mult * markDmgMult * (e.weakenedTimer > 0 ? 1.5 : 1.0));
-        const totalPoise = (cfg.poiseDamage || 55) + poiseBonus + marks * 14;
+        const eCalc = calculateSkillDamage({
+          baseDamage: cfg.initialDamage,
+          attackMult: mult,
+          darkForceMarks: marks,
+          isWeakened: e.weakenedTimer > 0,
+          basePoise: cfg.poiseDamage || 55,
+          poiseBonus
+        });
+        const initDmg = eCalc.damage;
+        const totalPoise = eCalc.poiseDamage;
 
         if (marks >= 4) {
           globalEvents.emit('spawnDamageText', {
@@ -285,12 +298,19 @@ export class SkillSystem {
       if (dist <= range + e.radius && Math.abs(angleDiff) <= cfg.angleArc / 2) {
         hitAny = true;
         if (e.type === 'dummy') hitDummy = true;
-        let rDmg = Math.round(cfg.damage * mult * dmgScale * (e.weakenedTimer > 0 ? 1.5 : 1.0));
-        let rPoise = cfg.poiseDamage || 22;
-        if (e.vacuumPullTimer > 0) {
+        const isVacuumCombo = e.vacuumPullTimer > 0;
+        const rCalc = calculateSkillDamage({
+          baseDamage: cfg.damage,
+          attackMult: mult,
+          skillScale: dmgScale,
+          isWeakened: e.weakenedTimer > 0,
+          isVacuumCombo,
+          basePoise: cfg.poiseDamage || 22
+        });
+        const rDmg = rCalc.damage;
+        const rPoise = rCalc.poiseDamage;
+        if (isVacuumCombo) {
           e.vacuumPullTimer = 0;
-          rDmg = Math.round(rDmg * 1.45);
-          rPoise += 35;
           if (typeof e.addDarkForceMark === 'function') e.addDarkForceMark(2);
           globalEvents.emit('triggerSlowMo', { duration: 0.11, scale: 0.32 });
           globalEvents.emit('spawnDamageText', {

@@ -717,6 +717,7 @@ export class Player extends Entity {
     this.vx = dx * cfg.dashDistance;
     this.vy = dy * cfg.dashDistance;
 
+    globalEvents.emit('playerDash', { x: this.x, y: this.y });
     globalEvents.emit('skillCast', { skillId: 'space', duration: cfg.cooldown });
     globalEvents.emit('spawnEffect', {
       type: 'dashTrail',
@@ -910,6 +911,7 @@ export class Player extends Entity {
       const reduced = Math.max(1, Math.round(amount * 0.35));
       this.hp = Math.max(0, this.hp - reduced);
       this.hitFlashTimer = 0.08;
+      globalEvents.emit('playerBlock', { x: this.x, y: this.y, reduced });
       globalEvents.emit('playerHpChanged', { hp: this.hp, maxHp: this.maxHp });
       globalEvents.emit('triggerScreenShake', 3);
       globalEvents.emit('spawnDamageText', {

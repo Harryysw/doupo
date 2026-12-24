@@ -1,4 +1,5 @@
 import { globalEvents } from '../core/EventBus.js';
+import { calculatePlayerAttackDamage } from './combat/DamageCalculator.js';
 
 /**
  * 战斗判定与物理碰撞系统
@@ -145,22 +146,12 @@ export class CombatSystem {
         if (enemy.type === 'dummy') hitDummy = true;
 
         const critChance = this.player ? this.player.getSoulCritChance() : 0.05;
-        const isSoulCrit = Math.random() < critChance;
-        let dealtDmg = isSoulCrit ? Math.round(finalDamage * 1.35) : finalDamage;
-
-        if (this.player && this.player.getSkillMastery('r').tier >= 3 && enemy.buffs.some((b) => b.type === 'burn')) {
-          dealtDmg = Math.round(dealtDmg * 1.25);
-        }
-
-        if (enemy.weakenedTimer > 0) {
-          dealtDmg = Math.round(dealtDmg * 1.5);
-        }
-
+        const isBurnMasteryActive = !!(this.player && this.player.getSkillMastery('r').tier >= 3);
+        const isTargetBurning = enemy.buffs.some((b) => b.type === 'burn');
         let isAmbush = false;
         if (enemy.type === 'liuxi' && !enemy.hasAttackedOnce && !enemy.ambushTriggered) {
           enemy.ambushTriggered = true;
           isAmbush = true;
-          dealtDmg = Math.round(dealtDmg * 2.0);
           globalEvents.emit('triggerSlowMo', { duration: 0.12, scale: 0.3 });
           globalEvents.emit('spawnDamageText', {
             x: enemy.x,
@@ -170,9 +161,20 @@ export class CombatSystem {
             size: 18
           });
         }
-
-        const basePoise = Math.round((stepConfig.poiseDamage || 10) * rulerPoiseMult);
-        const dealtPoise = isSoulCrit ? Math.round(basePoise * 1.3) : basePoise;
+        const calc = calculatePlayerAttackDamage({
+          baseDamage: stepConfig.damage,
+          attackMult: mult,
+          critChance,
+          isBurnMasteryActive,
+          isTargetBurning,
+          isWeakened: enemy.weakenedTimer > 0,
+          isAmbush,
+          basePoise: stepConfig.poiseDamage || 10,
+          rulerPoiseMult
+        });
+        const isSoulCrit = calc.isSoulCrit;
+        const dealtDmg = calc.damage;
+        const dealtPoise = calc.poiseDamage;
 
         // 叠暗劲印记：普通命中 +1，蓄力/弹反反击 +2（供 [E] 八极崩引爆）
         if (typeof enemy.addDarkForceMark === 'function') {
